@@ -96,7 +96,8 @@ docker build --build-arg "BASE_IMAGE=chatshare-carpool:$release_sha" \
 
 ## 例行运维
 
-- [运维报表](../tools/ops_bot/README.md)记录三小时巡检、日报及周报的预览与投递。交接时生产报表定时发送处于停用状态。准备恢复时先确认实际 systemd 单元及群目标。回执不明时先核对群消息。
+- 三小时巡检、日报及周报的操作入口见[运维报表说明](../tools/ops_bot/README.md)。OVH 上的 `chatshare-daily-report.timer` 和 `chatshare-weekly-report.timer` 交接时均为 disabled。恢复前先确认报表口径和群目标。首次发报后确认消息 ID 和群内内容。
+- 宿主机的日报与 QQ 投递源码另有[交接时的版本快照](../tools/ops_bot/production-baseline-20261202/README.md)。QQ 配置使用现有受控存储，由 QQ 管理员提供授权。
 - 日报结合账号、出口与 Chrome 状态，查看订单、实收、退款、注册及活跃指标。故障报告记录对应端口、组件、时间和追踪号，业务数据留在后台。
 - 用 `systemctl list-timers --all` 核对调度，用 `journalctl -u <单元>` 或请求编号查询故障范围。`docker inspect` 和日志有可能包含凭据，应仅在权限范围内输出所需字段。
 - 网络配置查生产 [Nginx 入口与回源模板](../deploy/commercial-production)及当前启用配置。改动应先验证配置和受影响域名，再按现行发布规则处理。服务器级备份与运行时配置保持在受控存储。
