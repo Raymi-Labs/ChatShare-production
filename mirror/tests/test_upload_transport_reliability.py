@@ -70,6 +70,41 @@ async def test_client_disconnect_is_not_an_internal_error():
     assert response.status_code==499
 
 
+@pytest.mark.parametrize('path', ['/backend-api/files', '/backend-api/files/upload_reservations'])
+async def test_upload_proxy_failure_reports_transport_without_replaying(monkeypatch, capsys, path):
+    import json
+
+    from curl_cffi.const import CurlECode
+    from curl_cffi.requests import RequestsError
+
+    from tests.conftest import as_seat
+    from tests.final_harness import setup
+
+    pool, client, calls, replies = setup(monkeypatch)
+
+    def failed_open():
+        raise RequestsError('synthetic proxy detail must stay private', CurlECode.PROXY)
+
+    replies[path] = failed_open
+    try:
+        reply = await client.post(path, json={}, headers=as_seat('A'))
+        assert reply.status_code == 502
+        assert reply.json()['code'] == 'upload_proxy_failed'
+        assert reply.headers['x-chatshare-upload-state'] == 'proxy'
+        assert reply.headers['cache-control'] == 'no-store'
+        assert 'synthetic proxy detail' not in reply.text
+        assert sum(url.endswith(path) for url, _ in calls) == 1
+        rows = [json.loads(line) for line in capsys.readouterr().out.splitlines() if line.startswith('{')]
+        completed = next(row for row in rows if row['event'] == 'client.complete')
+        assert completed['request_id'] == reply.headers['x-request-id']
+        assert completed['reason'] == 'upload_proxy_failed'
+        assert completed['error_class'] == 'network_proxy'
+        assert completed['upstream_status'] == 0
+    finally:
+        await client.aclose()
+        await pool.aclose()
+
+
 def test_storage_diagnostics_never_return_arbitrary_error_text():
     from mirror.upload_flow import expiry_seconds, storage_code
     assert storage_code(lambda _: '',b'<Code>AuthenticationFailed</Code><Message>SECRET</Message>')=='AuthenticationFailed'

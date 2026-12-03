@@ -23,8 +23,9 @@ from types import SimpleNamespace
 from urllib.parse import urlsplit
 from weakref import WeakKeyDictionary, WeakValueDictionary
 
+from curl_cffi.const import CurlECode
 from curl_cffi.const import CurlWsFlag as WsFlag
-from curl_cffi.requests import WebSocketClosed
+from curl_cffi.requests import RequestsError, WebSocketClosed
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import (
     HTMLResponse,
@@ -500,6 +501,15 @@ def _upload_cooldown(delay):
                                  'x-chatshare-upload-state': 'cooldown'})
 
 
+def _upload_proxy_failed():
+    obs.decision('transport', 'upload_proxy_failed', 502)
+    return JSONResponse(
+        {'detail': '上传连接未能建立，请稍后重试。', 'code': 'upload_proxy_failed'},
+        status_code=502,
+        headers={'cache-control': 'no-store', 'x-chatshare-upload-state': 'proxy'},
+    )
+
+
 async def _carry_to_blob(request: Request, netloc: str, path: str, gate, settings):
     """把一笔附件的字节转给它在 blob 主机上的真正落点。
 
@@ -521,8 +531,13 @@ async def _carry_to_blob(request: Request, netloc: str, path: str, gate, setting
     upload_flow.event('received', ms=(time.monotonic()-began)*1000, bytes=len(body),
                       expiry_seconds=upload_flow.expiry_seconds(url))
     headers = gate.public_headers(request.headers, f"https://{netloc}")
-    upstream = await gate.open(method=request.method, url=url, headers=headers,
-                               body=body, learn=False)
+    try:
+        upstream = await gate.open(method=request.method, url=url, headers=headers,
+                                   body=body, learn=False)
+    except RequestsError as error:
+        if error.code != CurlECode.PROXY:
+            raise
+        return _upload_proxy_failed()
     status = upstream.status
     pairs = [(name.lower(), value) for name, value in upstream.pairs
              if name.lower() not in RESPONSE_DROP]
@@ -2443,8 +2458,10 @@ async def _forward(request: Request, path: str, pool: Pool,
             task_client, lease_id, task_id, _ = public_job
             task_client.finish(lease_id, task_id, 'failed')
         return _upload_busy()
-    except BaseException:
-        if public_job is not None and rest in upload_flow.CREATE:
+    except BaseException as error:
+        proxy_failed = (request.method == 'POST' and upload_flow.api('/' + rest)
+                        and isinstance(error, RequestsError) and error.code == CurlECode.PROXY)
+        if public_job is not None and (rest in upload_flow.CREATE or proxy_failed):
             # Preparation creates metadata, not a long-running parsing job.
             # No request is replayed; release our failed local preparation.
             task_client, lease_id, task_id, _ = public_job
@@ -2452,6 +2469,8 @@ async def _forward(request: Request, path: str, pool: Pool,
         # 拿到名额但没走到流那一步：**当场上交**，不然这个席位会一直少一个名额。
         if slot:
             sends.release(slot)
+        if proxy_failed:
+            return _upload_proxy_failed()
         raise
     obs.upstream_status(upstream.status)
     if work_send and upstream.status < 400:
