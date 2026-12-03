@@ -1,0 +1,95 @@
+{
+  "scope": "Live beta78 with candidate script injected before document scripts; fresh 390x844 background headful contexts; no network throttling; existing ZAQ entitlements; no messages sent",
+  "baseline": "046fdf3 / production v1.8.8-beta78",
+  "samples": 42,
+  "results": [
+    {
+      "kind": "benefits-plus",
+      "variant": "baseline",
+      "n": 10,
+      "passed": 10,
+      "total_ms": {
+        "p50": 19005,
+        "p75": 26994,
+        "p95": 33750
+      },
+      "ready_ms": {
+        "p50": 10540,
+        "p75": 16393,
+        "p95": 25413
+      },
+      "icon_wait_ms": {
+        "p50": 8104,
+        "p75": 10093,
+        "p95": 16961
+      },
+      "unexpected_errors": []
+    },
+    {
+      "kind": "benefits-plus",
+      "variant": "candidate",
+      "n": 11,
+      "passed": 10,
+      "total_ms": {
+        "p50": 10481,
+        "p75": 11497,
+        "p95": 19293
+      },
+      "ready_ms": {
+        "p50": 10446,
+        "p75": 11418,
+        "p95": 19270
+      },
+      "icon_wait_ms": {
+        "p50": 35,
+        "p75": 53,
+        "p95": 79
+      },
+      "unexpected_errors": []
+    },
+    {
+      "kind": "paid-pro",
+      "variant": "baseline",
+      "n": 10,
+      "passed": 10,
+      "total_ms": {
+        "p50": 18456,
+        "p75": 19725,
+        "p95": 36499
+      },
+      "ready_ms": {
+        "p50": 10044,
+        "p75": 11174,
+        "p95": 33465
+      },
+      "icon_wait_ms": {
+        "p50": 7261,
+        "p75": 8704,
+        "p95": 9935
+      },
+      "unexpected_errors": []
+    },
+    {
+      "kind": "paid-pro",
+      "variant": "candidate",
+      "n": 11,
+      "passed": 10,
+      "total_ms": {
+        "p50": 10311,
+        "p75": 16219,
+        "p95": 40495
+      },
+      "ready_ms": {
+        "p50": 10287,
+        "p75": 16197,
+        "p95": 40454
+      },
+      "icon_wait_ms": {
+        "p50": 27,
+        "p75": 41,
+        "p95": 66
+      },
+      "unexpected_errors": []
+    }
+  ]
+}

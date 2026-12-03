@@ -1,0 +1,24 @@
+{% extends 'admin/base.html' %}{% block admin_content %}<header class="account-heading"><h1>今天的业务，一眼看清。</h1>
+<p>管理客户、订单与权益。上游凭据与任务由独立镜像后台管理。</p></header>
+<div class="metric-grid">{% for key,label,href in [('active_entitlements','有效权益',''),('pending_orders','待开通订单','/admin/grants'),('migration_pending','迁移待核对','/admin/migration')] %}{% if href %}<a class="sl-card metric-card {% if key == 'pending_orders' %}is-wait{% endif %}" href="{{ href }}">{% else %}<article class="sl-card metric-card">{% endif %}
+<p>{{ label }}</p>
+<strong class="metric">{{ metrics[key]|default('—') }}</strong>
+{% if href %}</a>{% else %}</article>{% endif %}{% endfor %}</div>
+<div class="card-title-row"><h2 class="section-title">需要处理</h2></div>{% if orders %}<div class="sl-card table-card"><div class="table-scroll">
+<table>
+<thead>
+<tr>
+<th>订单</th>
+<th>状态</th>
+<th>操作</th>
+</tr>
+</thead>
+<tbody>{% for item in orders %}<tr>
+<td>{{ item.id }}</td>
+<td>{{ status(item.status) }}</td>
+<td>
+<a class="text-link" href="/admin/orders/{{ item.id }}">查看处理 →</a>
+</td>
+</tr>{% endfor %}</tbody>
+</table>
+</div></div>{% else %}{{ empty('当前没有待处理订单','这里将显示已付款未开通等需要核对的事项。') }}{% endif %}{% endblock %}

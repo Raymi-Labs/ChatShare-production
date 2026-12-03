@@ -1,0 +1,20 @@
+flowchart TB
+  start["用户需要一个号"] --> kind{"什么身份？"}
+
+  kind -- "付费" --> p1["同档同车型、还没坐满的车"]
+  p1 -- "有" --> ok1["分配：占一个席位"]
+  p1 -- "没有" --> p2["同档的空号<br/>（把它设成这个车型）"]
+  p2 -- "有" --> ok1
+  p2 -- "没有" --> sold["售罄：下单前就挡住"]
+
+  kind -- "试用" --> t1["空号，或付费没卖满的拼车号<br/>且试用人数 < 10<br/>且状态为正常"]
+  t1 -- "有" --> ok2["挂载：不占席位"]
+  t1 -- "没有" --> free["引导先用 Free<br/>提示大约多久后再试"]
+
+  kind -- "Free" --> f1["Free 号，状态正常"]
+  f1 --> ok3["挂载：不限人数"]
+
+  classDef good fill:#e8f5e9,stroke:#2e7d32;
+  classDef bad fill:#fdecea,stroke:#c62828;
+  class ok1,ok2,ok3 good;
+  class sold,free bad;

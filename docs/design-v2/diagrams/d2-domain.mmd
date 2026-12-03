@@ -1,0 +1,42 @@
+flowchart LR
+  subgraph PEOPLE["人和钱"]
+    USER["用户"]
+    LOGIN["登录设备"]
+    ORDER["订单"]
+    OFFER["商品"]
+    ENT["权益<br/>（月票）"]
+    COMP["补时记录"]
+    CREDIT["体验次数流水"]
+    CODE["活动码"]
+    REF["邀请关系"]
+  end
+
+  subgraph SEATS["坐在哪里"]
+    SEAT["席位记录<br/>付费，占人数"]
+    TRIAL["试用挂载<br/>不占人数"]
+  end
+
+  subgraph CARS["车和车库"]
+    ACCT["上游号<br/>（车）"]
+    CARD["状态卡<br/>正常 / 繁忙 / 故障"]
+    EGRESS["出口<br/>（车库，最多 3 辆）"]
+  end
+
+  CONV["对话台账<br/>编号、标题、时间"]
+
+  USER --> LOGIN
+  USER --> ORDER --> OFFER
+  ORDER --> ENT
+  USER --> ENT
+  ENT --> COMP
+  ENT --> SEAT
+  USER --> TRIAL
+  USER --> CREDIT
+  CODE --> CREDIT
+  USER --> REF
+  SEAT --> ACCT
+  TRIAL --> ACCT
+  ACCT --> CARD
+  ACCT --> EGRESS
+  USER --> CONV
+  CONV -- "正文在这辆车上" --> ACCT

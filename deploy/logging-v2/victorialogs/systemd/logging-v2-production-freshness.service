@@ -1,0 +1,25 @@
+# PRODUCTION variant. NOT INSTALLED (2026-11-03).
+# Logging v2 (M4): alert when a selected production container is not collected
+# (link missing / old id) or its log file is written more than 15 minutes past the
+# newest row VictoriaLogs holds for it. One JSON line per finding in the journal;
+# exits 1 on any ALERT, so `systemctl --failed` shows the unit.
+# Reads only: the links dir, /var/lib/docker/containers mtimes, the Docker socket
+# and loopback VictoriaLogs (127.0.0.1:9438/9439). Writes nothing.
+[Unit]
+Description=logging-v2 production: freshness / coverage check
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /opt/logging-v2-production/m4/check_freshness.py --env production --names /opt/logging-v2-production/m4/names.production.txt --links /opt/logging-v2-production/links --lag-minutes 15
+Nice=19
+IOSchedulingClass=idle
+CPUQuota=10%
+MemoryMax=128M
+IPAddressDeny=any
+IPAddressAllow=localhost
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes

@@ -1,0 +1,23 @@
+sequenceDiagram
+  autonumber
+  participant P as 号池
+  participant A as 原号（故障）
+  participant T as 临时号
+  participant U as 用户 Dashboard
+
+  P->>A: 判定为故障
+  P->>P: 原号上的席位标为「保留 7 天」<br/>不卖给别人
+  P->>T: 找同档同车型的健康号，分配给用户
+  P->>U: 卡片提示：原号故障，已换号，已补偿 X 小时
+  Note over U: 原号上的对话显示<br/>「原账号故障，暂时无法打开」
+
+  loop 每 6 小时
+    P->>A: 复查一次
+  end
+
+  alt 原号连续正常 24 小时
+    P->>U: 用户下次点「进入聊天」时换回
+    Note over U: 原号对话可以继续<br/>临时号上的对话变只读
+  else 7 天还没恢复
+    P->>P: 换号转为永久<br/>释放原号上的席位
+  end

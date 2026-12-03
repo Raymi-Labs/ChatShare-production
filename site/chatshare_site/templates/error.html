@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block content %}{% set code = error_status|default(0) %}
+<section class="narrow error-page" aria-labelledby="error-title">
+  <span class="eyebrow">ERROR {{ code }}</span>
+  <h1 id="error-title">{{ title }}</h1>
+  <p>{{ message }}</p>
+  <div class="panel error-id">
+    <p class="small-note">错误编号（联系客服时请提供）</p>
+    <p><code data-request-id>{{ request_id }}</code></p>
+    <p class="small-note">编号只用于查找这次请求的处理记录，不包含你的密码或聊天内容。</p>
+  </div>
+  <div class="actions">
+    {% if code in (401, 403) and not user %}<a class="button primary" href="/login">登录</a>{% endif %}
+    {% if code in (429, 500, 502, 503, 504) %}<button type="button" data-refresh-page>重试</button>{% endif %}
+    <a class="button{% if not (code in (401, 403) and not user) %} primary{% endif %}" href="/">返回首页</a>
+    <a class="button" href="/help#community">联系客服</a>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ '三小时巡检' if patrol else '运维日报' }} · ChatShare 管理工作台</title>
+<link rel="stylesheet" href="/static/gallery-tokens.css?v=20261118"><link rel="stylesheet" href="/static/management.css?v=20261118"><link rel="stylesheet" href="/static/ops-report.css?v=20261118">
+</head><body><main class="ops-report">
+<header><a href="/manage">← 管理工作台</a><h1>{{ '三小时巡检' if patrol else '运维日报' }}</h1>
+{% if patrol and report %}<p>报告编号：{{ report.report_id }}</p>{% endif %}
+{% if report %}<p>{{ report.day }} · 生成于 {{ report.generated }}{% if preview %} · 初始预览，未投递{% endif %}</p>{% endif %}
+</header>
+{% if report %}
+{% if report.unknown %}<p class="ops-warning" role="status">无法确认：{{ report.unknown | join('、') }}。未采集不代表正常。</p>{% endif %}
+<section aria-labelledby="ops-todo"><h2 id="ops-todo">人工待办</h2>
+{% for item in report['items'] %}
+<details class="ops-item" id="{{ item.code }}">
+<summary><span class="ops-priority">{{ '先处理' if item.priority == 'urgent' else '今天跟进' }}</span> {{ item.title }} · {{ item.count }} 项 <small>{{ item.code }}</small></summary>
+<p>{{ item.action }}</p><ul>{% for line in item.evidence %}<li>{{ line }}</li>{% endfor %}</ul>
+{% if item.count > item.evidence|length %}<p>本快照展示前 {{ item.evidence|length }} 条。其余请在对应管理工作区查询。</p>{% endif %}
+</details>
+{% else %}<p>{{ '未发现已确认的人工待办；部分来源仍无法确认。' if report.unknown else '今日无需人工处理。' }}</p>{% endfor %}
+</section>
+<details class="ops-item"><summary>完整指标与参考记录</summary>
+<dl>{% for label,value in report.facts.items() %}<dt>{{ label }}</dt><dd>{{ value }}</dd>{% endfor %}</dl>
+{% for label,lines in report.evidence.items() if lines %}<h3>{{ label }}</h3><ul>{% for line in lines %}<li>{{ line }}</li>{% endfor %}</ul>{% endfor %}
+<p>这是发报时的快照，不是实时状态。订单、反馈和号池的当前信息请返回管理工作台核查。</p>
+</details>
+{% elif missing_day %}<p>没有找到这一天的日报快照。<a href="/manage/ops-report">查看最新日报</a>。</p>
+{% else %}<p>还没有日报快照。首次采集后会在这里显示。</p>{% endif %}
+{% if days %}<details class="ops-item"><summary>最近日报</summary><ul class="ops-dates">{% for day in days %}<li><a href="/manage/ops-report/{{ day }}">{{ day }}</a></li>{% endfor %}</ul></details>{% endif %}
+</main></body></html>

@@ -1,0 +1,28 @@
+{% extends 'admin/base.html' %}{% block admin_content %}<header class="account-heading"><h1>订单与支付事实。</h1>
+<p>浏览器支付跳转不作为到账依据。</p></header>
+<form class="search-form" method="get">
+<label class="sr-only" for="query">订单号或客户编号</label>
+<input id="query" name="q" value="{{ form.q|default('') }}" placeholder="订单号或客户编号">
+<button type="submit">搜索</button>
+</form>{% if orders %}<div class="sl-card table-card"><div class="table-scroll">
+<table>
+<thead>
+<tr>
+<th>订单</th>
+<th>客户</th>
+<th>金额</th>
+<th>状态</th>
+<th>操作</th>
+</tr>
+</thead>
+<tbody>{% for item in orders %}<tr>
+<td>{{ item.id }}</td>
+<td>{{ item.user_id|default(item.customer_id|default('')) }}</td>
+<td>{{ money(item.price_cents) }}</td>
+<td>{{ status(item.status) }}</td>
+<td>
+<a class="text-link" href="/admin/orders/{{ item.id }}">核对详情 →</a>
+</td>
+</tr>{% endfor %}</tbody>
+</table>
+</div></div>{% else %}{{ empty('没有匹配的订单','请调整搜索条件，或等待新订单。') }}{% endif %}{% endblock %}

@@ -1,0 +1,9 @@
+{% if campaign.available %}
+<section class="campaign-section" aria-labelledby="campaign-title">
+<div class="section-heading"><div><span class="eyebrow">Plus 五人共享 · 首购体验</span><h2 id="campaign-title">从一次体验开始。</h2><p>从未成功购买过套餐即可参加，老注册用户也适用。</p></div><a href="/rewards">邀请奖励 ↗</a></div>
+{% if campaign.logged_in and not campaign.eligible %}<p class="notice">你目前不符合首购条件，可选下方常规套餐。已购买用户可以邀请好友获得使用时长。</p>{% else %}
+<div class="campaign-options">{% for period,price,bought,bonus in [('week','12',7,2),('day','3.90',1,1)] %}
+<article><h3>{{ '周卡' if period=='week' else '日卡' }}</h3><div class="price">¥{{ price }}<small> / 共{{ bought+bonus }}天</small></div><p>购买{{ bought }}天，赠送{{ bonus }}天<br>开通成功后开始计时</p><a class="button primary" href="/checkout?product_id=plus-shared_5-{{ period }}&amp;campaign=first">{{ '开通' if campaign.logged_in else '登录查看资格 · ' }}{{ bought+bonus }}天</a></article>
+{% endfor %}</div>{% endif %}
+<p class="small-note">截至 {{ campaign.ends_at|beijing }}。共享账号额度，仅提供 Webchat。<a href="/campaign/rules">活动及退款规则</a></p>
+</section>{% endif %}

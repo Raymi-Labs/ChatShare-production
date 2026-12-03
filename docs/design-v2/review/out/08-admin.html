@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang xml:lang>
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>第 8 章 管理后台</title>
+  <style>
+
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+.display.math{display: block; text-align: center; margin: 0.5rem auto;}
+</style>
+  <style type="text/css">body {
+max-width: 920px;
+margin: 40px auto;
+padding: 0 24px;
+font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+font-size: 16px;
+line-height: 1.8;
+color: #1d1d1f;
+}
+h1 { font-size: 30px; border-bottom: 2px solid #1d1d1f; padding-bottom: 12px; }
+h2 { font-size: 23px; margin-top: 48px; border-bottom: 1px solid #d2d2d7; padding-bottom: 6px; }
+h3 { font-size: 19px; margin-top: 32px; }
+img { max-width: 100%; display: block; margin: 20px auto; border: 1px solid #e5e5ea; padding: 12px; background: #fff; }
+table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 15px; }
+th, td { border: 1px solid #d2d2d7; padding: 8px 10px; vertical-align: top; text-align: left; }
+th { background: #f5f5f7; }
+code { background: #f5f5f7; padding: 1px 5px; border-radius: 4px; font-size: 14px; }
+pre { background: #f5f5f7; padding: 14px; overflow-x: auto; border-radius: 6px; }
+blockquote { margin: 16px 0; padding: 10px 16px; background: #fffbe6; border-left: 4px solid #e0b400; }
+blockquote p { margin: 4px 0; }
+</style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">第 8 章 管理后台</h1>
+</header>
+<h1 id="第-8-章-管理后台">第 8 章 管理后台</h1>
+<blockquote>
+<p>状态：草稿，等待评审。需要拍板的事在 8.7。 依据：PRD 09（Q77–Q81
+已确认）、第 3 章（账号释放清理）、第 4 章（号池三态）、第 7
+章（日志与报障查询）。</p>
+</blockquote>
+<h2 id="81-一句话">8.1 一句话</h2>
+<p><strong>打开后台，第一眼看到「要你处理的事」，其次是车队健康，最后才是生意数字。</strong></p>
+<h2 id="82-只有一种角色一份账号密码">8.2 只有一种角色，一份账号密码</h2>
+<p>按你的决定（2026-09-30）：<strong>不区分超级管理员和客服，只有管理员一种；管理员就是一个账号加密码，不做正式的多账号体系。</strong></p>
+<p>具体做法：管理员页面改成<strong>账号名 +
+密码</strong>的登录页，但<strong>只有一份</strong>。现有实现是服务器配置里的一个共享密码，新系统把它变成一个正经的登录表单（可以做密码修改、失败限流），但<strong>不建管理员账号表、不做多用户、不做登录记录</strong>。</p>
+<p><strong>为什么不做登录记录也说得通</strong>：只有一份凭据时，「谁登录的」这个问题只有一个答案，记录它没有区分度。<strong>真正有意义的是「谁改了什么」</strong>——那是下面第
+2 条。</p>
+<h3 id="每一次改数据都留痕保留-30-天">每一次改数据都留痕（保留 30
+天）</h3>
+<table>
+<thead>
+<tr>
+<th>记什么</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>谁</td>
+<td>操作者（目前就是「管理员」这一份凭据）</td>
+</tr>
+<tr>
+<td>什么时候</td>
+<td>时间</td>
+</tr>
+<tr>
+<td>改了什么</td>
+<td>对象、动作</td>
+</tr>
+<tr>
+<td>改前改后</td>
+<td>变更前后的值</td>
+</tr>
+</tbody>
+</table>
+<p><strong>保留 30 天</strong>（你的决定）。</p>
+<p><strong>关于存储空间，我实测了一下，你的担心在这里不成立</strong>：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th style="text-align: right;">请求诊断日志</th>
+<th style="text-align: right;">审计留痕</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>每行大小</td>
+<td style="text-align: right;">数百字节到数 KB</td>
+<td style="text-align: right;"><strong>114 字节</strong></td>
+</tr>
+<tr>
+<td>实测速率</td>
+<td style="text-align: right;">11.5 小时 330MB</td>
+<td style="text-align: right;">16.6 天 1.6MB</td>
+</tr>
+<tr>
+<td>30 天总量</td>
+<td style="text-align: right;"><strong>约 20GB（放不下）</strong></td>
+<td style="text-align: right;"><strong>约 2.9MB</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>两种记录差了将近四个数量级。</strong>
+请求日志大是因为每个请求都记、还带细节；审计留痕只在人动数据时才写一行。所以<strong>30
+天完全放得下，甚至再长也不是问题</strong>。</p>
+<p><strong>这里要分清一件事</strong>：涉及钱的记录本身仍然永久保留，但那是<strong>业务账本</strong>，不是审计留痕。</p>
+<pre><code>用户被退款 31 元     → 进业务账本，永久保留（这笔钱发生过，不能忘）
+管理员点了退款按钮   → 进审计留痕，保留 30 天（谁操作的，30 天后不再追）</code></pre>
+<p><strong>为什么强调留痕</strong>：只有一种角色意味着<strong>没有第二个人能复核</strong>。既然没有双人复核，就必须有事后可查的痕迹。这是用「可追溯」换「少一层角色」的代价。</p>
+<h2 id="83-首页prd-第-78-题">8.3 首页（PRD 第 78 题）</h2>
+<p><img role="img" aria-label="后台首页" src="data:image/svg+xml;base64,PHN2ZyBhcmlhLXJvbGVkZXNjcmlwdGlvbj0iZmxvd2NoYXJ0LXYyIiByb2xlPSJncmFwaGljcy1kb2N1bWVudCBkb2N1bWVudCIgdmlld0JveD0iMCAwIDEyODUuOTg0Mzc1IDMzMy41IiBzdHlsZT0ibWF4LXdpZHRoOiAxMjg1Ljk4cHg7IGJhY2tncm91bmQtY29sb3I6IHdoaXRlOyIgY2xhc3M9ImZsb3djaGFydCIgeG1sbnM6eGxpbms9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGxpbmsiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgd2lkdGg9IjEwMCUiIGlkPSJteS1zdmciPjxzdHlsZT4jbXktc3Zne2ZvbnQtZmFtaWx5OlBpbmdGYW5nIFNDLEhpcmFnaW5vIFNhbnMgR0IsTWljcm9zb2Z0IFlhSGVpLHNhbnMtc2VyaWY7Zm9udC1zaXplOjE1cHg7ZmlsbDojMDAwMDAwO31Aa2V5ZnJhbWVzIGVkZ2UtYW5pbWF0aW9uLWZyYW1le2Zyb217c3Ryb2tlLWRhc2hvZmZzZXQ6MDt9fUBrZXlmcmFtZXMgZGFzaHt0b3tzdHJva2UtZGFzaG9mZnNldDowO319I215LXN2ZyAuZWRnZS1hbmltYXRpb24tc2xvd3tzdHJva2UtZGFzaGFycmF5OjksNSFpbXBvcnRhbnQ7c3Ryb2tlLWRhc2hvZmZzZXQ6OTAwO2FuaW1hdGlvbjpkYXNoIDUwcyBsaW5lYXIgaW5maW5pdGU7c3Ryb2tlLWxpbmVjYXA6cm91bmQ7fSNteS1zdmcgLmVkZ2UtYW5pbWF0aW9uLWZhc3R7c3Ryb2tlLWRhc2hhcnJheTo5LDUhaW1wb3J0YW50O3N0cm9rZS1kYXNob2Zmc2V0OjkwMDthbmltYXRpb246ZGFzaCAyMHMgbGluZWFyIGluZmluaXRlO3N0cm9rZS1saW5lY2FwOnJvdW5kO30jbXktc3ZnIC5lcnJvci1pY29ue2ZpbGw6IzU1MjIyMjt9I215LXN2ZyAuZXJyb3ItdGV4dHtmaWxsOiM1NTIyMjI7c3Ryb2tlOiM1NTIyMjI7fSNteS1zdmcgLmVkZ2UtdGhpY2tuZXNzLW5vcm1hbHtzdHJva2Utd2lkdGg6MXB4O30jbXktc3ZnIC5lZGdlLXRoaWNrbmVzcy10aGlja3tzdHJva2Utd2lkdGg6My41cHg7fSNteS1zdmcgLmVkZ2UtcGF0dGVybi1zb2xpZHtzdHJva2UtZGFzaGFycmF5OjA7fSNteS1zdmcgLmVkZ2UtdGhpY2tuZXNzLWludmlzaWJsZXtzdHJva2Utd2lkdGg6MDtmaWxsOm5vbmU7fSNteS1zdmcgLmVkZ2UtcGF0dGVybi1kYXNoZWR7c3Ryb2tlLWRhc2hhcnJheTozO30jbXktc3ZnIC5lZGdlLXBhdHRlcm4tZG90dGVke3N0cm9rZS1kYXNoYXJyYXk6Mjt9I215LXN2ZyAubWFya2Vye2ZpbGw6IzY2NjtzdHJva2U6IzY2Njt9I215LXN2ZyAubWFya2VyLmNyb3Nze3N0cm9rZTojNjY2O30jbXktc3ZnIHN2Z3tmb250LWZhbWlseTpQaW5nRmFuZyBTQyxIaXJhZ2lubyBTYW5zIEdCLE1pY3Jvc29mdCBZYUhlaSxzYW5zLXNlcmlmO2ZvbnQtc2l6ZToxNXB4O30jbXktc3ZnIHB7bWFyZ2luOjA7fSNteS1zdmcgLmxhYmVse2ZvbnQtZmFtaWx5OlBpbmdGYW5nIFNDLEhpcmFnaW5vIFNhbnMgR0IsTWljcm9zb2Z0IFlhSGVpLHNhbnMtc2VyaWY7Y29sb3I6IzAwMDAwMDt9I215LXN2ZyAuY2x1c3Rlci1sYWJlbCB0ZXh0e2ZpbGw6IzMzMzt9I215LXN2ZyAuY2x1c3Rlci1sYWJlbCBzcGFue2NvbG9yOiMzMzM7fSNteS1zdmcgLmNsdXN0ZXItbGFiZWwgc3BhbiBwe2JhY2tncm91bmQtY29sb3I6dHJhbnNwYXJlbnQ7fSNteS1zdmcgLmxhYmVsIHRleHQsI215LXN2ZyBzcGFue2ZpbGw6IzAwMDAwMDtjb2xvcjojMDAwMDAwO30jbXktc3ZnIC5ub2RlIHJlY3QsI215LXN2ZyAubm9kZSBjaXJjbGUsI215LXN2ZyAubm9kZSBlbGxpcHNlLCNteS1zdmcgLm5vZGUgcG9seWdvbiwjbXktc3ZnIC5ub2RlIHBhdGh7ZmlsbDojZWVlO3N0cm9rZTojOTk5O3N0cm9rZS13aWR0aDoxcHg7fSNteS1zdmcgLnJvdWdoLW5vZGUgLmxhYmVsIHRleHQsI215LXN2ZyAubm9kZSAubGFiZWwgdGV4dCwjbXktc3ZnIC5pbWFnZS1zaGFwZSAubGFiZWwsI215LXN2ZyAuaWNvbi1zaGFwZSAubGFiZWx7dGV4dC1hbmNob3I6bWlkZGxlO30jbXktc3ZnIC5ub2RlIC5rYXRleCBwYXRoe2ZpbGw6IzAwMDtzdHJva2U6IzAwMDtzdHJva2Utd2lkdGg6MXB4O30jbXktc3ZnIC5yb3VnaC1ub2RlIC5sYWJlbCwjbXktc3ZnIC5ub2RlIC5sYWJlbCwjbXktc3ZnIC5pbWFnZS1zaGFwZSAubGFiZWwsI215LXN2ZyAuaWNvbi1zaGFwZSAubGFiZWx7dGV4dC1hbGlnbjpjZW50ZXI7fSNteS1zdmcgLm5vZGUuY2xpY2thYmxle2N1cnNvcjpwb2ludGVyO30jbXktc3ZnIC5yb290IC5hbmNob3IgcGF0aHtmaWxsOiM2NjYhaW1wb3J0YW50O3N0cm9rZS13aWR0aDowO3N0cm9rZTojNjY2O30jbXktc3ZnIC5hcnJvd2hlYWRQYXRoe2ZpbGw6IzMzMzMzMzt9I215LXN2ZyAuZWRnZVBhdGggLnBhdGh7c3Ryb2tlOiM2NjY7c3Ryb2tlLXdpZHRoOjIuMHB4O30jbXktc3ZnIC5mbG93Y2hhcnQtbGlua3tzdHJva2U6IzY2NjtmaWxsOm5vbmU7fSNteS1zdmcgLmVkZ2VMYWJlbHtiYWNrZ3JvdW5kLWNvbG9yOndoaXRlO3RleHQtYWxpZ246Y2VudGVyO30jbXktc3ZnIC5lZGdlTGFiZWwgcHtiYWNrZ3JvdW5kLWNvbG9yOndoaXRlO30jbXktc3ZnIC5lZGdlTGFiZWwgcmVjdHtvcGFjaXR5OjAuNTtiYWNrZ3JvdW5kLWNvbG9yOndoaXRlO2ZpbGw6d2hpdGU7fSNteS1zdmcgLmxhYmVsQmtne2JhY2tncm91bmQtY29sb3I6cmdiYSgyNTUsIDI1NSwgMjU1LCAwLjUpO30jbXktc3ZnIC5jbHVzdGVyIHJlY3R7ZmlsbDpoc2woMCwgMCUsIDk4LjkyMTU2ODYyNzUlKTtzdHJva2U6IzcwNzA3MDtzdHJva2Utd2lkdGg6MXB4O30jbXktc3ZnIC5jbHVzdGVyIHRleHR7ZmlsbDojMzMzO30jbXktc3ZnIC5jbHVzdGVyIHNwYW57Y29sb3I6IzMzMzt9I215LXN2ZyBkaXYubWVybWFpZFRvb2x0aXB7cG9zaXRpb246YWJzb2x1dGU7dGV4dC1hbGlnbjpjZW50ZXI7bWF4LXdpZHRoOjIwMHB4O3BhZGRpbmc6MnB4O2ZvbnQtZmFtaWx5OlBpbmdGYW5nIFNDLEhpcmFnaW5vIFNhbnMgR0IsTWljcm9zb2Z0IFlhSGVpLHNhbnMtc2VyaWY7Zm9udC1zaXplOjEycHg7YmFja2dyb3VuZDpoc2woLTE2MCwgMCUsIDkzLjMzMzMzMzMzMzMlKTtib3JkZXI6MXB4IHNvbGlkICM3MDcwNzA7Ym9yZGVyLXJhZGl1czoycHg7cG9pbnRlci1ldmVudHM6bm9uZTt6LWluZGV4OjEwMDt9I215LXN2ZyAuZmxvd2NoYXJ0VGl0bGVUZXh0e3RleHQtYW5jaG9yOm1pZGRsZTtmb250LXNpemU6MThweDtmaWxsOiMwMDAwMDA7fSNteS1zdmcgcmVjdC50ZXh0e2ZpbGw6bm9uZTtzdHJva2Utd2lkdGg6MDt9I215LXN2ZyAuaWNvbi1zaGFwZSwjbXktc3ZnIC5pbWFnZS1zaGFwZXtiYWNrZ3JvdW5kLWNvbG9yOndoaXRlO3RleHQtYWxpZ246Y2VudGVyO30jbXktc3ZnIC5pY29uLXNoYXBlIHAsI215LXN2ZyAuaW1hZ2Utc2hhcGUgcHtiYWNrZ3JvdW5kLWNvbG9yOndoaXRlO3BhZGRpbmc6MnB4O30jbXktc3ZnIC5pY29uLXNoYXBlIHJlY3QsI215LXN2ZyAuaW1hZ2Utc2hhcGUgcmVjdHtvcGFjaXR5OjAuNTtiYWNrZ3JvdW5kLWNvbG9yOndoaXRlO2ZpbGw6d2hpdGU7fSNteS1zdmcgOnJvb3R7LS1tZXJtYWlkLWZvbnQtZmFtaWx5OiJ0cmVidWNoZXQgbXMiLHZlcmRhbmEsYXJpYWwsc2Fucy1zZXJpZjt9I215LXN2ZyAuYWN0Jmd0Oyp7ZmlsbDojZThmNWU5IWltcG9ydGFudDtzdHJva2U6IzJlN2QzMiFpbXBvcnRhbnQ7fSNteS1zdmcgLmFjdCBzcGFue2ZpbGw6I2U4ZjVlOSFpbXBvcnRhbnQ7c3Ryb2tlOiMyZTdkMzIhaW1wb3J0YW50O30jbXktc3ZnIC5pbmZvJmd0Oyp7ZmlsbDojZjVmNWY3IWltcG9ydGFudDtzdHJva2U6IzllOWU5ZSFpbXBvcnRhbnQ7fSNteS1zdmcgLmluZm8gc3BhbntmaWxsOiNmNWY1ZjchaW1wb3J0YW50O3N0cm9rZTojOWU5ZTllIWltcG9ydGFudDt9PC9zdHlsZT48Zz48bWFya2VyIG9yaWVudD0iYXV0byIgbWFya2VySGVpZ2h0PSI4IiBtYXJrZXJXaWR0aD0iOCIgbWFya2VyVW5pdHM9InVzZXJTcGFjZU9uVXNlIiByZWZZPSI1IiByZWZYPSI1IiB2aWV3Qm94PSIwIDAgMTAgMTAiIGNsYXNzPSJtYXJrZXIgZmxvd2NoYXJ0LXYyIiBpZD0ibXktc3ZnX2Zsb3djaGFydC12Mi1wb2ludEVuZCI+PHBhdGggc3R5bGU9InN0cm9rZS13aWR0aDogMTsgc3Ryb2tlLWRhc2hhcnJheTogMSwgMDsiIGNsYXNzPSJhcnJvd01hcmtlclBhdGgiIGQ9Ik0gMCAwIEwgMTAgNSBMIDAgMTAgeiIvPjwvbWFya2VyPjxtYXJrZXIgb3JpZW50PSJhdXRvIiBtYXJrZXJIZWlnaHQ9IjgiIG1hcmtlcldpZHRoPSI4IiBtYXJrZXJVbml0cz0idXNlclNwYWNlT25Vc2UiIHJlZlk9IjUiIHJlZlg9IjQuNSIgdmlld0JveD0iMCAwIDEwIDEwIiBjbGFzcz0ibWFya2VyIGZsb3djaGFydC12MiIgaWQ9Im15LXN2Z19mbG93Y2hhcnQtdjItcG9pbnRTdGFydCI+PHBhdGggc3R5bGU9InN0cm9rZS13aWR0aDogMTsgc3Ryb2tlLWRhc2hhcnJheTogMSwgMDsiIGNsYXNzPSJhcnJvd01hcmtlclBhdGgiIGQ9Ik0gMCA1IEwgMTAgMTAgTCAxMCAwIHoiLz48L21hcmtlcj48bWFya2VyIG9yaWVudD0iYXV0byIgbWFya2VySGVpZ2h0PSIxMSIgbWFya2VyV2lkdGg9IjExIiBtYXJrZXJVbml0cz0idXNlclNwYWNlT25Vc2UiIHJlZlk9IjUiIHJlZlg9IjExIiB2aWV3Qm94PSIwIDAgMTAgMTAiIGNsYXNzPSJtYXJrZXIgZmxvd2NoYXJ0LXYyIiBpZD0ibXktc3ZnX2Zsb3djaGFydC12Mi1jaXJjbGVFbmQiPjxjaXJjbGUgc3R5bGU9InN0cm9rZS13aWR0aDogMTsgc3Ryb2tlLWRhc2hhcnJheTogMSwgMDsiIGNsYXNzPSJhcnJvd01hcmtlclBhdGgiIHI9IjUiIGN5PSI1IiBjeD0iNSIvPjwvbWFya2VyPjxtYXJrZXIgb3JpZW50PSJhdXRvIiBtYXJrZXJIZWlnaHQ9IjExIiBtYXJrZXJXaWR0aD0iMTEiIG1hcmtlclVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgcmVmWT0iNSIgcmVmWD0iLTEiIHZpZXdCb3g9IjAgMCAxMCAxMCIgY2xhc3M9Im1hcmtlciBmbG93Y2hhcnQtdjIiIGlkPSJteS1zdmdfZmxvd2NoYXJ0LXYyLWNpcmNsZVN0YXJ0Ij48Y2lyY2xlIHN0eWxlPSJzdHJva2Utd2lkdGg6IDE7IHN0cm9rZS1kYXNoYXJyYXk6IDEsIDA7IiBjbGFzcz0iYXJyb3dNYXJrZXJQYXRoIiByPSI1IiBjeT0iNSIgY3g9IjUiLz48L21hcmtlcj48bWFya2VyIG9yaWVudD0iYXV0byIgbWFya2VySGVpZ2h0PSIxMSIgbWFya2VyV2lkdGg9IjExIiBtYXJrZXJVbml0cz0idXNlclNwYWNlT25Vc2UiIHJlZlk9IjUuMiIgcmVmWD0iMTIiIHZpZXdCb3g9IjAgMCAxMSAxMSIgY2xhc3M9Im1hcmtlciBjcm9zcyBmbG93Y2hhcnQtdjIiIGlkPSJteS1zdmdfZmxvd2NoYXJ0LXYyLWNyb3NzRW5kIj48cGF0aCBzdHlsZT0ic3Ryb2tlLXdpZHRoOiAyOyBzdHJva2UtZGFzaGFycmF5OiAxLCAwOyIgY2xhc3M9ImFycm93TWFya2VyUGF0aCIgZD0iTSAxLDEgbCA5LDkgTSAxMCwxIGwgLTksOSIvPjwvbWFya2VyPjxtYXJrZXIgb3JpZW50PSJhdXRvIiBtYXJrZXJIZWlnaHQ9IjExIiBtYXJrZXJXaWR0aD0iMTEiIG1hcmtlclVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgcmVmWT0iNS4yIiByZWZYPSItMSIgdmlld0JveD0iMCAwIDExIDExIiBjbGFzcz0ibWFya2VyIGNyb3NzIGZsb3djaGFydC12MiIgaWQ9Im15LXN2Z19mbG93Y2hhcnQtdjItY3Jvc3NTdGFydCI+PHBhdGggc3R5bGU9InN0cm9rZS13aWR0aDogMjsgc3Ryb2tlLWRhc2hhcnJheTogMSwgMDsiIGNsYXNzPSJhcnJvd01hcmtlclBhdGgiIGQ9Ik0gMSwxIGwgOSw5IE0gMTAsMSBsIC05LDkiLz48L21hcmtlcj48ZyBjbGFzcz0icm9vdCI+PGcgY2xhc3M9ImNsdXN0ZXJzIj48ZyBkYXRhLWxvb2s9ImNsYXNzaWMiIGlkPSJIIiBjbGFzcz0iY2x1c3RlciI+PHJlY3QgaGVpZ2h0PSIxOTIuNSIgd2lkdGg9IjEyNjkuOTg0Mzc1IiB5PSI4IiB4PSI4IiBzdHlsZT0iIi8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTc1LjQ5MjE4NzUsIDgpIiBjbGFzcz0iY2x1c3Rlci1sYWJlbCI+PGZvcmVpZ25PYmplY3QgaGVpZ2h0PSIyMi41IiB3aWR0aD0iMTM1Ij48ZGl2IHN0eWxlPSJkaXNwbGF5OiB0YWJsZS1jZWxsOyB3aGl0ZS1zcGFjZTogbm93cmFwOyBsaW5lLWhlaWdodDogMS41OyBtYXgtd2lkdGg6IDIwMHB4OyB0ZXh0LWFsaWduOiBjZW50ZXI7IiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94aHRtbCI+PHNwYW4gY2xhc3M9Im5vZGVMYWJlbCI+PHA+5ZCO5Y+w6aaW6aG177yM5LuO5LiK5Yiw5LiLPC9wPjwvc3Bhbj48L2Rpdj48L2ZvcmVpZ25PYmplY3Q+PC9nPjwvZz48L2c+PGcgY2xhc3M9ImVkZ2VQYXRocyI+PHBhdGggbWFya2VyLWVuZD0idXJsKCNteS1zdmdfZmxvd2NoYXJ0LXYyLXBvaW50RW5kKSIgc3R5bGU9IiIgY2xhc3M9ImVkZ2UtdGhpY2tuZXNzLW5vcm1hbCBlZGdlLXBhdHRlcm4tc29saWQgZWRnZS10aGlja25lc3Mtbm9ybWFsIGVkZ2UtcGF0dGVybi1zb2xpZCBmbG93Y2hhcnQtbGluayIgaWQ9IkxfczFfQTFfMCIgZD0iTTE0MC4zNywxNzUuNUwxMzUuMzkyLDE3OS42NjdDMTMwLjQxMywxODMuODMzLDEyMC40NTcsMTkyLjE2NywxMTUuNDc4LDIwMC41QzExMC41LDIwOC44MzMsMTEwLjUsMjE3LjE2NywxMTAuNSwyMjYuNzA4QzExMC41LDIzNi4yNSwxMTAuNSwyNDcsMTEwLjUsMjUyLjM3NUwxMTAuNSwyNTcuNzUiLz48cGF0aCBtYXJrZXItZW5kPSJ1cmwoI215LXN2Z19mbG93Y2hhcnQtdjItcG9pbnRFbmQpIiBzdHlsZT0iIiBjbGFzcz0iZWRnZS10aGlja25lc3Mtbm9ybWFsIGVkZ2UtcGF0dGVybi1zb2xpZCBlZGdlLXRoaWNrbmVzcy1ub3JtYWwgZWRnZS1wYXR0ZXJuLXNvbGlkIGZsb3djaGFydC1saW5rIiBpZD0iTF9IX05fMCIgZD0iTTc0MS43NDIsMjAwLjVMNzQxLjc0MiwyMDQuNjY3Qzc0MS43NDIsMjA4LjgzMyw3NDEuNzQyLDIxNy4xNjcsNzQxLjc0MiwyMjQuODMzQzc0MS43NDIsMjMyLjUsNzQxLjc0MiwyMzkuNSw3NDEuNzQyLDI0M0w3NDEuNzQyLDI0Ni41Ii8+PC9nPjxnIGNsYXNzPSJlZGdlTGFiZWxzIj48ZyBjbGFzcz0iZWRnZUxhYmVsIj48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwLCAwKSIgY2xhc3M9ImxhYmVsIj48Zm9yZWlnbk9iamVjdCBoZWlnaHQ9IjAiIHdpZHRoPSIwIj48ZGl2IHN0eWxlPSJkaXNwbGF5OiB0YWJsZS1jZWxsOyB3aGl0ZS1zcGFjZTogbm93cmFwOyBsaW5lLWhlaWdodDogMS41OyBtYXgtd2lkdGg6IDIwMHB4OyB0ZXh0LWFsaWduOiBjZW50ZXI7IiBjbGFzcz0ibGFiZWxCa2ciIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hodG1sIj48c3BhbiBjbGFzcz0iZWRnZUxhYmVsIj48L3NwYW4+PC9kaXY+PC9mb3JlaWduT2JqZWN0PjwvZz48L2c+PGcgY2xhc3M9ImVkZ2VMYWJlbCI+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMCwgMCkiIGNsYXNzPSJsYWJlbCI+PGZvcmVpZ25PYmplY3QgaGVpZ2h0PSIwIiB3aWR0aD0iMCI+PGRpdiBzdHlsZT0iZGlzcGxheTogdGFibGUtY2VsbDsgd2hpdGUtc3BhY2U6IG5vd3JhcDsgbGluZS1oZWlnaHQ6IDEuNTsgbWF4LXdpZHRoOiAyMDBweDsgdGV4dC1hbGlnbjogY2VudGVyOyIgY2xhc3M9ImxhYmVsQmtnIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94aHRtbCI+PHNwYW4gY2xhc3M9ImVkZ2VMYWJlbCI+PC9zcGFuPjwvZGl2PjwvZm9yZWlnbk9iamVjdD48L2c+PC9nPjwvZz48ZyBjbGFzcz0ibm9kZXMiPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDIyNS41LCAxMDQuMjUpIiBpZD0iZmxvd2NoYXJ0LXMxLTAiIGNsYXNzPSJub2RlIGRlZmF1bHQgYWN0Ij48cmVjdCBoZWlnaHQ9IjE0Mi41IiB3aWR0aD0iMjYwIiB5PSItNzEuMjUiIHg9Ii0xMzAiIHN0eWxlPSJmaWxsOiNlOGY1ZTkgIWltcG9ydGFudDtzdHJva2U6IzJlN2QzMiAhaW1wb3J0YW50IiBjbGFzcz0iYmFzaWMgbGFiZWwtY29udGFpbmVyIi8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTEwMCwgLTU2LjI1KSIgc3R5bGU9IiIgY2xhc3M9ImxhYmVsIj48cmVjdC8+PGZvcmVpZ25PYmplY3QgaGVpZ2h0PSIxMTIuNSIgd2lkdGg9IjIwMCI+PGRpdiBzdHlsZT0iZGlzcGxheTogdGFibGU7IHdoaXRlLXNwYWNlOiBicmVhay1zcGFjZXM7IGxpbmUtaGVpZ2h0OiAxLjU7IG1heC13aWR0aDogMjAwcHg7IHRleHQtYWxpZ246IGNlbnRlcjsgd2lkdGg6IDIwMHB4OyIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGh0bWwiPjxzcGFuIGNsYXNzPSJub2RlTGFiZWwiPjxwPuKRoCDopoHkvaDlpITnkIbnmoQ8YnIgLz7lvoXmjaLlj7fnmoTku5jotLnnlKjmiLcgLyDlh63mja7opoHmm7TmlrAgLyDouqvku73lr7nkuI3kuIo8YnIgLz7lhbPljZXlkI7mlLbliLDku5jmrL4gLyDotKblj7flt7LlgZznlKjlvoXnoa7orqQ8L3A+PC9zcGFuPjwvZGl2PjwvZm9yZWlnbk9iamVjdD48L2c+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDUzMC40OTIxODc1LCAxMDQuMjUpIiBpZD0iZmxvd2NoYXJ0LXMyLTEiIGNsYXNzPSJub2RlIGRlZmF1bHQgaW5mbyI+PHJlY3QgaGVpZ2h0PSI5Ny41IiB3aWR0aD0iMjQ5Ljk4NDM3NSIgeT0iLTQ4Ljc1IiB4PSItMTI0Ljk5MjE4NzUiIHN0eWxlPSJmaWxsOiNmNWY1ZjcgIWltcG9ydGFudDtzdHJva2U6IzllOWU5ZSAhaW1wb3J0YW50IiBjbGFzcz0iYmFzaWMgbGFiZWwtY29udGFpbmVyIi8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTk0Ljk5MjE4NzUsIC0zMy43NSkiIHN0eWxlPSIiIGNsYXNzPSJsYWJlbCI+PHJlY3QvPjxmb3JlaWduT2JqZWN0IGhlaWdodD0iNjcuNSIgd2lkdGg9IjE4OS45ODQzNzUiPjxkaXYgc3R5bGU9ImRpc3BsYXk6IHRhYmxlLWNlbGw7IHdoaXRlLXNwYWNlOiBub3dyYXA7IGxpbmUtaGVpZ2h0OiAxLjU7IG1heC13aWR0aDogMjAwcHg7IHRleHQtYWxpZ246IGNlbnRlcjsiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hodG1sIj48c3BhbiBjbGFzcz0ibm9kZUxhYmVsIj48cD7ikaEg6L2m6Zif5YGl5bq3PGJyIC8+5q2j5bi4IC8g57mB5b+ZIC8g5pWF6ZqcIOWQhOWkmuWwkei+hjxiciAvPuWQhOW9seWTjeWkmuWwkeS5mOWuojwvcD48L3NwYW4+PC9kaXY+PC9mb3JlaWduT2JqZWN0PjwvZz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoODM1LjQ4NDM3NSwgMTA0LjI1KSIgaWQ9ImZsb3djaGFydC1zMy0yIiBjbGFzcz0ibm9kZSBkZWZhdWx0IGluZm8iPjxyZWN0IGhlaWdodD0iOTcuNSIgd2lkdGg9IjI2MCIgeT0iLTQ4Ljc1IiB4PSItMTMwIiBzdHlsZT0iZmlsbDojZjVmNWY3ICFpbXBvcnRhbnQ7c3Ryb2tlOiM5ZTllOWUgIWltcG9ydGFudCIgY2xhc3M9ImJhc2ljIGxhYmVsLWNvbnRhaW5lciIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0xMDAsIC0zMy43NSkiIHN0eWxlPSIiIGNsYXNzPSJsYWJlbCI+PHJlY3QvPjxmb3JlaWduT2JqZWN0IGhlaWdodD0iNjcuNSIgd2lkdGg9IjIwMCI+PGRpdiBzdHlsZT0iZGlzcGxheTogdGFibGU7IHdoaXRlLXNwYWNlOiBicmVhay1zcGFjZXM7IGxpbmUtaGVpZ2h0OiAxLjU7IG1heC13aWR0aDogMjAwcHg7IHRleHQtYWxpZ246IGNlbnRlcjsgd2lkdGg6IDIwMHB4OyIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGh0bWwiPjxzcGFuIGNsYXNzPSJub2RlTGFiZWwiPjxwPuKRoiDov5EgMjQg5bCP5pe2PGJyIC8+5rOo5YaMIC8g6aaW5qyh5oiQ5Yqf5a+56K+dIC8g5LuY6LS5IC8g5pS25YWlPC9wPjwvc3Bhbj48L2Rpdj48L2ZvcmVpZ25PYmplY3Q+PC9nPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMTI5LjIzNDM3NSwgMTA0LjI1KSIgaWQ9ImZsb3djaGFydC1zNC0zIiBjbGFzcz0ibm9kZSBkZWZhdWx0IGluZm8iPjxyZWN0IGhlaWdodD0iOTcuNSIgd2lkdGg9IjIyNy41IiB5PSItNDguNzUiIHg9Ii0xMTMuNzUiIHN0eWxlPSJmaWxsOiNmNWY1ZjcgIWltcG9ydGFudDtzdHJva2U6IzllOWU5ZSAhaW1wb3J0YW50IiBjbGFzcz0iYmFzaWMgbGFiZWwtY29udGFpbmVyIi8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTgzLjc1LCAtMzMuNzUpIiBzdHlsZT0iIiBjbGFzcz0ibGFiZWwiPjxyZWN0Lz48Zm9yZWlnbk9iamVjdCBoZWlnaHQ9IjY3LjUiIHdpZHRoPSIxNjcuNSI+PGRpdiBzdHlsZT0iZGlzcGxheTogdGFibGUtY2VsbDsgd2hpdGUtc3BhY2U6IG5vd3JhcDsgbGluZS1oZWlnaHQ6IDEuNTsgbWF4LXdpZHRoOiAyMDBweDsgdGV4dC1hbGlnbjogY2VudGVyOyIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGh0bWwiPjxzcGFuIGNsYXNzPSJub2RlTGFiZWwiPjxwPuKRoyDkuovmlYXmj5DnpLo8YnIgLz7lrpjmlrnlhajlsYDmlYXpmpwgLyDmnKznq5nkuovmlYU8YnIgLz7lm5vkuKrpl67popjlj5HnjrDkv6Hlj7c8L3A+PC9zcGFuPjwvZGl2PjwvZm9yZWlnbk9iamVjdD48L2c+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDc0MS43NDIxODc1LCAyODgpIiBpZD0iZmxvd2NoYXJ0LU4tNSIgY2xhc3M9Im5vZGUgZGVmYXVsdCBpbmZvIj48cmVjdCBoZWlnaHQ9Ijc1IiB3aWR0aD0iMTk1IiB5PSItMzcuNSIgeD0iLTk3LjUiIHN0eWxlPSJmaWxsOiNmNWY1ZjcgIWltcG9ydGFudDtzdHJva2U6IzllOWU5ZSAhaW1wb3J0YW50IiBjbGFzcz0iYmFzaWMgbGFiZWwtY29udGFpbmVyIi8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTY3LjUsIC0yMi41KSIgc3R5bGU9IiIgY2xhc3M9ImxhYmVsIj48cmVjdC8+PGZvcmVpZ25PYmplY3QgaGVpZ2h0PSI0NSIgd2lkdGg9IjEzNSI+PGRpdiBzdHlsZT0iZGlzcGxheTogdGFibGUtY2VsbDsgd2hpdGUtc3BhY2U6IG5vd3JhcDsgbGluZS1oZWlnaHQ6IDEuNTsgbWF4LXdpZHRoOiAyMDBweDsgdGV4dC1hbGlnbjogY2VudGVyOyIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGh0bWwiPjxzcGFuIGNsYXNzPSJub2RlTGFiZWwiPjxwPuaOqOmAgei/mOayoeWBmuS5i+WJjTxiciAvPuWPquiDveaJk+W8gOWQjuWPsOaJjeeci+ingTwvcD48L3NwYW4+PC9kaXY+PC9mb3JlaWduT2JqZWN0PjwvZz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTEwLjUsIDI4OCkiIGlkPSJmbG93Y2hhcnQtQTEtNyIgY2xhc3M9Im5vZGUgZGVmYXVsdCBhY3QiPjxyZWN0IGhlaWdodD0iNTIuNSIgd2lkdGg9IjE2NSIgeT0iLTI2LjI1IiB4PSItODIuNSIgc3R5bGU9ImZpbGw6I2U4ZjVlOSAhaW1wb3J0YW50O3N0cm9rZTojMmU3ZDMyICFpbXBvcnRhbnQiIGNsYXNzPSJiYXNpYyBsYWJlbC1jb250YWluZXIiLz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtNTIuNSwgLTExLjI1KSIgc3R5bGU9IiIgY2xhc3M9ImxhYmVsIj48cmVjdC8+PGZvcmVpZ25PYmplY3QgaGVpZ2h0PSIyMi41IiB3aWR0aD0iMTA1Ij48ZGl2IHN0eWxlPSJkaXNwbGF5OiB0YWJsZS1jZWxsOyB3aGl0ZS1zcGFjZTogbm93cmFwOyBsaW5lLWhlaWdodDogMS41OyBtYXgtd2lkdGg6IDIwMHB4OyB0ZXh0LWFsaWduOiBjZW50ZXI7IiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94aHRtbCI+PHNwYW4gY2xhc3M9Im5vZGVMYWJlbCI+PHA+54K56L+b5Y675bCx6IO95aSE572uPC9wPjwvc3Bhbj48L2Rpdj48L2ZvcmVpZ25PYmplY3Q+PC9nPjwvZz48L2c+PC9nPjwvZz48L3N2Zz4=" alt="后台首页" /></p>
+<p>从上到下四块：</p>
+<h3 id="①-要你处理的事最重要放最上面">①
+要你处理的事（最重要，放最上面）</h3>
+<table>
+<thead>
+<tr>
+<th>什么情况</th>
+<th>怎么来的</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>付费用户没有同车型空号可换</td>
+<td>第 4 章：换号时找不到车（Q76 的最后一档）</td>
+</tr>
+<tr>
+<td>账号凭据需要更新</td>
+<td>第 4 章：续期被明确拒绝</td>
+</tr>
+<tr>
+<td>账号身份对不上</td>
+<td>第 4 章：安全事件，优先级最高</td>
+</tr>
+<tr>
+<td>人机验证反复出现</td>
+<td>第 4 章：24 小时内 3 次，升级为故障</td>
+</tr>
+<tr>
+<td>关单后收到付款但没有空位</td>
+<td>第 5 章：转人工退款</td>
+</tr>
+<tr>
+<td><strong>独享号已释放，但还没清理干净</strong></td>
+<td>第 3 章：记忆和个人空间没清完不能重新分配</td>
+</tr>
+</tbody>
+</table>
+<p><strong>这一块是后台存在的意义。</strong>
+其他三块是「看」，这一块是「做」。</p>
+<h3 id="②-车队健康">② 车队健康</h3>
+<p>正常、繁忙、故障各多少辆，<strong>各影响多少乘客</strong>。数据直接读状态卡（第
+4 章），<strong>不另外算一遍</strong>——同一件事只有一个数据源，这是第 2
+章原则二。</p>
+<h3 id="③-近-24-小时">③ 近 24 小时</h3>
+<p>注册、首次成功对话、付费、收入。</p>
+<h3 id="④-事故提示">④ 事故提示</h3>
+<p>官方全局故障、本站事故、第 7 章那四个问题发现信号。</p>
+<p><strong>告警推送还没做（待办
+T2），所以现在只有打开后台才看得见。</strong> 我在 8.6
+里说明这个限制的后果。</p>
+<h2 id="84-用户报障查询prd-第-80-题">8.4 用户报障查询（PRD 第 80
+题）</h2>
+<p>输入<strong>邮箱</strong>或<strong>请求号</strong>（用户从使用记录里复制的那个），一屏看到：</p>
+<table>
+<thead>
+<tr>
+<th>看到什么</th>
+<th>从哪来</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>他的权益和到期时间</td>
+<td>业务账本</td>
+</tr>
+<tr>
+<td>他现在坐哪个号、这个号什么状态、为什么</td>
+<td>号池状态卡</td>
+</tr>
+<tr>
+<td>最近 20 次请求：时间、功能、结果、失败原因</td>
+<td>诊断日志（7 天内）</td>
+</tr>
+<tr>
+<td>换号和补时记录</td>
+<td>业务账本（永久）</td>
+</tr>
+</tbody>
+</table>
+<p><strong>设计要点</strong>：<strong>查询必须能跨日志轮转文件</strong>。旧系统有个坑——只查当前日志文件，就会得出「没有错误」的结论，其实错误在滚动的旧文件里。新系统要求查询覆盖全部保留窗口，并且<strong>写明这次查询覆盖的时间范围</strong>。</p>
+<p><strong>7
+天之前发生的事查不到细节</strong>，只能看到账本里的结果（比如「补时 3
+小时」看得到，「当时为什么补」看不到）。这是 7
+天保留期的直接代价，客服口径要一致。</p>
+<h2 id="85-常用操作">8.5 常用操作</h2>
+<table>
+<thead>
+<tr>
+<th>操作</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>补时</strong></td>
+<td>选一份权益、填时长和原因，<strong>预览</strong>到期时间变化后确认</td>
+</tr>
+<tr>
+<td><strong>手动换号 / 下线一个号</strong></td>
+<td>走和自动换号相同的流程，原因记为「人工」</td>
+</tr>
+<tr>
+<td><strong>例外退款</strong></td>
+<td>只限重复扣款、误扣、付款后无法交付（PRD 第 81
+题）；支付宝原路退回</td>
+</tr>
+<tr>
+<td><strong>导入上游号</strong></td>
+<td>上传凭据，自动检查通过后才可分配（新号先为繁忙）</td>
+</tr>
+<tr>
+<td><strong>管理出口</strong></td>
+<td>添加、测试、停用；一个出口最多 3 个号</td>
+</tr>
+<tr>
+<td><strong>活动码</strong></td>
+<td>创建、暂停；按码看注册、首次对话、首次付费</td>
+</tr>
+<tr>
+<td><strong>改价</strong></td>
+<td>只影响之后的新订单</td>
+</tr>
+<tr>
+<td><strong>公告</strong></td>
+<td>发布、撤下</td>
+</tr>
+</tbody>
+</table>
+<p><strong>两条共同要求</strong>：</p>
+<ol type="1">
+<li><strong>凡是会改变用户权益的操作，都必须先预览、后确认。</strong>
+现在已经是这么做的（补时、换号都有预览），保持。</li>
+<li><strong>凡是删除，都必须能说清删的是什么、为什么。</strong>
+这属于不可逆操作，按你的规矩要单独批准。</li>
+</ol>
+<h2 id="86-一个真实的限制我要说清楚">8.6 一个真实的限制，我要说清楚</h2>
+<p><strong>告警推送（邮件、QQ
+机器人）和每日日报本期不做</strong>（你的决定，待办
+T2、T3）。后果是具体的：</p>
+<blockquote>
+<p><strong>如果凌晨 3
+点官方全局故障，或者某个号身份对不上（安全事件），没有任何人会收到通知——直到有人打开后台。</strong></p>
+</blockquote>
+<p>这个风险现在可以接受，因为：用户少（约 180
+个）、你本人经常在、故障发现后影响有限。但<strong>用户量上去之后这一条必须补</strong>，否则就成了「出事没人知道」。</p>
+<p><strong>设计上要留好接口</strong>：第 7
+章那四个信号产生时，除了写进后台首页，<strong>同时写一条「待推送」记录</strong>。将来加推送时，只要把这个队列接到邮件/机器人上，不需要改信号的产生逻辑。</p>
+<h2 id="87-本章的决定2026-09-30">8.7 本章的决定（2026-09-30）</h2>
+<ol type="1">
+<li><del>管理员改成正式账号 + 登录记录</del>
+<strong>已决定：只做一份账号密码的登录页，不做多账号、不做登录记录。</strong></li>
+<li><del>留痕永久保留</del> <strong>已决定：留痕保留 30
+天</strong>（实测 30 天约
+2.9MB）。涉及钱的记录本身进业务账本永久保留。</li>
+<li><del>告警推送本期不做</del> <strong>已确认</strong>，接受 8.6
+的限制（凌晨出事没人知道），设计上留好「待推送」队列。</li>
+</ol>
+</body>
+</html>

@@ -1,0 +1,24 @@
+# Logging v2 (M4): alert when a selected acceptance container is not collected
+# (link missing / old id) or its log file is written more than 15 minutes past the
+# newest row VictoriaLogs holds for it. One JSON line per finding in the journal;
+# exits 1 on any ALERT, so `systemctl --failed` shows the unit.
+# Reads only: the links dir, /var/lib/docker/containers mtimes, the Docker socket
+# and loopback VictoriaLogs (127.0.0.1:9428/9429). Writes nothing.
+[Unit]
+Description=logging-v2 acceptance: freshness / coverage check
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /opt/logging-v2-acceptance/m4/check_freshness.py --env acceptance --names /opt/logging-v2-acceptance/m4/names.acceptance.txt --links /opt/logging-v2-acceptance/links --lag-minutes 15
+Nice=19
+IOSchedulingClass=idle
+CPUQuota=10%
+MemoryMax=128M
+IPAddressDeny=any
+IPAddressAllow=localhost
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes

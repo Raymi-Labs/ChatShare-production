@@ -1,0 +1,4 @@
+{% extends 'base.html' %}{% block body_class %}{% if user %}account-body{% endif %}{% endblock %}{% block shell %}{% if user %}<div class="account-shell">{% include 'components/account_side.html' %}<main id="main" class="account-main">
+{% for message in messages|default([]) %}<div class="notice {{ message.level|default('') }}" role="status">{{ message.text }}</div>{% endfor %}
+{% block customer_content %}{% endblock %}
+</main></div>{% else %}{{ super() }}{% endif %}{% endblock %}{% block content %}<div class="account-main guest">{{ self.customer_content() }}</div>{% endblock %}
