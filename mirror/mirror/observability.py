@@ -174,6 +174,8 @@ def decision(stage, reason, status):
 def boundary_error(status, ctx):
     # A local permission/seat/capacity refusal is not an upstream login failure.
     # Keep the two diagnoses separate without persisting arbitrary reason text.
+    if ctx.stage == 'transport' and ctx.reason == 'upload_proxy_failed':
+        return 'network_proxy'
     if ctx.reason and ctx.stage in ('policy', 'seat', 'capacity', 'origin', 'decode', 'request'):
         return ctx.stage
     return error_class(status)

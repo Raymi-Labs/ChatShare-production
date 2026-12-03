@@ -79,7 +79,7 @@ function notice(reason="changed"){
   if(box.showModal){box.addEventListener?.('cancel',e=>e.preventDefault());box.showModal();}
   else box.setAttribute('open','');
 }
-function uploadNotice(state,value){
+function uploadNotice(state,value,requestId){
   if(!document.body)return;
   let box=document.getElementById('cs-upload-status');
   if(!box){
@@ -95,6 +95,11 @@ function uploadNotice(state,value){
   dismiss.onclick=()=>{box.remove();if(uploadTimer!==null)clearInterval(uploadTimer);uploadTimer=null;};box.appendChild(dismiss);
   function update(){
     const remaining=Math.max(0,Math.ceil((until-Date.now())/1000));
+    if(state==='proxy'){
+      const reference=/^[a-f0-9]{32}$/.test(requestId||'') ? `故障编号 ${requestId}。` : '';
+      message.textContent='上传连接未能建立。请稍后重试失败的文件。'+reference;
+      return;
+    }
     message.textContent=state==='cooldown' ? (remaining ? `上传暂时受上游限制，请至少等待 ${remaining} 秒。已上传文件不受此提示影响；无需重发问题。` : '上传最短等待时间已结束，可以手动重试失败的文件；不保证上游已经恢复。') : state==='storage' ? '文件存储服务拒绝了本次上传。请移除失败的附件后重新选择文件；不要重复发送问题。' : '上传通道繁忙，本次请求尚未发送。请稍后重试失败的文件；无需重发问题。';
     if(!remaining&&uploadTimer!==null){clearInterval(uploadTimer);uploadTimer=null;}
   }
@@ -129,7 +134,9 @@ function updateMissingSidebar(status,marker,url){
 function inspect(status,getHeader,url){
   updateMissingSidebar(status,getHeader('x-chatshare-sidebar-detail'),url);
   const uploadState=getHeader('x-chatshare-upload-state');
-  if(['cooldown','busy','storage'].includes(uploadState))uploadNotice(uploadState,getHeader('retry-after'));
+  if(['cooldown','busy','storage','proxy'].includes(uploadState)){
+    uploadNotice(uploadState,getHeader('retry-after'),getHeader('x-request-id'));
+  }
   // A later upload that succeeds clears the stale cooldown/busy banner instead
   // of leaving it up until it is dismissed. Ported from public mirror-mvp
   // tab_binding.py:230-233.
