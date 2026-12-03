@@ -1,0 +1,25 @@
+{% extends 'public_directory_base.html' %}
+{% block title %}公益额度规则{% endblock %}
+{% block main_attributes %}class="rules-page"{% endblock %}
+{% block content %}
+<a class="return-link" href="/#accounts">← 返回公益席位</a>
+<h1>公益额度规则</h1>
+{% if budgets %}<p>近 5 小时总余额 <strong>{{ budgets.free.short // 60 }} 分钟</strong> · 近 7 天总余额 <strong>{{ budgets.free.long // 60 }} 分钟</strong>。</p>
+{% if budgets.free.new_until %}<p>新手加量{% if quota_pending_new %}在首次成功进入后生效，有效 7 天{% else %}于 <time datetime="{{ budgets.free.new_until|quota_iso }}">{{ budgets.free.new_until|quota_time }}</time>结束{% endif %}。</p>{% endif %}{% endif %}
+<table>
+  <thead><tr><th scope="col">限制</th><th scope="col">普通用户</th><th scope="col">新手体验期</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">单次占席</th><td>30 分钟</td><td>45 分钟</td></tr>
+    <tr><th scope="row">近 5 小时 · 总计</th><td>45 分钟</td><td>75 分钟</td></tr>
+    <tr><th scope="row">近 7 天 · 总计</th><td>120 分钟</td><td>210 分钟</td></tr>
+    <tr><th scope="row">近 5 小时 · 其中 Pro</th><td>25 分钟</td><td>40 分钟</td></tr>
+    <tr><th scope="row">近 7 天 · 其中 Pro</th><td>60 分钟</td><td>105 分钟</td></tr>
+  </tbody>
+</table>
+<p>Pro 子额度包含在总额度中。Free、Plus、Pro 合计同时只能占一个席位。额度滚动恢复，不在午夜清零；本次可用时间不足 5 分钟时不能领席，恢复时间不代表保留空位。</p>
+<h2>什么时候计时？</h2>
+<p>成功进入后开始计时。点「释放席位」或到期时，立即释放并停止计时，不等任务结束，未完成的任务可能中断。最后 2 分钟只供已有任务收尾。空闲 15 分钟且没有进行中的任务也会释放。</p>
+<h2>新手体验期</h2>
+<p>规则生效后注册并验证邮箱，在注册后 14 天内首次成功进入可开启一次 7 天体验期。期满回到普通额度，近期已用时长仍计入。换设备、切档或换上游账号不会重置额度。</p>
+{% if commercial_home %}<p><a href="{{ commercial_home }}/plans">查看商业套餐 ↗</a></p>{% endif %}
+{% endblock %}

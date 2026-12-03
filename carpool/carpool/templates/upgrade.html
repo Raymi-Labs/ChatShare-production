@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}升独享 · ChatShare{% endblock %}
+{% block page_class %} page--narrow{% endblock %}
+
+{#
+  升独享。
+
+  这一页要先回答两件事，用户才敢点：**补多少钱**、**我的对话还在不在**。
+
+  后者尤其重要：车上还有别人的时候，升级是「换到一个空号上」——而那个号上
+  没有他的历史（历史留在原来那个号上，变成只读）。这句话必须写在按钮**上面**，
+  不能等他付完钱才发现。
+#}
+
+{% block body %}
+<section class="card stack">
+  <div class="card-head">
+    <h1>升到独享</h1>
+    <span class="tag">{{ ent.tier.capitalize() }} · {{ ent.seats }} 人拼车</span>
+  </div>
+
+  <table>
+    <tbody>
+      <tr><td class="muted">当前车型</td>
+          <td style="text-align:right">{{ ent.seats }} 人拼车</td></tr>
+      <tr><td class="muted">剩余天数</td>
+          <td style="text-align:right" class="num">{{ remaining_days }} 天</td></tr>
+      <tr><td class="muted">到期时间</td>
+          <td style="text-align:right" class="num">{{ ent.ends_at | moment }}（不变）</td></tr>
+      <tr><td class="muted">要补的差价</td>
+          <td style="text-align:right" class="num"><strong>{{ fee | money }}</strong></td></tr>
+    </tbody>
+  </table>
+
+  <p class="hint">
+    差价按目录价折算：<span class="mono">(独享 30 天价 − 原车型 30 天价) ÷ 30 × 剩余天数</span>，
+    向上取整到元。**到期时间不变**——升的是车型，不是时长。
+  </p>
+
+  {% if not has_seat %}
+  <p class="note note--warn">
+    你的席位已经不在号上了（可能刚到期被收回），这条升级路走不通。
+    回概览看看当前状态。
+  </p>
+  {% elif in_place %}
+  <p class="note note--good">
+    这台车上现在只有你一个人，所以**原地升级**：号还是这个号，历史、对话、
+    上传的文件全都不动，只是别人再也上不来了。
+  </p>
+  {% else %}
+  <p class="note note--warn">
+    这台车上还有别人，所以升级会**换到一个空号上**：
+    新号是独享，但原来那些对话留在旧号上，会变成**只读**（还能看、能复制，
+    不能继续发消息）。重要内容先自己存一份。
+  </p>
+  {% endif %}
+
+  {% if fee > 0 and has_seat %}
+  <form method="post" action="/upgrade/{{ ent.entitlement_id }}">
+    <button class="btn btn--block btn--big" type="submit">
+      去付款 {{ fee | money }}
+    </button>
+  </form>
+  <p class="faint">
+    点了之后是正常的付款页（15 分钟内有效），付完立刻生效。
+  </p>
+  {% endif %}
+
+  <div class="btn-row">
+    <a class="btn btn--quiet" href="/dashboard">回到概览</a>
+    <a class="btn btn--quiet" href="/store">看套餐</a>
+  </div>
+</section>
+{% endblock %}

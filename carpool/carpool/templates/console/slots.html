@@ -1,0 +1,8 @@
+{% extends 'console/base.html' %}{% block content %}
+<p class="muted">宿主定期同步 VM 和出口信息。超过三个周期未成功同步的快照会标为 stale。</p>
+<form class="filters" method="get">
+{% for name,label,options in [('status','VM 状态',['running','paused','stopped','unknown']),('tier','档位',['free','plus','pro']),('available','可用性',['yes','no']),('sort','排序',['slot_id','status','timezone','last_synced_at','available_capacity'])] %}<label>{{ label }}<select name="{{ name }}"><option value="">全部</option>{% for v in options %}<option {% if q.get(name)==v %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>{% endfor %}
+<label>时区<input name="timezone" value="{{ q.get('timezone','') }}" placeholder="America/New_York"></label><button>筛选</button></form>
+<form method="post" action="{{ prefix }}/slots/all/sync"><input type="hidden" name="_csrf" value="{{ csrf }}"><button>同步全部槽位</button></form>
+<div class="slot-grid">{% for slot in slots %}<article>{% include 'console/slot_card.html' %}</article>{% else %}<p class="empty">暂无槽位快照。请同步全部槽位，并在任务页查看宿主 worker 结果。</p>{% endfor %}</div>
+{% endblock %}

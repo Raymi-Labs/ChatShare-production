@@ -1,0 +1,14 @@
+flowchart TB
+  subgraph H["后台首页，从上到下"]
+    direction TB
+    s1["① 要你处理的<br/>待换号的付费用户 / 凭据要更新 / 身份对不上<br/>关单后收到付款 / 账号已停用待确认"]
+    s2["② 车队健康<br/>正常 / 繁忙 / 故障 各多少辆<br/>各影响多少乘客"]
+    s3["③ 近 24 小时<br/>注册 / 首次成功对话 / 付费 / 收入"]
+    s4["④ 事故提示<br/>官方全局故障 / 本站事故<br/>四个问题发现信号"]
+  end
+  H --> N["推送还没做之前<br/>只能打开后台才看见"]
+  s1 --> A1["点进去就能处置"]
+  classDef act fill:#e8f5e9,stroke:#2e7d32;
+  classDef info fill:#f5f5f7,stroke:#9e9e9e;
+  class s1,A1 act;
+  class s2,s3,s4,N info;

@@ -1,0 +1,2 @@
+ALTER TABLE pb_tasks ADD COLUMN conversation_id TEXT NOT NULL DEFAULT '';
+ALTER TABLE pb_tasks ADD COLUMN tool_id TEXT NOT NULL DEFAULT '';

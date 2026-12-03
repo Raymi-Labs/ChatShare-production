@@ -1,0 +1,108 @@
+{
+  "faq": [
+    [
+      "用起来，和 ChatGPT 有什么区别？",
+      "熟悉的 ChatGPT 界面，熟悉的使用方式。聊天写作、创作图片、深度研究、上传资料和下载文件，都可以在 Webchat 对话中完成。ChatShare 为你准备好账号与席位，并负责日常维护，开通后即可从 Dashboard 进入。服务聚焦 Webchat，具体模型和功能随套餐及上游开放情况提供；Work、Codex、API 不在服务范围内，共享套餐保留适合多人使用的功能与设置。"
+    ],
+    [
+      "为什么选择付费版 ChatShare？",
+      "把预算花在使用上，把账号维护交给我们。付费版提供有效期内固定的席位与账号绑定，共享套餐还为你隔离对话历史。忙几天再回来，席位依然为你保留；服务期限、订单和账号状态，在 Dashboard 一目了然。遇到账号问题，也可以进群联系管理员协助处理。"
+    ],
+    [
+      "五人和三人共享，怎么选？",
+      "看重性价比，选五人共享；希望同号使用人数更少，选三人共享。五人和三人套餐都提供历史隔离，并分别将有效付费席位控制在最多5人、3人。你可以按预算和使用习惯选择，共享人数决定同号使用人数，具体速度与额度仍以 ChatGPT 实际提供为准。"
+    ],
+    [
+      "同车用户会看到我的聊天和文件吗？",
+      "你的对话，有自己的空间。五人和三人套餐都在 ChatShare 内按用户身份隔离聊天历史与文件，同车用户通过我们的页面只能访问自己的内容。用同一个 ChatShare 账户登录不同设备，还能接着聊、继续处理资料。底层 OpenAI 账号由同车用户共享；重要成果可以及时下载，留一份在自己手中。"
+    ],
+    [
+      "需要自己准备账号，或者反复登录吗？",
+      "准备好自己的邮箱，就可以开始。ChatShare 支持邮箱密码和邮箱验证码两种登录方式，账号由我们准备，开通后点击 Dashboard 服务卡即可进入。Plus 和 Pro 可以同时拥有、分别计时。付费有效期内账号保持绑定，闲置不回收席位；如需恢复上游登录，由管理员处理，你无需自己维护凭据。"
+    ],
+    [
+      "可以先买一天试试吗？什么时候开始计时？",
+      "可以，先用24小时体验，再决定适合自己的节奏。短期应急可选日付，集中使用可选7天，经常使用则选日均价格更划算的30天。付款确认、服务开通成功后才开始计时，等待开通的时间不计入套餐。开通进度在订单页可查，付款后等待原订单完成即可。"
+    ],
+    [
+      "续费会浪费剩余天数吗？到期会自动扣钱吗？",
+      "剩余时间完整保留，是否续费由你决定。未到期续原套餐，新时长会接在现有期限后面，也不会自动续费扣款。到期暂停访问后，周付还为你保留原席位1天，月付保留3天，方便你续原套餐、继续使用原账号。日付适合短期体验，不设席位保留期；希望持续使用原账号和历史，建议在到期前或保留期内续费。超过保留期后，原账号与历史访问需重新确认。"
+    ],
+    [
+      "使用次数有限制吗？会不会限流？",
+      "你可以按自己的节奏聊天、创作和处理资料，ChatShare 不额外设置“同一时间只能生成一个聊天任务”的限制。五人、三人共享让你分摊费用，同时保留自己的对话空间。所有套餐仍遵循 ChatGPT 的额度与频率规则，共享用户共同使用同号额度；遇到限流时按页面提示等待恢复即可。希望减少同号额度竞争，可以考虑三人共享。"
+    ]
+  ],
+  "media": [
+    {
+      "id": "charts",
+      "label": "分析与下载",
+      "title": "把数据变成图表，也能带走结果。",
+      "src": "/static/showcase/charts.webp",
+      "alt": "OpenAI 官方演示：ChatGPT 显示留存率图表、文字分析与 Download chart 控件",
+      "kind": "官方演示视频原帧 · 2024",
+      "detail": "图表、文字结论、下载入口同时可见。取官方视频第39秒完整帧，未重绘界面。",
+      "source": "https://openai.com/index/improvements-to-data-analysis-in-chatgpt/",
+      "asset": "https://videos.ctfassets.net/kftzwdyauwt9/57iW9EM3jGA38MBAo6eTGL/8dbe8b8bbccf79f5618459abec4dd536/4_Customizing_charts__1_.mp4"
+    },
+    {
+      "id": "tables",
+      "label": "文件与对话",
+      "title": "上传表格，围绕资料继续追问。",
+      "src": "/static/showcase/tables.webp",
+      "alt": "OpenAI 官方演示：左侧展开表格，右侧对话解释数据并引用选中的列",
+      "kind": "官方演示视频原帧 · 2024",
+      "detail": "表格与对话并排显示，包含文件、回复和输入框。取官方视频第22秒完整帧。",
+      "source": "https://openai.com/index/improvements-to-data-analysis-in-chatgpt/",
+      "asset": "https://videos.ctfassets.net/kftzwdyauwt9/1zSzW5ixeBodHRMhLkgS2L/5adb9a66b704ea5e4abcf0969d322760/2_Interacting_with_tables.mp4"
+    },
+    {
+      "id": "research",
+      "label": "研究来源",
+      "title": "深入一个问题，从可靠的来源开始。",
+      "src": "/static/showcase/research.webp",
+      "alt": "OpenAI 帮助中心真实截图：深度研究指定网站搜索设置面板",
+      "kind": "官方帮助中心截图 · 2026-10-27 查阅",
+      "detail": "展示研究来源设置，不是完整研究报告或过程截图；作为补充候选。",
+      "source": "https://help.openai.com/en/articles/10500283-deep-research-in-chatgpt",
+      "asset": "https://images.ctfassets.net/j22is2dtoxu1/6HvalMJqB9m7aEw1TQQ6HN/4bb571b3eda41d27af12eabe0c2fad1d/manage_sites.png"
+    },
+    {
+      "id": "image-generation",
+      "label": "图像创作",
+      "title": "用文字描述，让创意变成画面。",
+      "src": "/static/showcase/image-generation.webp",
+      "alt": "OpenAI 官方图像生成示例：多种彩色图案与符号组成的贴纸页",
+      "kind": "官方生成结果示例 · 2025",
+      "detail": "官方发布的完整生成结果图，非聊天界面截图，不代表 ChatShare 自有作品。",
+      "source": "https://openai.com/index/introducing-4o-image-generation/",
+      "asset": "https://images.ctfassets.net/kftzwdyauwt9/11Q8LAZhjKcxbge7QV3HBo/c746504e976efe51b18132f40ef8560b/Screenshot_2025-03-24_at_10.07.12_AM.png"
+    },
+    {
+      "id": "actual",
+      "label": "本站实测",
+      "title": "生成之后，继续编辑或下载。",
+      "src": "/static/showcase/actual-image-result.png",
+      "alt": "ChatShare 真实验收截图：蓝色纸船、橙色太阳及编辑下载控件",
+      "kind": "ChatShare 实测截图",
+      "detail": "沿用之前的真实验收截图，作为本站证据补充，不再作为唯一展示。",
+      "source": null,
+      "asset": null
+    }
+  ],
+  "announcements": [
+    {
+      "date": "2026-11-18",
+      "title": "ChatShare 安卓客户端 1.0.2 发布",
+      "category": "客户端更新",
+      "body": "商业站已换成黑白产品馆界面，安卓客户端也会加载新版页面。安卓 10 及以上可从官网下载正式签名 APK；已安装正式版 1.0.1 的用户可直接覆盖升级，无需卸载。电脑版和 iPhone 用户可以继续在浏览器使用。",
+      "android_download": true
+    },
+    {
+      "date": "2026-10-27",
+      "title": "开始使用 ChatShare",
+      "category": "使用指南",
+      "body": "从 Dashboard 的 Plus 或 Pro 服务卡进入已开通服务。套餐、订单和帮助可通过顶部导航随时查看。欢迎加入 QQ 用户群 1126584370，获取使用帮助与服务通知。"
+    }
+  ]
+}

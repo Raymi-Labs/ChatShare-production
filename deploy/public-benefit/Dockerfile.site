@@ -1,0 +1,3 @@
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+CMD ["python", "-m", "uvicorn", "carpool.public_web:application", "--factory", "--host", "0.0.0.0", "--port", "8900", "--no-access-log"]

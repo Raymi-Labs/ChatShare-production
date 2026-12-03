@@ -1,0 +1,77 @@
+{% extends "admin_base.html" %}
+{% block admin_title %}健康 · {{ row.account_id }}{% endblock %}
+
+{#
+  一个号的健康详情：**最近 20 次探测**，按时间倒序。
+
+  这一页存在的理由：「这个号是从什么时候开始不对的」是排查的第一个问题，
+  而主表只有当前状态。一次探测一行，判据（页面/API 的状态码）也留着——
+  只说「会话失效」而不说看到了什么，等于让人重测一遍。
+
+  手动动作只有一个：现在探一次。停用、换出口、重新导出都在别的页面上，
+  而且都是**人点**的（这一块不做自动处置）。
+#}
+
+{% block admin %}
+<div class="stack">
+
+<section class="card">
+  <div class="card-head">
+    <h1 class="mono">{{ row.account_id }}</h1>
+    {% if row.tone %}<span class="tag tag--{{ row.tone }}">{{ row.label }}</span>
+    {% else %}<span class="tag">{{ row.label }}</span>{% endif %}
+    <span class="tag">{{ row.tier }} / {{ row.purpose }}</span>
+  </div>
+  <table>
+    <tbody>
+      <tr><td class="faint">建议</td><td>{{ row.advice }}</td></tr>
+      <tr><td class="faint">详情</td><td>{{ row.detail or '—' }}</td></tr>
+      <tr><td class="faint">最近一检</td>
+          <td>{% if row.checked_at %}{{ row.checked_at | moment }}（{{ row.checked_at | ago(now) }}）{% else %}—{% endif %}</td></tr>
+      <tr><td class="faint">上次正常</td>
+          <td>{% if row.last_ok_at %}{{ row.last_ok_at | moment }}{% else %}—{% endif %}</td></tr>
+      <tr><td class="faint">连续不健康</td><td class="num">{{ row.consecutive_bad }}</td></tr>
+      <tr><td class="faint">出口 IP</td><td class="mono">{{ row.exit_ip or '—' }}</td></tr>
+      <tr><td class="faint">下一趟</td>
+          <td>{% if row.next_due_at %}{{ row.next_due_at | moment }}{% else %}—{% endif %}</td></tr>
+    </tbody>
+  </table>
+  <div class="btn-row" style="margin-top:var(--s4)">
+    <form method="post" action="/admin/health/{{ row.account_id }}/probe"><input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+      <button class="btn btn--quiet" type="submit">现在探一次</button>
+    </form>
+    <a class="btn btn--quiet" href="/admin/pool#acc-{{ row.account_id }}">去号池改凭据/出口</a>
+    <a class="btn btn--quiet" href="/admin/health">回健康页</a>
+  </div>
+  <p class="hint">
+    「现在探一次」是**排进下一轮**（一分钟内），不是在这次请求里同步跑：
+    一次探活最长 40 秒，挂着等一下的话这一页会看起来像卡死了。
+  </p>
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>最近 20 次</h2></div>
+  {% if events %}
+  <table>
+    <thead><tr><th>时间</th><th>状态</th><th>页面</th><th>API</th>
+               <th>出口 IP</th><th>说明</th></tr></thead>
+    <tbody>
+      {% for event in events %}
+      <tr>
+        <td class="faint">{{ event.created_at | moment }}</td>
+        <td>{{ event.state }}</td>
+        <td class="num">{{ event.page_status or '—' }}</td>
+        <td class="num">{{ event.api_status or '—' }}</td>
+        <td class="mono faint">{{ event.exit_ip or '—' }}</td>
+        <td class="muted">{{ event.detail }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">还没有探过这个号。</p>
+  {% endif %}
+</section>
+
+</div>
+{% endblock %}

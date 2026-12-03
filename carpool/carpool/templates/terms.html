@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}条款 · ChatShare{% endblock %}
+
+{#
+  条款。
+
+  <strong>写的都是已经公开过的口径</strong>：不提供无理由退款、保留期 1/3/6 天、关闭了哪些功能、
+  与 OpenAI 无隶属。这些在帮助页和商品页上已经写着，这一页只是把它们放在一起，
+  并且把「你买到的是什么」说清楚。
+
+  不新增任何承诺：退款例外只有三种（重复扣款、误扣、无法交付），这是已定的，
+  页面不能写得比它宽。
+#}
+
+{% block body %}
+<div class="stack">
+
+<section class="card">
+  <div class="card-head"><h1>条款</h1></div>
+  <p class="lead">
+    你买的是<strong>一个席位</strong>：在买的那段时间里，坐上一个官方账号的某个座位，
+    用它的 ChatGPT。不是账号所有权，也不是 OpenAI 的服务本身。
+  </p>
+</section>
+
+<section class="card">
+  <div class="card-head"><h3>你买到了什么</h3></div>
+  <div class="stack-tight muted">
+    <p>· 时长（7 / 30 / 90 天）<strong>从成功付款那一刻起算</strong>，一天按连续 24 小时。
+       到期不自动扣费。</p>
+    <p>· 同档位、同车型，有效期内续费<strong>从原到期日往后顺延</strong>；已到期则从本次
+       付款起算。</p>
+    <p>· 拼车车型的座位上限按<strong>车上最小的车型</strong>算：买 3 人拼车，和你共用
+       这个号的人不会超过 2 个。你不会比自己买的车型更挤。</p>
+    <p>· 到期后立刻停止使用；席位按你买的时长<strong>保留</strong> 1 / 3 / 6 天
+       （7 天卡留 1 天、30 天留 3 天、90 天留 6 天）。保留期内续费回到<strong>原席位</strong>，
+       对话都还在；过期就把它放给下一个人。</p>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head"><h3>退款</h3></div>
+  <div class="stack-tight muted">
+    <p><strong>不提供无理由退款</strong>——这是为了防止「用完即退」。付款前请确认档位、
+       车型与时长。</p>
+    <p>以下三种情况原路退款：<strong>重复扣款、误扣、我们无法交付</strong>
+       （比如你付了钱却一直没有可用的席位）。这种情况下带订单号在群里说一下，
+       我们处理时会记下原因与金额。</p>
+    <p>因为我们的故障影响了你的使用，按补时规则把时间补回来，而不是退款。</p>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head"><h3>使用的边界</h3></div>
+  <div class="stack-tight muted">
+    <p>· 一个席位一个人用，<strong>不要把入口转给别人</strong>，也不要拿它做自动化刷量
+       ——那会让同一辆车上所有人一起被上游限流或封号。</p>
+    <p>· 关闭的功能（账号设置与个性化、记忆与 Projects、公开分享、账单与支付、
+       Work / Codex）不要试图绕过；<a href="/help">帮助页</a>上有一份完整的清单。</p>
+    <p>· 分享对话的公开链接这一项是关的：它的效果会离开本站，我们收不回来。</p>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head"><h3>服务的中断</h3></div>
+  <div class="stack-tight muted">
+    <p>上游账号可能被限流、被封，或官方改动页面导致暂时用不了。我们会尽量快处理，
+       并按补时规则补偿时间；<strong>不保证任何一条历史一定读得回来</strong>
+       （原账号被封时那条历史就没了）。重要内容请自己另存一份。</p>
+    <p>ChatShare 独立运营，并非 OpenAI 官方网站。</p>
+  </div>
+</section>
+
+</div>
+{% endblock %}

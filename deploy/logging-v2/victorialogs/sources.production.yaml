@@ -1,0 +1,39 @@
+# Production sources and sinks for vector.yaml (loaded together:
+#   vector --config vector.yaml --config sources.production.yaml).
+# read_from: end — production json-file logs are large and partly unrotated; the
+# first start must not ingest their history. Separate stores on 9438/9439 so the
+# acceptance stack on the same host is unaffected.
+# The origin JSON log does not exist in production until the separately scheduled
+# nginx step B; until then this source reads nothing.
+sources:
+  production_containers:
+    type: file
+    include: ["/links/*/*-json.log*"]
+    read_from: end
+    fingerprint: {strategy: device_and_inode}
+    glob_minimum_cooldown_ms: 5000
+  production_origin_nginx:
+    type: file
+    include: [/var/log/chatshare-edge/production-origin.jsonl]
+    read_from: end
+    fingerprint: {strategy: device_and_inode}
+
+sinks:
+  vl_requests:
+    type: http
+    inputs: [route.requests]
+    uri: "http://127.0.0.1:9438/insert/jsonline?_stream_fields=service,layer,env&_msg_field=_msg&_time_field=_time"
+    encoding: {codec: json}
+    framing: {method: newline_delimited}
+    compression: gzip
+    healthcheck: {enabled: false}
+    buffer: {type: memory, max_events: 5000, when_full: drop_newest}
+  vl_diag:
+    type: http
+    inputs: [route._unmatched]
+    uri: "http://127.0.0.1:9439/insert/jsonline?_stream_fields=service,layer,env&_msg_field=_msg&_time_field=_time"
+    encoding: {codec: json}
+    framing: {method: newline_delimited}
+    compression: gzip
+    healthcheck: {enabled: false}
+    buffer: {type: memory, max_events: 5000, when_full: drop_newest}

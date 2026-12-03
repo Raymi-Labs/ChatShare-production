@@ -1,0 +1,81 @@
+{% extends "admin_base.html" %}
+{% block admin_title %}健康{% endblock %}
+
+{#
+  号池健康。
+
+  这一页只回答两个问题：**谁不正常**，以及**我该做什么**。
+  所以主表里有一列「建议」（`health.ADVICE` 里的一句话），而不是让人
+  自己去对照一张状态表。
+
+  **没测过的号不是绿色。** 一页全绿而其中一半根本没测过，比红色更糟：
+  它会让人停止检查。所以 `unchecked` 和 `stale` 都和「有情况」一样被算进
+  计数栏，并且用黄色。
+#}
+
+{% block admin %}
+<div class="stack">
+
+<section class="card">
+  <div class="card-head"><h1>号池健康</h1>
+    <span class="faint">
+      最近一轮：
+      {% if beat %}{{ beat.at | ago(now) }}{% if beat.note %}（{{ beat.note }}）{% endif %}
+      {% else %}还没有跑过{% endif %}
+    </span></div>
+  <p class="muted">
+    每个号由**它自己的出口和凭据**去问三件事：聊天页里有没有账号数据、
+    <span class="mono">/backend-api/me</span> 答什么、出去的时候是哪个 IP。
+    白天每 2 小时、夜里每 6 小时一轮，按号错开。
+    <strong>这一页不会自动动任何号</strong>：停用、换出口、重新导出都要人点。
+  </p>
+  <div class="btn-row" style="flex-wrap:wrap;margin-top:var(--s4)">
+    <a class="btn btn--quiet" href="/admin/health"
+       {% if not wanted %}aria-current="page"{% endif %}>全部</a>
+    {% for chip in chips %}
+    <a class="btn btn--quiet" href="/admin/health?s={{ chip.state }}"
+       {% if wanted == chip.state %}aria-current="page"{% endif %}>
+      {{ chip.label }}
+      {% if chip.tone %}<span class="tag tag--{{ chip.tone }}">{{ chip.count }}</span>
+      {% else %}<span class="tag">{{ chip.count }}</span>{% endif %}
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="card">
+  {% if rows %}
+  <table>
+    <thead>
+      <tr><th>号</th><th>档位</th><th>状态</th><th>最近一检</th>
+          <th>连续不健康</th><th>出口 IP</th><th>建议</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td class="mono">{{ row.account_id }}</td>
+        <td>{{ row.tier }} / {{ row.purpose }}</td>
+        <td>
+          {% if row.tone %}<span class="tag tag--{{ row.tone }}">{{ row.label }}</span>
+          {% else %}<span class="tag">{{ row.label }}</span>{% endif %}
+        </td>
+        <td class="faint">{% if row.checked_at %}{{ row.checked_at | ago(now) }}{% else %}—{% endif %}</td>
+        <td class="num">{{ row.consecutive_bad or '' }}</td>
+        <td class="mono faint">{{ row.exit_ip or '—' }}</td>
+        <td class="muted">{{ row.advice }}</td>
+        <td style="text-align:right">
+          <a class="mono faint" href="/admin/health/{{ row.account_id }}">详情</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% elif wanted %}
+  <p class="muted">这个状态下没有号。</p>
+  {% else %}
+  <p class="muted">池子里没有号。</p>
+  {% endif %}
+</section>
+
+</div>
+{% endblock %}

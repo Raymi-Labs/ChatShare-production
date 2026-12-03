@@ -1,0 +1,10 @@
+[Unit]
+Description=logging-v2 acceptance: freshness check every 5 min
+
+[Timer]
+OnActiveSec=2min
+OnUnitActiveSec=5min
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

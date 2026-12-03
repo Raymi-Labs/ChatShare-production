@@ -1,0 +1,66 @@
+# Logging v2 — VictoriaLogs + Vector, commercial & public-benefit ACCEPTANCE only.
+#
+# Deployed on OVH 2026-11-03 under /opt/logging-v2-acceptance (user authorization
+# of 2026-11-02, round 2). Images are official and pinned by digest.
+#
+# Retention (decided): request logs 14 days, diagnostic logs 3 days. VictoriaLogs
+# has one retention per instance, so there are two instances. Audit is not here
+# (append-only SQLite, step 5).
+#
+# Isolation: all ports bind 127.0.0.1; each container has memory/CPU/pids caps;
+# data lives only under /opt/logging-v2-acceptance; Vector reads log files
+# read-only and has NO Docker socket. It only ships lines from the containers
+# linked under /opt/logging-v2-acceptance/links (one symlink per container NAME,
+# kept current by refresh_links.py + its systemd timer, names in
+# names.acceptance.txt) and the acceptance origin nginx log.
+# (M4, 2026-11-03: replaces the id allowlist rendered by make_allowlist.sh, which
+# silently went stale whenever an acceptance container was recreated.)
+name: logging-v2-acceptance
+services:
+  vl-requests:
+    image: victoriametrics/victoria-logs@sha256:251121fa882af99b95ba0c230a4a2f412ea602d2698c64a96c58dc9842bb755d  # v1.53.0
+    command:
+      - -storageDataPath=/vlogs
+      - -retentionPeriod=14d
+      - -retention.maxDiskSpaceUsageBytes=8GiB
+      - -httpListenAddr=127.0.0.1:9428
+      - -memory.allowedPercent=60
+    network_mode: host
+    volumes: ["/opt/logging-v2-acceptance/vl-requests:/vlogs"]
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 256
+    logging: {driver: json-file, options: {max-size: 10m, max-file: "3"}}
+  vl-diag:
+    image: victoriametrics/victoria-logs@sha256:251121fa882af99b95ba0c230a4a2f412ea602d2698c64a96c58dc9842bb755d  # v1.53.0
+    command:
+      - -storageDataPath=/vlogs
+      - -retentionPeriod=3d
+      - -retention.maxDiskSpaceUsageBytes=4GiB
+      - -httpListenAddr=127.0.0.1:9429
+      - -memory.allowedPercent=60
+    network_mode: host
+    volumes: ["/opt/logging-v2-acceptance/vl-diag:/vlogs"]
+    restart: unless-stopped
+    mem_limit: 384m
+    cpus: 0.5
+    pids_limit: 256
+    logging: {driver: json-file, options: {max-size: 10m, max-file: "3"}}
+  vector:
+    image: timberio/vector@sha256:f6c23b5a7e16fb2838d33619ef7acf4bad2289a7cf22bc90efc2371f520c4ea2  # 0.61.0-debian
+    command: ["--config", "/etc/vector/vector.yaml", "--config", "/etc/vector/sources.acceptance.yaml"]
+    environment: {LV2_ENV: acceptance}
+    network_mode: host
+    volumes:
+      - ./vector.yaml:/etc/vector/vector.yaml:ro
+      - ./sources.acceptance.yaml:/etc/vector/sources.acceptance.yaml:ro
+      - /opt/logging-v2-acceptance/links:/links:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/log/chatshare-edge:/var/log/chatshare-edge:ro
+      - /opt/logging-v2-acceptance/vector:/var/lib/vector
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 256
+    logging: {driver: json-file, options: {max-size: 10m, max-file: "3"}}

@@ -1,0 +1,37 @@
+# Acceptance sources and sinks for vector.yaml (loaded together:
+#   vector --config vector.yaml --config sources.acceptance.yaml).
+# Source ids are the ones used since 2026-11-03 00:35Z, so Vector's checkpoints
+# (keyed by device+inode) carry over: files it already read are resumed, files it
+# has never seen (e.g. containers recreated since then) are read from the start.
+sources:
+  acceptance_containers:
+    type: file
+    include: ["/links/*/*-json.log*"]
+    read_from: beginning
+    fingerprint: {strategy: device_and_inode}
+    glob_minimum_cooldown_ms: 5000
+  origin_nginx:
+    type: file
+    include: [/var/log/chatshare-edge/acceptance-origin.jsonl]
+    read_from: end
+    fingerprint: {strategy: device_and_inode}
+
+sinks:
+  vl_requests:
+    type: http
+    inputs: [route.requests]
+    uri: "http://127.0.0.1:9428/insert/jsonline?_stream_fields=service,layer,env&_msg_field=_msg&_time_field=_time"
+    encoding: {codec: json}
+    framing: {method: newline_delimited}
+    compression: gzip
+    healthcheck: {enabled: false}
+    buffer: {type: memory, max_events: 5000, when_full: drop_newest}
+  vl_diag:
+    type: http
+    inputs: [route._unmatched]
+    uri: "http://127.0.0.1:9429/insert/jsonline?_stream_fields=service,layer,env&_msg_field=_msg&_time_field=_time"
+    encoding: {codec: json}
+    framing: {method: newline_delimited}
+    compression: gzip
+    healthcheck: {enabled: false}
+    buffer: {type: memory, max_events: 5000, when_full: drop_newest}

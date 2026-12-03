@@ -1,0 +1,8 @@
+[Unit]
+Description=Daily offsite ChatShare restore verification
+[Timer]
+OnCalendar=*-*-* 19:00:00 UTC
+Persistent=true
+RandomizedDelaySec=120
+[Install]
+WantedBy=timers.target

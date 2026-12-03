@@ -1,0 +1,7 @@
+[
+  {"command": "/Users/Zhuanz/.claude/hooks/agent-notify.sh claude", "side_effect": "sends a Feishu message; firing it would notify the group"},
+  {"command": "/Users/Zhuanz/.claude/hooks/destructive-guard.sh", "side_effect": "covered by test_hooks.sh"},
+  {"command": "/Users/Zhuanz/.claude/hooks/secret-guard.sh", "side_effect": "covered by test_hooks.sh"},
+  {"command": "/Users/Zhuanz/.claude/hooks/syntax-check.sh", "side_effect": "covered by test_hooks.sh"},
+  {"command": "/usr/bin/python3 /Users/Zhuanz/.claude/hooks/agent-ledger-gate.py", "side_effect": "covered by test_hooks.sh"}
+]

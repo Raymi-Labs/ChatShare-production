@@ -1,0 +1,12 @@
+{
+  "acquire_on_ms": 0.93,
+  "sweep_on_ms": 2.75,
+  "serviceable_on_ms": 0.02,
+  "thresholds_ms": {
+    "acquire_on": 50,
+    "sweep_on": 200,
+    "serviceable_on": 10
+  },
+  "measured_at": "2026-11-27",
+  "note": "SQLite in-memory on Darwin 24.5.0, Python 3.13.12; min of 5-10 runs"
+}

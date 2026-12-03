@@ -1,0 +1,65 @@
+{
+  "integrity": "ok",
+  "counts": {
+    "accounts": {
+      "before": 32,
+      "after": 32
+    },
+    "proxies": {
+      "before": 18,
+      "after": 18
+    },
+    "orders": {
+      "before": 20,
+      "after": 20
+    },
+    "user_entitlements": {
+      "before": 4,
+      "after": 4
+    },
+    "entitlement_seats": {
+      "before": 4,
+      "after": 4
+    }
+  },
+  "routing_unchanged": false,
+  "health": "healthy",
+  "image": "sha256:45df16e373d8a3303ec36e43f6185b8ffa1b116fbcf903f86304ba84a2422c74",
+  "directory": "/opt/chat-mirror/releases/v1.8.8-beta77",
+  "tracebacks": 0,
+  "http500": 0,
+  "routingChangeExplanation": {
+    "count": 1,
+    "reason": "Existing health-check proxy failover after upstream_challenge/Timeout",
+    "finalAccountStatus": "healthy",
+    "routingCodeChangedInRelease": false
+  },
+  "logsSinceRelease": {
+    "tracebacks": 0,
+    "http500": 0
+  },
+  "transientModuleRecheck": {
+    "browserError": "net::ERR_CERT_VERIFIER_CHANGED",
+    "path": "/cdn/assets/44d7f912-ckzx7g5u28ti2jzr.js",
+    "recheck": [
+      {
+        "status": 200,
+        "encoding": "br",
+        "bytes": 5366,
+        "matchesOriginal": true
+      },
+      {
+        "status": 200,
+        "encoding": "gzip",
+        "bytes": 5605,
+        "matchesOriginal": true
+      },
+      {
+        "status": 200,
+        "encoding": "identity",
+        "bytes": 15745,
+        "matchesOriginal": true
+      }
+    ]
+  }
+}

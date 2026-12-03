@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}设置新密码 · ChatShare{% endblock %}
+{% block page_class %} page--narrow{% endblock %}
+
+{% block body %}
+<section class="card stack">
+  <div class="card-head"><h1>设置新密码</h1></div>
+
+  <form method="post" action="/reset" class="stack">
+    {# 令牌跟着表单走，不留在 URL 上——提交后地址栏里就不再带着它了。 #}
+    <input type="hidden" name="token" value="{{ token }}">
+
+    <label class="field">
+      <span>新密码</span>
+      <input type="password" name="password" required minlength="6"
+             autocomplete="new-password" autofocus placeholder="至少 6 位">
+    </label>
+
+    <label class="field">
+      <span>再输一次</span>
+      <input type="password" name="again" required minlength="6"
+             autocomplete="new-password">
+    </label>
+
+    <button class="btn btn--block" type="submit">设置新密码</button>
+  </form>
+
+  <p class="faint">改完之后所有设备都会退出登录，这台除外。</p>
+</section>
+{% endblock %}

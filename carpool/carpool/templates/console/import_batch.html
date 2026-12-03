@@ -1,0 +1,11 @@
+{% extends 'console/base.html' %}{% block content %}
+<p>各项独立验证。请逐项核对并确认更新 / 创建；失败项不影响其他项。</p>
+<div class="table-wrap"><table>
+<thead><tr><th>条目 / 账号</th><th>档位</th><th>槽位</th><th>出口 IP / 时区</th><th>ST 状态</th><th>验证状态</th></tr></thead>
+<tbody>{% for row in results %}<tr>
+{% if row.ok %}<td>{{ loop.index }} · {{ row.account_id[:12] or '新账号（待识别）' }}</td>
+<td>{{ row.tier }}</td><td>{{ row.slot_id }}</td><td>{{ row.exit_ip }}<small>{{ row.timezone }}</small></td>
+<td>{{ '已提供' if row.has_st else '未提供' }}</td><td>{{ row.state }} · <a href="{{ prefix }}/imports/{{ row.id }}">查看结果并确认</a></td>
+{% else %}<td>第 {{ loop.index }} 项</td><td colspan="5" class="danger">{{ row.error }}</td>{% endif %}
+</tr>{% endfor %}</tbody></table></div>
+{% endblock %}

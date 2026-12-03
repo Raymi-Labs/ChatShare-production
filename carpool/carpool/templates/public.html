@@ -1,0 +1,85 @@
+{% extends 'public_directory_base.html' %}
+{% block scripts %}<script src="/static/public-entry.js?v=account-signin1" defer></script>{% endblock %}
+{% block content %}
+<section id="accounts" aria-labelledby="accounts-title">
+  <div class="directory-toolbar">
+    <h1 id="accounts-title">公益席位</h1>
+    <label><span class="sr-only">查找账号</span><input type="search" id="account-search" placeholder="查找编号或花名" autocomplete="off"></label>
+    <form method="get" action="/#accounts"><button class="secondary" type="submit">刷新占用</button></form>
+  </div>
+  {% if quota_live %}
+  <p class="quota-line">入席计时 · {% if budgets %}<span>5小时余{{ budgets.free.short // 60 }}分 / 7天余{{ budgets.free.long // 60 }}分</span>{% else %}<span>登录可用，无需购买</span>{% endif %} · <a href="/quota-rules">额度规则</a></p>
+  {% elif account_login and not signed_in %}<p class="quota-line">登录即可使用，无需购买。</p>{% endif %}
+  {% if message %}<div role="status" class="notice">{{ message }}{% if request_id %}<br><small>诊断编号：{{ request_id }}</small>{% endif %}</div>{% endif %}
+  {% if hidden_leases %}<section class="notice" aria-label="现有席位"><p>你还有一个未释放的席位。释放后即可选择其他账号。</p>{% for lease_id in hidden_leases %}<form method="post" action="/release/{{ lease_id }}"><button type="submit" class="secondary">释放席位</button></form>{% endfor %}</section>{% endif %}
+  <div id="entry-status" role="status" aria-live="polite"></div>
+  <noscript><p>请启用 JavaScript 后进入账号。</p></noscript>
+  {% if directory_unavailable %}
+  <div role="alert" class="notice">席位数据暂不可用，请稍后刷新。</div>
+  {% else %}
+  {% if tiers %}
+  {% for tier in ('free','plus','pro') %}
+  {% if tiers.get(tier) %}
+  <section class="account-group" data-tier="{{ tier }}" aria-labelledby="tier-{{ tier }}">
+    <h2 id="tier-{{ tier }}">{{ tier.title() }}<span class="account-seats">已用 {{ tiers[tier].used }} / 共 {{ tiers[tier].quota }} 席</span></h2>
+    {% for account in accounts if account.tier == tier %}
+    <article class="account-row" id="account-{{ account.number }}" data-account-name="{{ account.name }}">
+      <div class="account-identity"><h3><a href="/accounts/{{ account.number }}">{{ account.name }}</a></h3><span class="account-state">{{ account.state }}</span></div>
+      <div class="account-occupancy"><span>公益占用</span> <strong>{{ account.occupied }} / {{ account.share }}</strong></div>
+      <div class="account-actions">
+        {% if account.quota and (account.available or account.lease_id) %}<p class="account-quota" id="quota-{{ account.number }}">{% if account.lease_id %}本次还剩{% else %}本次最多{% endif %} {{ account.minutes }} 分钟</p>
+        {% elif account.quota and account.state == '个人额度不足' and account.quota.recover_at %}<p class="account-quota"><time datetime="{{ account.quota.recover_at|quota_iso }}">{{ account.quota.recover_at|quota_time }}</time> 起可再领</p>{% endif %}
+        {% if account_login and not signed_in %}<a class="button secondary" href="/auth/start">登录后使用 ↗</a>
+        {% else %}<form {% if account_login %}data-authenticated-entry{% endif %} method="post" action="/enter/account/{{ account.number }}"><button type="submit" {% if not account.available %}disabled{% endif %} {% if account.quota and account.available %}aria-describedby="quota-{{ account.number }}"{% endif %}>{% if account.lease_id %}继续使用{% elif account.available %}{% if quota_live %}进入并开始计时{% else %}进入账号{% endif %}{% else %}{{ account.state }}{% endif %}</button></form>{% endif %}
+        {% if account.lease_id %}<form method="post" action="/release/{{ account.lease_id }}"><button type="submit" class="secondary">释放席位</button></form>{% endif %}
+        <button type="button" class="copy-account secondary" data-name="{{ account.name }}" data-link="/accounts/{{ account.number }}" aria-label="复制账号入口：{{ account.name }}">复制入口</button>
+      </div>
+      {% if account.tier == 'plus' and account.share == 6 and account.capacity == 6 %}
+      <ol class="account-seat-list" aria-label="{{ account.name }}的六个共享席位">
+        {% for seat in range(1, 7) %}
+        <li><span>席位 {{ seat }}</span><span class="account-state">{% if seat <= account.occupied %}已占用{% elif account.state in ('可进入', '个人额度不足') %}空闲{% else %}暂不可用{% endif %}</span></li>
+        {% endfor %}
+      </ol>
+      {% endif %}
+    </article>
+    {% endfor %}
+    {% set tier_rows = accounts|selectattr('tier', 'equalto', tier)|list %}
+    {% if commercial_home and tier_rows and tier_rows|selectattr('state', 'equalto', '已满')|list|length == tier_rows|length %}
+    <p class="tier-commercial-hint">本档已满；<a href="{{ commercial_home }}">商业站开放 Work 工作台，也有独享席位 →</a></p>
+    {% endif %}
+  </section>
+  {% endif %}
+  {% endfor %}
+  {% else %}
+  {% if commercial_home %}
+  <section class="commercial-funnel commercial-funnel-primary" aria-label="商业站">
+    <p class="muted" id="directory-empty">当前没有可借出的公共席位，请稍后刷新。</p>
+    <p>公益席位只开放聊天，大家共用，满员时需要等待。商业站开放 Work 工作台，还有随时可用的独享席位。</p>
+    <a class="button" href="{{ commercial_home }}">了解商业站 →</a>
+  </section>
+  {% else %}
+  <p class="muted" id="directory-empty">当前没有可借出的公共席位，请稍后刷新。</p>
+  {% endif %}
+  {% endif %}
+  {% endif %}
+  <p id="search-empty" hidden>没有匹配的账号，请检查编号或花名。</p>
+</section>
+{% if tiers and not directory_unavailable and commercial_home %}
+<section class="commercial-funnel" aria-label="商业站">
+  <p>公益席位只开放聊天，大家共用，满员时需要等待。商业站开放 Work 工作台，还有随时可用的独享席位。</p>
+  <a class="button" href="{{ commercial_home }}">了解商业站 →</a>
+</section>
+{% endif %}
+{% if previous %}<section class="transition notice" aria-labelledby="transition-title"><h2 id="transition-title">你以前使用过这些账号</h2><p>这份迁移提示只展示一次。可以收藏入口，之后在对应账号里续聊。</p><ul>{% for item in previous %}<li><a href="/accounts/{{ item.number }}">{{ item.name }}</a></li>{% endfor %}</ul><button type="button" class="secondary" data-dismiss-transition>我已记下，关闭提示</button></section>{% endif %}
+<section class="directory-help" aria-labelledby="directory-help-title">
+  <h2 id="directory-help-title">使用说明</h2>
+  <p>同一账号的使用者可查看和操作全部对话及相关文件，包括续聊、停止生成、重命名和删除。请勿提交敏感信息；内容可能被其他使用者修改或删除。满员不排队，请自行刷新查看空位。</p>
+  <p>对话保存在对应账号里。可以复制入口以后续聊；账号失效、退役或对话被删除时，不能保证找回内容。</p>
+  <p>QQ 群 <a href="/static/community-qq.png" target="_blank" rel="noopener">1126584370 · 查看二维码</a></p>
+</section>
+<section class="api-promo" aria-labelledby="api-promo-title">
+  <div><small>推广 · 元衡 API</small><h2 id="api-promo-title">在 Codex、Claude Code 中使用 AI</h2><p>多模型接入、按量计费。具体模型与价格以中转站为准。</p></div>
+  <a class="button secondary" href="https://nan.meta-api.vip/" target="_blank" rel="noopener noreferrer sponsored">了解元衡 API ↗</a>
+</section>
+<footer>ChatShare 独立运营，非 OpenAI 官方网站。公益站只提供账号共享入口，不提供聊天记录备份。</footer>
+{% endblock %}

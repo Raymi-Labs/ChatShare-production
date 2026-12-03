@@ -1,0 +1,12 @@
+[Unit]
+Description=ChatShare production database backup and isolated restore drill
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+UMask=0077
+ExecStart=/usr/bin/docker exec -i chatshare-public-production-site-1 python -
+StandardInput=file:/opt/chatshare-maintenance/daily_backup.py
+TimeoutStartSec=600
+Nice=10

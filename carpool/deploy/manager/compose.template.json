@@ -1,0 +1,20 @@
+{
+  "name": "chatshare-public-production",
+  "services": {
+    "site": {
+      "image": "chatshare-public-site:${PUBLIC_REVISION:?exact SHA required}",
+      "command": ["python","-m","uvicorn","carpool.public_web:application","--factory","--host","0.0.0.0","--port","8900","--no-access-log"],
+      "restart": "unless-stopped",
+      "environment": {"CARPOOL_PUBLIC_STATE_DIR":"/public-state","CARPOOL_DB":"/public-state/public.sqlite3"},
+      "env_file": ["./secrets.env"], "volumes": ["./site-state:/public-state"],
+      "cpus": 1, "mem_limit": "768m"
+    },
+    "mirror": {
+      "image": "chatshare-public-mirror:${PUBLIC_MIRROR_REVISION:?exact SHA required}",
+      "restart": "unless-stopped",
+      "environment": {"MIRROR_PUBLIC_BENEFIT":"1","MIRROR_CARPOOL":"http://site:8900","MIRROR_STATE":"/public-state","MIRROR_SEAT_PAGE":"0"},
+      "env_file": ["./secrets.env"], "volumes": ["./mirror-state:/public-state"],
+      "cpus": 2, "mem_limit": "1536m"
+    }
+  }
+}

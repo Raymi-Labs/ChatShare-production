@@ -1,0 +1,260 @@
+{
+  "mobile_visual": {
+    "home": {
+      "size": [
+        390,
+        844
+      ],
+      "changed_ratio": 0.0,
+      "pass": true
+    },
+    "dashboard": {
+      "size": [
+        390,
+        844
+      ],
+      "changed_ratio": 0.0,
+      "pass": true
+    },
+    "free": {
+      "size": [
+        390,
+        844
+      ],
+      "changed_ratio": 0.0,
+      "pass": true
+    },
+    "plus": {
+      "size": [
+        390,
+        844
+      ],
+      "changed_ratio": 0.0,
+      "pass": true
+    },
+    "pro": {
+      "size": [
+        390,
+        844
+      ],
+      "changed_ratio": 0.0,
+      "pass": true
+    }
+  },
+  "desktop_visual": {
+    "home": {
+      "size": [
+        1440,
+        844
+      ],
+      "changed_ratio": 0.0,
+      "pass": true
+    },
+    "dashboard": {
+      "size": [
+        1440,
+        844
+      ],
+      "changed_ratio": 0.0,
+      "pass": true
+    },
+    "free": {
+      "size": [
+        1440,
+        844
+      ],
+      "changed_ratio": 0.0,
+      "pass": true
+    },
+    "plus": {
+      "size": [
+        1440,
+        844
+      ],
+      "changed_ratio": 0.0,
+      "pass": true
+    },
+    "pro": {
+      "size": [
+        1440,
+        844
+      ],
+      "changed_ratio": 0.002135992627698789,
+      "pass": true
+    }
+  },
+  "slow_cpu": [
+    {
+      "kind": "pro",
+      "variant": "baseline",
+      "ok": true,
+      "ms": 27338,
+      "bytes": 9080173
+    },
+    {
+      "kind": "pro",
+      "variant": "candidate",
+      "ok": true,
+      "ms": 24690,
+      "bytes": 7792512
+    }
+  ],
+  "static_golden": {
+    "home": {
+      "assets": 2,
+      "identity": 50353,
+      "baseline_transfer": 50353,
+      "candidate_transfer": 13450,
+      "compress_ms": 68.044
+    },
+    "pro": {
+      "assets": 368,
+      "identity": 28518534,
+      "baseline_transfer": 8502670,
+      "candidate_transfer": 7256666,
+      "compress_ms": 486.36699999999985
+    },
+    "free": {
+      "assets": 353,
+      "identity": 27787591,
+      "baseline_transfer": 8251530,
+      "candidate_transfer": 7047886,
+      "compress_ms": 257.1589999999996
+    },
+    "dashboard": {
+      "assets": 2,
+      "identity": 50353,
+      "baseline_transfer": 50353,
+      "candidate_transfer": 13450,
+      "compress_ms": 0.035
+    },
+    "extra-public": {
+      "assets": 3,
+      "identity": 15256,
+      "baseline_transfer": 6530,
+      "candidate_transfer": 6094,
+      "compress_ms": 0.595
+    },
+    "plus": {
+      "assets": 371,
+      "identity": 28533923,
+      "baseline_transfer": 8509232,
+      "candidate_transfer": 7262766,
+      "compress_ms": 252.0039999999996
+    }
+  },
+  "python_regressions": 146,
+  "browser_readiness_regressions": 12,
+  "limitations": [
+    "Simulated mobile network, not mainland cellular measurements",
+    "Replay uses real recorded payloads, not full production stacks",
+    "One production baseline timeout retained",
+    "One CDP interruption preserved; incomplete pair repeated",
+    "CrUX API connection timed out",
+    "Some replay auxiliary endpoints unrecorded; protected APIs retain production denials"
+  ],
+  "paired_summary": "paired-summary.json",
+  "live_functional": {
+    "passed": true,
+    "checks": [
+      {
+        "name": "password-login",
+        "actor": "A"
+      },
+      {
+        "name": "password-login",
+        "actor": "B"
+      },
+      {
+        "name": "real-reply-reload-history",
+        "actor": "A",
+        "tier": "plus"
+      },
+      {
+        "name": "real-reply-reload-history",
+        "actor": "B",
+        "tier": "plus"
+      },
+      {
+        "name": "bidirectional-isolation",
+        "actor": "A",
+        "tier": "plus"
+      },
+      {
+        "name": "bidirectional-isolation",
+        "actor": "B",
+        "tier": "plus"
+      },
+      {
+        "name": "real-reply-reload-history",
+        "actor": "A",
+        "tier": "pro"
+      },
+      {
+        "name": "real-reply-reload-history",
+        "actor": "B",
+        "tier": "pro"
+      },
+      {
+        "name": "bidirectional-isolation",
+        "actor": "A",
+        "tier": "pro"
+      },
+      {
+        "name": "bidirectional-isolation",
+        "actor": "B",
+        "tier": "pro"
+      },
+      {
+        "name": "real-reply-reload-history",
+        "actor": "A",
+        "tier": "free"
+      },
+      {
+        "name": "real-reply-reload-history",
+        "actor": "B",
+        "tier": "free"
+      },
+      {
+        "name": "bidirectional-isolation",
+        "actor": "A",
+        "tier": "free"
+      },
+      {
+        "name": "bidirectional-isolation",
+        "actor": "B",
+        "tier": "free"
+      },
+      {
+        "name": "same-browser-account-switch",
+        "tier": "plus"
+      },
+      {
+        "name": "same-browser-account-switch",
+        "tier": "pro"
+      },
+      {
+        "name": "same-browser-account-switch",
+        "tier": "free"
+      },
+      {
+        "name": "logout",
+        "actor": "A"
+      },
+      {
+        "name": "logout",
+        "actor": "B"
+      }
+    ],
+    "static_candidate": {
+      "encoded": 9404,
+      "bytes": 219395707,
+      "liveFallback": 1470,
+      "encodings": {
+        "br": 7127,
+        "identity": 2277
+      }
+    },
+    "mode": "candidate public assets compressed over local HTTP, decoded for CDP fulfillment; live authenticated private APIs"
+  }
+}

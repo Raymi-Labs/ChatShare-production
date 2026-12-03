@@ -1,0 +1,19 @@
+# Logging v2 audit: daily local snapshot + chain check (acceptance). NOT INSTALLED.
+# Install as /etc/systemd/system/logging-v2-audit-snapshot.{service,timer} after review.
+#
+# --- logging-v2-audit-snapshot.service ---
+# [Unit]
+# Description=Logging v2 audit snapshot (commercial acceptance)
+# [Service]
+# Type=oneshot
+# ExecStart=/usr/bin/python3 -I /opt/logging-v2-acceptance/tools/audit_snapshot.py \
+#   /opt/chatshare-commercial-staging/<deploy-dir>/business-state/audit.sqlite3 \
+#   /opt/logging-v2-acceptance/audit-snapshots/site --keep 14 \
+#   --rotate-archive /opt/logging-v2-acceptance/audit-archive/site
+#
+# --- logging-v2-audit-snapshot.timer ---
+# [Timer]
+# OnCalendar=*-*-* 03:30:00 UTC
+# Persistent=true
+# [Install]
+# WantedBy=timers.target

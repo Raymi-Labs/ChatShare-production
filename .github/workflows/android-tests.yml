@@ -1,0 +1,30 @@
+name: Android client boundary tests
+on:
+  push:
+    paths: ['android/**', '.github/workflows/android-tests.yml']
+  pull_request:
+    paths: ['android/**', '.github/workflows/android-tests.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  boundaries:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: URL, filename and HTTPS download boundaries
+        run: |
+          mkdir -p android/build/policy-tests
+          javac --release 8 -d android/build/policy-tests android/src/tv/chatshare/android/UrlPolicy.java android/src/tv/chatshare/android/DownloadNames.java android/src/tv/chatshare/android/SafeDownload.java android/tests/UrlPolicyTest.java android/tests/SafeDownloadTest.java
+          java -cp android/build/policy-tests tv.chatshare.android.UrlPolicyTest
+          java -cp android/build/policy-tests tv.chatshare.android.SafeDownloadTest
+      - name: Blob download bridge
+        run: node android/tests/blob-download.test.cjs

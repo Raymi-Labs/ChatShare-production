@@ -1,0 +1,56 @@
+{
+  "environment_id": "staging",
+  "hostname": "staging-host",
+  "base": "https://staging.example.test",
+  "chat": "https://chat.staging.example.test",
+  "db_path": "/state/carpool.db",
+  "db_source": "/srv/chatshare-staging/carpool-state",
+  "mirror_state": "/srv/chatshare-staging/mirror-state",
+  "private_dir": "/srv/chatshare-staging/private",
+  "compose_project": "chatshare-staging",
+  "registry": "registry.example.test/chatshare",
+  "release": "v0.1.0",
+  "bridge_subnet": "172.30.0.0/24",
+  "bridge_gateway": "172.30.0.1",
+  "host_inventory": {
+    "runtime": {
+      "path": "/opt/chatshare-linux-chrome/releases/REPLACE_RELEASE/runtime",
+      "version_path": "/opt/chatshare-linux-chrome/releases/REPLACE_RELEASE/runtime/VERSION",
+      "version": "REPLACE_RUNTIME_VERSION",
+      "version_kind": "text",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "relay": {
+      "path": "/opt/chatshare-linux-chrome/releases/REPLACE_RELEASE/host_relay.py",
+      "version_path": "/opt/chatshare-linux-chrome/releases/REPLACE_RELEASE/RELAY_VERSION",
+      "version": "REPLACE_RELAY_VERSION",
+      "version_kind": "text",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "chrome": {
+      "path": "/opt/google/chrome/chrome",
+      "version_path": "/opt/chatshare-linux-chrome/chrome-version",
+      "version": "REPLACE_FULL_CHROME_VERSION",
+      "version_kind": "chrome_package",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "source_path": "/approved/google-chrome.deb",
+      "source_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "novnc": {
+      "path": "/opt/chatshare-novnc",
+      "version_path": "/opt/chatshare-novnc/VERSION",
+      "version": "1.6.0",
+      "version_kind": "text",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "source_path": "/approved/noVNC-1.6.0.tar.gz",
+      "source_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "config_protocol": {
+      "path": "/opt/chatshare-linux-chrome/releases/REPLACE_RELEASE/config-schema.json",
+      "version_path": "/opt/chatshare-linux-chrome/releases/REPLACE_RELEASE/config-schema.json",
+      "version": "1",
+      "version_kind": "json",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  }
+}

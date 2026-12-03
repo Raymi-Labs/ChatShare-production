@@ -1,0 +1,68 @@
+[
+ {
+  "id": "E1",
+  "class": "引用了已删除或已改名的东西",
+  "check": "import_scan, path_refs",
+  "note": "import 指向不存在的模块（import_scan），或代码里按路径写死了不存在的仓库文件（path_refs，覆盖 subprocess 参数、测试清单、workflow 里的命令）。真实错误：2e9bf09d 删除 v2 后，scripts/e2e/release 的命中从 3 处变成 42 处。基线里 2 条是 repair_edge.py 拼在远端 /opt 根目录上的路径，属误报"
+ },
+ {
+  "id": "E2",
+  "class": "没校验就提交，导致服务起不来",
+  "check": "compileall",
+  "note": "语法错误的 .py 进仓库。由 make check 的编译步骤执行"
+ },
+ {
+  "id": "E3",
+  "class": "容量常量在多处定义",
+  "check": "capacity_constants",
+  "note": "PUBLIC_SEATS=5、PUBLIC_CAPACITY=6、SEATS_PER_ACCOUNT=5 分属三个模块，且 5 与 6 互相矛盾"
+ },
+ {
+  "id": "E4",
+  "class": "两份 mirror 各修一次",
+  "check": "mirror_divergence",
+  "note": "mirror/ 与 mirror-mvp/ 同名文件各自演进；结构性差异（如 _OFFERED_ROUTES）需显式登记"
+ },
+ {
+  "id": "E5",
+  "class": "静态资源版本号手写",
+  "check": "static_versions",
+  "note": "site 模板里 ?v=20261118 是手写日期，carpool 用内容哈希；手写的会忘记更新"
+ },
+ {
+  "id": "E6",
+  "class": "生产清单漂移",
+  "check": "deferred",
+  "note": "需要生产机只读访问比对线上版本，属 Step 5，本次不实现"
+ },
+ {
+  "id": "E7",
+  "class": "安全网没接线",
+  "check": "hook_wiring",
+  "note": "commit-msg 钩子只装在一台机器；workflow.py 缺依赖时曾静默通过"
+ },
+ {
+  "id": "E8",
+  "class": "健康检查误判死号",
+  "check": "health_verdict",
+  "note": "session_dead 会挡住新销售，但探针够不到和凭据陈旧不该判死"
+ },
+ {
+  "id": "E9",
+  "class": "端口或域名取错环境",
+  "check": "port_literals",
+  "note": "60431/60561 是生产端口，出现在非部署代码里就是指错环境"
+ },
+ {
+  "id": "E10",
+  "class": "凭记忆报状态",
+  "check": "process",
+  "note": "靠纪律不靠静态检查：状态查库不查自己的清单。记入规则表但不自动执行"
+ },
+ {
+  "id": "E11",
+  "class": "结论超出数据范围",
+  "check": "process",
+  "note": "靠审查纪律：数据只覆盖一段时不下全局结论。记入规则表但不自动执行"
+ }
+]

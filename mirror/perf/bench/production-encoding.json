@@ -1,0 +1,314 @@
+{
+  "release": "v1.8.8-beta77",
+  "sha": "563df60",
+  "resources": [
+    {
+      "tier": "home",
+      "path": "/website-assets/theme-a626ec2f897e43ff.css",
+      "identityBytes": 17059,
+      "encodings": [
+        {
+          "requested": "br",
+          "used": "br",
+          "bytes": 4128,
+          "ms": 1272,
+          "vary": "Accept-Encoding"
+        },
+        {
+          "requested": "gzip",
+          "used": "gzip",
+          "bytes": 4435,
+          "ms": 1214,
+          "vary": "Accept-Encoding"
+        },
+        {
+          "requested": "identity",
+          "used": "identity",
+          "bytes": 17059,
+          "ms": 1330,
+          "vary": "Accept-Encoding"
+        }
+      ]
+    },
+    {
+      "tier": "home",
+      "path": "/website-assets/navigation-5023e589ff0f2fc6.js",
+      "identityBytes": 33294,
+      "encodings": [
+        {
+          "requested": "br",
+          "used": "br",
+          "bytes": 9322,
+          "ms": 1286,
+          "vary": "Accept-Encoding"
+        },
+        {
+          "requested": "gzip",
+          "used": "gzip",
+          "bytes": 9962,
+          "ms": 1297,
+          "vary": "Accept-Encoding"
+        },
+        {
+          "requested": "identity",
+          "used": "identity",
+          "bytes": 33294,
+          "ms": 1401,
+          "vary": "Accept-Encoding"
+        }
+      ]
+    },
+    {
+      "tier": "free",
+      "path": "/cdn/assets/conversation-small-f759d593kvipdq8w.js",
+      "identityBytes": 5525341,
+      "encodings": [
+        {
+          "requested": "br",
+          "used": "br",
+          "bytes": 1479074,
+          "ms": 6176,
+          "vary": "Accept-Encoding"
+        },
+        {
+          "requested": "gzip",
+          "used": "gzip",
+          "bytes": 1745334,
+          "ms": 6885,
+          "vary": "Accept-Encoding"
+        },
+        {
+          "requested": "identity",
+          "used": "identity",
+          "bytes": 5525341,
+          "ms": 12437,
+          "vary": "Accept-Encoding"
+        }
+      ]
+    },
+    {
+      "tier": "free",
+      "path": "/cdn/assets/root-cd83mblc.css",
+      "identityBytes": 1852021,
+      "encodings": [
+        {
+          "requested": "br",
+          "used": "br",
+          "bytes": 200292,
+          "ms": 1925,
+          "vary": "Accept-Encoding"
+        },
+        {
+          "requested": "gzip",
+          "used": "gzip",
+          "bytes": 246795,
+          "ms": 2560,
+          "vary": "Accept-Encoding"
+        },
+        {
+          "requested": "identity",
+          "used": "identity",
+          "bytes": 1852021,
+          "ms": 7951,
+          "vary": "Accept-Encoding"
+        }
+      ]
+    },
+    {
+      "tier": "free",
+      "path": "/cdn/assets/sprites-shell-f705d3e2.svg",
+      "identityBytes": 75994,
+      "encodings": [
+        {
+          "requested": "br",
+          "used": "br",
+          "bytes": 24976,
+          "ms": 1160,
+          "vary": "Accept-Encoding"
+        },
+        {
+          "requested": "gzip",
+          "used": "gzip",
+          "bytes": 26407,
+          "ms": 1293,
+          "vary": "Accept-Encoding"
+        },
+        {
+          "requested": "identity",
+          "used": "identity",
+          "bytes": 75994,
+          "ms": 1476,
+          "vary": "Accept-Encoding"
+        }
+      ]
+    },
+    {
+      "tier": "plus",
+      "path": "/cdn/assets/conversation-small-f759d593kvipdq8w.js",
+      "identityBytes": 5525341,
+      "encodings": [
+        {
+          "requested": "br",
+          "used": "br",
+          "bytes": 1479086,
+          "ms": 8605,
+          "vary": "Accept-Encoding"
+        },
+        {
+          "requested": "gzip",
+          "used": "gzip",
+          "bytes": 1745343,
+          "ms": 7957,
+          "vary": "Accept-Encoding"
+        },
+        {
+          "requested": "identity",
+          "used": "identity",
+          "bytes": 5525341,
+          "ms": 16751,
+          "vary": "Accept-Encoding"
+        }
+      ]
+    },
+    {
+      "tier": "plus",
+      "path": "/cdn/assets/root-cd83mblc.css",
+      "identityBytes": 1852021,
+      "encodings": [
+        {
+          "requested": "br",
+          "used": "br",
+          "bytes": 200292,
+          "ms": 4029,
+          "vary": "Accept-Encoding"
+        },
+        {
+          "requested": "gzip",
+          "used": "gzip",
+          "bytes": 246795,
+          "ms": 3348,
+          "vary": "Accept-Encoding"
+        },
+        {
+          "requested": "identity",
+          "used": "identity",
+          "bytes": 1852021,
+          "ms": 6540,
+          "vary": "Accept-Encoding"
+        }
+      ]
+    },
+    {
+      "tier": "plus",
+      "path": "/cdn/assets/sprites-core-07247886.svg",
+      "identityBytes": 552935,
+      "encodings": [
+        {
+          "requested": "br",
+          "used": "br",
+          "bytes": 152070,
+          "ms": 1841,
+          "vary": "Accept-Encoding"
+        },
+        {
+          "requested": "gzip",
+          "used": "gzip",
+          "bytes": 188178,
+          "ms": 1735,
+          "vary": "Accept-Encoding"
+        },
+        {
+          "requested": "identity",
+          "used": "identity",
+          "bytes": 552935,
+          "ms": 7424,
+          "vary": "Accept-Encoding"
+        }
+      ]
+    },
+    {
+      "tier": "pro",
+      "path": "/cdn/assets/conversation-small-f759d593kvipdq8w.js",
+      "identityBytes": 5525305,
+      "encodings": [
+        {
+          "requested": "br",
+          "used": "br",
+          "bytes": 1478985,
+          "ms": 11421,
+          "vary": "Accept-Encoding"
+        },
+        {
+          "requested": "gzip",
+          "used": "gzip",
+          "bytes": 1745323,
+          "ms": 6231,
+          "vary": "Accept-Encoding"
+        },
+        {
+          "requested": "identity",
+          "used": "identity",
+          "bytes": 5525305,
+          "ms": 13968,
+          "vary": "Accept-Encoding"
+        }
+      ]
+    },
+    {
+      "tier": "pro",
+      "path": "/cdn/assets/root-cd83mblc.css",
+      "identityBytes": 1852021,
+      "encodings": [
+        {
+          "requested": "br",
+          "used": "br",
+          "bytes": 200292,
+          "ms": 3210,
+          "vary": "Accept-Encoding"
+        },
+        {
+          "requested": "gzip",
+          "used": "gzip",
+          "bytes": 246795,
+          "ms": 2276,
+          "vary": "Accept-Encoding"
+        },
+        {
+          "requested": "identity",
+          "used": "identity",
+          "bytes": 1852021,
+          "ms": 5903,
+          "vary": "Accept-Encoding"
+        }
+      ]
+    },
+    {
+      "tier": "pro",
+      "path": "/cdn/assets/sprites-core-07247886.svg",
+      "identityBytes": 552935,
+      "encodings": [
+        {
+          "requested": "br",
+          "used": "br",
+          "bytes": 152070,
+          "ms": 2043,
+          "vary": "Accept-Encoding"
+        },
+        {
+          "requested": "gzip",
+          "used": "gzip",
+          "bytes": 188178,
+          "ms": 1654,
+          "vary": "Accept-Encoding"
+        },
+        {
+          "requested": "identity",
+          "used": "identity",
+          "bytes": 552935,
+          "ms": 2780,
+          "vary": "Accept-Encoding"
+        }
+      ]
+    }
+  ]
+}

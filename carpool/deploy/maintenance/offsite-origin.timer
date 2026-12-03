@@ -1,0 +1,8 @@
+[Unit]
+Description=Daily encrypted ChatShare snapshot
+[Timer]
+OnCalendar=*-*-* 18:35:00 UTC
+Persistent=true
+RandomizedDelaySec=120
+[Install]
+WantedBy=timers.target
