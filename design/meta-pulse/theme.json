@@ -1,0 +1,55 @@
+{
+  "source": {
+    "repository": "https://github.com/nanashiwang/meta-pulse",
+    "revision": "c7099cf866cb3a9115ff056c905c7d2288f94555",
+    "license": "No license declared at inspection"
+  },
+  "colors": {
+    "light": {
+      "background": "#ffffff",
+      "surface": "#ffffff",
+      "soft": "#f0f3ef",
+      "text": "#202a26",
+      "muted": "#65716b",
+      "border": "#e5e9e3",
+      "primary": "#1d6549",
+      "primaryHover": "#174f3a",
+      "onPrimary": "#ffffff",
+      "tint": "#eaf3e5",
+      "hover": "#f1f5ed"
+    },
+    "dark": {
+      "background": "#141c18",
+      "surface": "#141c18",
+      "soft": "#202c25",
+      "text": "#e6ece4",
+      "muted": "#a5b4ab",
+      "border": "#2c3a32",
+      "primary": "#ace68d",
+      "primaryHover": "#c2efa9",
+      "onPrimary": "#173523",
+      "tint": "#2a3b28",
+      "hover": "#253429"
+    }
+  },
+  "typography": {
+    "family": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+    "bodyPx": 14,
+    "lineHeight": 1.65
+  },
+  "geometry": {
+    "radiusPx": 9,
+    "productionHeaderPx": 52,
+    "productionSidebarPx": 208,
+    "breakpointsPx": [
+      1100,
+      820,
+      580
+    ]
+  },
+  "notes": [
+    "Palette and font from shared CSS; shell geometry from production overrides.",
+    "Preview components are newly authored, not copied upstream components.",
+    "44px preview touch targets are an accessibility adaptation, not an upstream measurement."
+  ]
+}

@@ -1,0 +1,10 @@
+# The local virtualenv: 34 MB, and nothing in it is source.
+.venv/
+
+# Test and tooling noise.
+__pycache__/
+*.pyc
+.pytest_cache/
+state/
+*.buffer*
+work/

@@ -1,0 +1,12 @@
+flowchart TB
+  L["侧栏的对话列表"] --> LOCAL["完全由本站记录回答<br/>编号 / 标题 / 时间 / 属于谁<br/>不访问上游"]
+  U["用户点开一条对话"] --> Q1{"这条对话的正文<br/>在哪个号上？"}
+  Q1 -- "当前这个号" --> F["转发给官方取正文<br/>先做归属校验"]
+  F --> OK["原样转回给用户"]
+  Q1 -- "另一个号<br/>（换过号 / 试用转付费）" --> Q2{"那个号现在<br/>还能访问吗？"}
+  Q2 -- "能" --> RO["只读打开<br/>顶部说明原因<br/>可以复制内容"]
+  Q2 -- "不能" --> X["说明原因<br/>暂时或永久打不开"]
+  classDef good fill:#e8f5e9,stroke:#2e7d32;
+  classDef warn fill:#fff8e1,stroke:#f9a825;
+  class OK,LOCAL good;
+  class RO,X warn;

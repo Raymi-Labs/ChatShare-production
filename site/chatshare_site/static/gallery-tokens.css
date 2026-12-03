@@ -1,0 +1,38 @@
+/* Commercial Product Gallery. Keep the existing layout token names so the
+   commercial components can share one palette without changing their hooks. */
+:root {
+  --sl-forest: #000;
+  --sl-glade: #252525;
+  --sl-ivory: #fff;
+  --sl-sand: #f5f5f5;
+  --sl-moss: #595959;
+  --sl-ink: #000;
+  --sl-line: #d6d6d6;
+  --sl-text-2: #353535;
+  --sl-text-3: #505050;
+  --sl-text-4: #595959;
+  --sl-surface: #fff;
+  --sl-border: #767676;
+  --sl-nav-line: #e4e4e4;
+  --sl-on-forest: #fff;
+  --sl-admin-bg: #000;
+  --sl-admin-active: #252525;
+  --sl-admin-label: #dedede;
+  --sl-disabled-bg: #e6e6e6;
+  --sl-disabled-fg: #595959;
+  --sl-ok-bg: #000;      --sl-ok-fg: #fff;
+  --sl-wait-bg: #f0f0f0; --sl-wait-fg: #000;
+  --sl-fail-bg: #fff;    --sl-fail-fg: #000;
+  --sl-neutral-bg: #f2f2f2; --sl-neutral-fg: #353535;
+  --sl-radius-card: 16px;
+  --sl-radius-card-lg: 18px;
+  --sl-radius-item: 10px;
+  --sl-radius-pill: 999px;
+  --sl-hit: 44px;
+  --sl-content-max: 1280px;
+  --sl-font-body: 'Avenir Next', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --sl-font-heading: var(--sl-font-body);
+  color-scheme: light;
+  accent-color: #000;
+}
+::selection { color: #fff; background: #000; }

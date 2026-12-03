@@ -1,0 +1,54 @@
+{
+ "tag": "lv2drill-28f88ebb",
+ "stage": "drill",
+ "release_dir": "/home/ubuntu/lv2drill/releases/commercial-28f88ebb",
+ "services": [
+  {
+   "name": "lv2drill-commercial-control",
+   "image": "chatshare-control:v4.0.0-logging-v2.28f88ebba9949691dfc2965c251b303de437532a",
+   "revision": "28f88ebba9949691dfc2965c251b303de437532a",
+   "health": {
+    "port": 18982,
+    "path": "/v1/capacity?tier=plus&pool_policy=shared_5",
+    "statuses": [
+     401
+    ],
+    "host": "control.lv2drill.invalid"
+   }
+  },
+  {
+   "name": "lv2drill-commercial-mirror",
+   "image": "chatshare-mirror:v4.0.0-logging-v2.28f88ebba9949691dfc2965c251b303de437532a",
+   "revision": "28f88ebba9949691dfc2965c251b303de437532a",
+   "health": {
+    "port": 18980,
+    "path": "/",
+    "statuses": [
+     302,
+     401,
+     403
+    ],
+    "host": "mirror.lv2drill.invalid"
+   }
+  },
+  {
+   "name": "lv2drill-commercial-site",
+   "image": "chatshare-site:v4.0.0-logging-v2.28f88ebba9949691dfc2965c251b303de437532a",
+   "revision": "28f88ebba9949691dfc2965c251b303de437532a",
+   "health": {
+    "port": 8920,
+    "path": "/healthz",
+    "statuses": [
+     200
+    ],
+    "host": "site.lv2drill.invalid"
+   }
+  }
+ ],
+ "drain": {
+  "kind": "task-marker",
+  "database": "/home/ubuntu/lv2drill/commercial/control-state/mirror.sqlite3",
+  "owner": "lv2drill-28f88ebb",
+  "timeout": 60
+ }
+}

@@ -1,0 +1,148 @@
+{
+  "release": "v1.8.8-beta77",
+  "sha": "563df60",
+  "measurement": "4Mbps down / 3Mbps up, 20ms added latency, 390x844 desktop Chrome mobile emulation; real production, not mainland physical phone",
+  "endpoint": "Editable composer, initialized Chat, enabled send button and rendered arrow; initial pre-release online baseline did not require the last arrow check.",
+  "cold": {
+    "profile": {
+      "width": 390,
+      "height": 844,
+      "downMbps": 4,
+      "upMbps": 3,
+      "latency": 20,
+      "cpu": 1,
+      "coldContext": true
+    },
+    "summary": {
+      "home": {
+        "n": 10,
+        "ok": 10,
+        "p50": 1854,
+        "p75": 1904,
+        "p95": 2064,
+        "transferBytesP50": 19480,
+        "failedSamples": [],
+        "pageErrorCounts": {},
+        "cachedResponsesP50": 0
+      },
+      "dashboard": {
+        "n": 10,
+        "ok": 10,
+        "p50": 2026,
+        "p75": 2092,
+        "p95": 2303,
+        "transferBytesP50": 24043,
+        "failedSamples": [],
+        "pageErrorCounts": {},
+        "cachedResponsesP50": 0
+      },
+      "free": {
+        "n": 10,
+        "ok": 10,
+        "p50": 26732,
+        "p75": 27480,
+        "p95": 33094,
+        "transferBytesP50": 6783969,
+        "failedSamples": [],
+        "pageErrorCounts": {
+          "此功能暂不包含在拼车服务中": 7
+        },
+        "cachedResponsesP50": 3
+      },
+      "plus": {
+        "n": 10,
+        "ok": 10,
+        "p50": 35544,
+        "p75": 37177,
+        "p95": 58848,
+        "transferBytesP50": 7874772,
+        "failedSamples": [],
+        "pageErrorCounts": {
+          "此功能暂不包含在拼车服务中": 10,
+          "Failed to fetch dynamically imported module: https://plus.chatshare.tv/cdn/assets/44d7f912-ckzx7g5u28ti2jzr.js": 1
+        },
+        "cachedResponsesP50": 10
+      },
+      "pro": {
+        "n": 10,
+        "ok": 10,
+        "p50": 35716,
+        "p75": 38036,
+        "p95": 42765,
+        "transferBytesP50": 7909896,
+        "failedSamples": [],
+        "pageErrorCounts": {
+          "此功能暂不包含在拼车服务中": 10
+        },
+        "cachedResponsesP50": 10
+      }
+    }
+  },
+  "warm": {
+    "profile": {
+      "width": 390,
+      "height": 844,
+      "downMbps": 4,
+      "upMbps": 3,
+      "latency": 20,
+      "cpu": 1,
+      "coldContext": false
+    },
+    "summary": {
+      "home": {
+        "n": 2,
+        "ok": 2,
+        "transferBytesP50": 5451,
+        "minMs": 513,
+        "maxMs": 536,
+        "failedSamples": [],
+        "pageErrorCounts": {},
+        "cachedResponsesP50": 0
+      },
+      "dashboard": {
+        "n": 2,
+        "ok": 2,
+        "transferBytesP50": 10050,
+        "minMs": 3027,
+        "maxMs": 3261,
+        "failedSamples": [],
+        "pageErrorCounts": {},
+        "cachedResponsesP50": 0
+      },
+      "free": {
+        "n": 2,
+        "ok": 2,
+        "transferBytesP50": 3550169,
+        "minMs": 12024,
+        "maxMs": 14291,
+        "failedSamples": [],
+        "pageErrorCounts": {},
+        "cachedResponsesP50": 7
+      },
+      "plus": {
+        "n": 2,
+        "ok": 2,
+        "transferBytesP50": 420869,
+        "minMs": 11051,
+        "maxMs": 12961,
+        "failedSamples": [],
+        "pageErrorCounts": {
+          "此功能暂不包含在拼车服务中": 2
+        },
+        "cachedResponsesP50": 19
+      },
+      "pro": {
+        "n": 2,
+        "ok": 2,
+        "transferBytesP50": 496444,
+        "minMs": 17003,
+        "maxMs": 17509,
+        "failedSamples": [],
+        "pageErrorCounts": {
+          "此功能暂不包含在拼车服务中": 2
+        },
+        "cachedResponsesP50": 13
+      }
+    }
+  }
+}

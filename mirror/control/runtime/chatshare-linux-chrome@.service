@@ -1,0 +1,27 @@
+[Unit]
+Description=Private Linux Chrome runtime for %i
+After=network-online.target
+
+[Service]
+Type=simple
+User=chatshare-chrome
+Group=chatshare-chrome
+WorkingDirectory=/opt/chatshare-linux-chrome
+ExecStart=/opt/chatshare-linux-chrome/.venv/bin/python service.py --config /etc/chatshare-linux-chrome/%i.json --apply --safe-diagnostics
+UMask=0077
+Environment=PYTHONDONTWRITEBYTECODE=1
+Restart=on-failure
+RestartSec=5
+KillMode=control-group
+TimeoutStopSec=45
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/chatshare-linux-chrome/%i
+StandardOutput=null
+# Safe channel: service duplicates original stderr for fixed JSON only, then
+# redirects raw fd2 to null BEFORE config load. stdout/child output remain null.
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

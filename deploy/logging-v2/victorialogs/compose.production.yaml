@@ -1,0 +1,57 @@
+# Logging v2 — PRODUCTION variant of compose.yaml. NOT INSTALLED (2026-11-03).
+# Same images (pinned digests), same pipeline (vector.yaml), separate project,
+# directory, ports (9438/9439) and data, so the acceptance stack is untouched.
+# Vector selects containers by name through /opt/logging-v2-production/links
+# (refresh_links.py --env production --i-mean-production, names.production.txt)
+# and starts at the END of each file (sources.production.yaml): no history ingest.
+# Retention/disk caps below are the acceptance values; set them from the plan (S5)
+# before installing.
+name: logging-v2-production
+services:
+  vl-requests:
+    image: victoriametrics/victoria-logs@sha256:251121fa882af99b95ba0c230a4a2f412ea602d2698c64a96c58dc9842bb755d  # v1.53.0
+    command:
+      - -storageDataPath=/vlogs
+      - -retentionPeriod=14d
+      - -retention.maxDiskSpaceUsageBytes=8GiB
+      - -httpListenAddr=127.0.0.1:9438
+      - -memory.allowedPercent=60
+    network_mode: host
+    volumes: ["/opt/logging-v2-production/vl-requests:/vlogs"]
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 256
+    logging: {driver: json-file, options: {max-size: 10m, max-file: "3"}}
+  vl-diag:
+    image: victoriametrics/victoria-logs@sha256:251121fa882af99b95ba0c230a4a2f412ea602d2698c64a96c58dc9842bb755d  # v1.53.0
+    command:
+      - -storageDataPath=/vlogs
+      - -retentionPeriod=3d
+      - -retention.maxDiskSpaceUsageBytes=4GiB
+      - -httpListenAddr=127.0.0.1:9439
+      - -memory.allowedPercent=60
+    network_mode: host
+    volumes: ["/opt/logging-v2-production/vl-diag:/vlogs"]
+    restart: unless-stopped
+    mem_limit: 384m
+    cpus: 0.5
+    pids_limit: 256
+    logging: {driver: json-file, options: {max-size: 10m, max-file: "3"}}
+  vector:
+    image: timberio/vector@sha256:f6c23b5a7e16fb2838d33619ef7acf4bad2289a7cf22bc90efc2371f520c4ea2  # 0.61.0-debian
+    command: ["--config", "/etc/vector/vector.yaml", "--config", "/etc/vector/sources.production.yaml"]
+    environment: {LV2_ENV: production}
+    network_mode: host
+    volumes:
+      - ./vector.yaml:/etc/vector/vector.yaml:ro
+      - ./sources.production.yaml:/etc/vector/sources.production.yaml:ro
+      - /opt/logging-v2-production/links:/links:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/log/chatshare-edge:/var/log/chatshare-edge:ro
+      - /opt/logging-v2-production/vector:/var/lib/vector
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 256
+    logging: {driver: json-file, options: {max-size: 10m, max-file: "3"}}

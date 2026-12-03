@@ -1,0 +1,17 @@
+{% extends 'base.html' %}{% block content %}
+<header class="sl-page-head"><h1>邀请奖励</h1><p>好友首购，你多用一天。</p></header>
+<section class="campaign-narrow"><p>好友首次购买活动日卡或周卡，开通满7天且无退款争议后，你可获得Plus五人共享1天；最多奖励5位。</p>
+{% if referral.qualified %}<label for="invite-link">我的邀请链接</label><input id="invite-link" readonly value="{{ referral.link }}"><button type="button" data-copy-invite>复制邀请链接</button><p role="status" id="copy-status" aria-live="polite"></p>{% else %}<p class="notice">有真实合格购买记录后即可邀请。测试身份不计入活动。</p>{% endif %}
+<p>已占用奖励名额 {{ referral.used }} / 5（含待付款预约） · <a href="/campaign/rules">活动规则</a></p>
+{% set labels={'pending':'待结算','ready':'可领取','executing':'正在发放','applied':'已到账','frozen':'退款或争议待核验','review':'需管理员处理','expired':'领取期限已过','cancelled':'已取消','blocked':'暂时无位，奖励已保留'} %}
+{% for r in referral.rewards %}<article class="reward-row"><h2>Plus 五人共享 · 1天 <span class="chip">{{ labels.get(r.state,r.state) }}</span></h2>
+<p>记录 {{ r.id[:8] }} · {{ r.created_at|beijing }}</p>
+{% if r.state=='pending' %}<p>{{ ('预计 '+(r.settle_at|beijing)+' 结算') if r.settle_at else '等待好友付款并成功开通后计算结算日期' }}</p>{% endif %}
+{% if r.claim_by and r.state in ['ready','blocked'] %}<p>领取截止：{{ r.claim_by|beijing }}</p>{% endif %}
+{% if r.after_expires_at %}<p>{% if r.before_expires_at %}原到期 {{ r.before_expires_at|beijing }} → {% endif %}当前到期 {{ r.after_expires_at|beijing }}</p>{% endif %}
+{% if r.error_code %}<p>处理提示：{{ '奖励已到账，来源订单需人工复核；不会自动扣回付费时长。' if r.error_code=='applied_reward_requires_review' else '奖励已记录，正在核验或恢复，请勿重复操作。' }} <a href="/help#community">联系管理员</a></p>{% endif %}
+{% if r.state in ['ready','blocked'] %}
+<form data-campaign-form action="/api/rewards/{{ r.id }}/claim">
+{% set targets=entitlements|selectattr('tier','equalto','plus')|selectattr('pool_policy','equalto','shared_5')|selectattr('status','equalto','active')|list %}
+{% if targets %}<label for="target-{{ r.id }}">选择补时权益</label><select name="target_id" id="target-{{ r.id }}" required><option value="">请选择</option>{% for e in targets %}<option value="{{ e.id }}">{{ e.account_alias }} · {{ e.expires_at|beijing }}</option>{% endfor %}</select><button type="submit">为所选权益增加1天</button>{% else %}<p>激活成功开始计时；不能兑换现金或延长三人/Pro套餐。</p><button type="submit">激活1天</button>{% endif %}<p role="status" aria-live="polite"></p></form>{% endif %}</article>
+{% else %}<p class="notice">还没有邀请奖励。分享链接后，可在这里查看进度。</p>{% endfor %}</section>{% endblock %}

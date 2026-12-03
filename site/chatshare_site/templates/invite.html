@@ -1,0 +1,7 @@
+{% extends 'base.html' %}{% block content %}
+<header class="sl-page-head"><h1>好友邀你来体验 ChatShare。</h1><p>首购赠时不需要接受邀请；接受后，邀请人可获得奖励。</p></header>
+<section class="sl-card campaign-narrow">
+{% if not user %}<p>登录后确认邀请关系，再选择首购套餐。</p><a class="button primary" href="/login?next={{ ('/invite/'+invite_code)|urlencode }}">登录并继续</a>
+{% else %}<p>对方在你首次购买本期日卡或周卡、开通满7天且无退款争议后获得Plus五人共享1天。你的价格和首购赠时不变。</p>
+<form data-campaign-form action="/api/invitations/bind" data-next="/plans"><input type="hidden" name="code" value="{{ invite_code }}"><button class="primary" type="submit">接受本次邀请</button><p role="status" aria-live="polite"></p></form><a class="button secondary" href="/plans">不接受，继续选购</a>{% endif %}
+<p><a href="/campaign/rules">查看活动规则</a></p></section>{% endblock %}

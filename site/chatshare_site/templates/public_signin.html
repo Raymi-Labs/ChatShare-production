@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="narrow" aria-labelledby="signin-title">
+  <h1 id="signin-title">使用 ChatShare 公益站</h1>
+  <p>你已登录 ChatShare。公益站只接收用于识别账号的编号，不接收邮箱、密码、订单或付费权益。不需要购买套餐。</p>
+  <form action="{{ public_signin_action }}" method="post">
+    {% for name,value in public_signin_fields.items() %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+    <button type="submit" class="primary">继续到公益站 ↗</button>
+  </form>
+</section>
+{% endblock %}

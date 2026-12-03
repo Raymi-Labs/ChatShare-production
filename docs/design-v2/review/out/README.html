@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang xml:lang>
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>ChatShare 重建 v2 技术方案</title>
+  <style>
+
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+.display.math{display: block; text-align: center; margin: 0.5rem auto;}
+</style>
+  <style type="text/css">body {
+max-width: 920px;
+margin: 40px auto;
+padding: 0 24px;
+font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+font-size: 16px;
+line-height: 1.8;
+color: #1d1d1f;
+}
+h1 { font-size: 30px; border-bottom: 2px solid #1d1d1f; padding-bottom: 12px; }
+h2 { font-size: 23px; margin-top: 48px; border-bottom: 1px solid #d2d2d7; padding-bottom: 6px; }
+h3 { font-size: 19px; margin-top: 32px; }
+img { max-width: 100%; display: block; margin: 20px auto; border: 1px solid #e5e5ea; padding: 12px; background: #fff; }
+table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 15px; }
+th, td { border: 1px solid #d2d2d7; padding: 8px 10px; vertical-align: top; text-align: left; }
+th { background: #f5f5f7; }
+code { background: #f5f5f7; padding: 1px 5px; border-radius: 4px; font-size: 14px; }
+pre { background: #f5f5f7; padding: 14px; overflow-x: auto; border-radius: 6px; }
+blockquote { margin: 16px 0; padding: 10px 16px; background: #fffbe6; border-left: 4px solid #e0b400; }
+blockquote p { margin: 4px 0; }
+</style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">ChatShare 重建 v2 技术方案</h1>
+</header>
+<h1 id="chatshare-重建-v2-技术方案">ChatShare 重建 v2 技术方案</h1>
+<p>依据：<a href="../prd-v2/README.md">产品需求
+docs/prd-v2</a>。本目录是方案设计稿，逐章评审。每章通过后才进入实施计划。</p>
+<h2 id="怎么看">怎么看</h2>
+<p>每章的结构相同：</p>
+<ol type="1">
+<li>一句话说清楚这一章设计了什么。</li>
+<li>一张图。</li>
+<li>生活中的类比，先讲明白道理。</li>
+<li>技术要点。</li>
+<li>为什么不选另一种做法。</li>
+<li>需要你拍板的事。</li>
+</ol>
+<p>浏览器阅读版（带渲染好的图）：运行 <code>review/build.sh</code>，打开
+<code>review/out/</code> 下对应的 HTML。</p>
+<h2 id="章节">章节</h2>
+<table>
+<thead>
+<tr>
+<th>章</th>
+<th>文件</th>
+<th>内容</th>
+<th>状态</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><a href="01-architecture.html">01-architecture.md</a></td>
+<td>总体架构与技术选型</td>
+<td>草稿，待镜像层和生产数据补齐</td>
+</tr>
+<tr>
+<td>2</td>
+<td><a href="02-data-migration.html">02-data-migration.md</a></td>
+<td>数据模型与迁移</td>
+<td>草稿</td>
+</tr>
+<tr>
+<td>3</td>
+<td><a href="03-mirror-chat.html">03-mirror-chat.md</a></td>
+<td>镜像与聊天链路：名单制、付费界面拦截、请求路径</td>
+<td>草稿，2 处待拍板</td>
+</tr>
+<tr>
+<td>4</td>
+<td><a href="04-pool-health.html">04-pool-health.md</a></td>
+<td>号池调度与健康检查</td>
+<td>草稿</td>
+</tr>
+<tr>
+<td>5</td>
+<td><a href="05-commerce.html">05-commerce.md</a></td>
+<td>订单、权益、体验次数、福利、升级</td>
+<td>草稿</td>
+</tr>
+<tr>
+<td>6</td>
+<td><a href="06-web-frontend.html">06-web-frontend.md</a></td>
+<td>前端与性能：三段耗时、静态文件、忙时排队、Dashboard</td>
+<td>草稿，3 处待拍板</td>
+</tr>
+<tr>
+<td>7</td>
+<td><a href="07-observability.html">07-observability.md</a></td>
+<td>日志与可观测：六种结局、四个信号、两个家、三条硬约束</td>
+<td>草稿，3 处待拍板</td>
+</tr>
+<tr>
+<td>8</td>
+<td><a href="08-admin.html">08-admin.md</a></td>
+<td>管理后台：单角色、首页四块、报障查询、留痕</td>
+<td>草稿，3 处待拍板</td>
+</tr>
+<tr>
+<td>9</td>
+<td><a href="09-testing.html">09-testing.md</a></td>
+<td>测试与验收体系</td>
+<td>草稿，3 处待拍板</td>
+</tr>
+<tr>
+<td>10</td>
+<td><a href="10-cutover.html">10-cutover.md</a></td>
+<td>切换演练：对账、性能对照、测试账号、验收分工、上线门</td>
+<td>草稿，3 处待拍板</td>
+</tr>
+</tbody>
+</table>
+<p>需求覆盖情况：<a href="traceability.md">traceability.md</a>。
+专题附注：</p>
+<ul>
+<li><a href="notes/fingerprint-reality.md">指纹现状取证</a></li>
+<li><a href="notes/paid-surfaces.md">不要转发官方的「要钱」界面</a></li>
+<li><a href="notes/quota-reality.md">功能额度的现状：我们掌握到什么程度</a></li>
+</ul>
+<p>| 11 | <a href="11-implementation-plan.html">11-implementation-plan.md</a> |
+实施计划：工作分解、关键路径、取舍、风险 | 草案，待确认 |</p>
+<h2 id="方案状态">方案状态</h2>
+<p><strong>正文十章已全部成稿。</strong>
+待逐章评审通过后进入实施计划。</p>
+<h2 id="本阶段边界">本阶段边界</h2>
+<p>只做设计，不改生产、不改业务代码、不部署。生产访问只有只读查询（用户已授权）。</p>
+</body>
+</html>

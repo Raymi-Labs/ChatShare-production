@@ -1,0 +1,9 @@
+{% set apk = '/static/downloads/ChatShare-1.0.2.apk' %}
+{% if android_placement|default('') == 'announcement' %}
+<a class="button primary android-download-link" href="{{ apk }}" download>下载安卓 APK ↧</a>
+{% else %}
+<aside class="android-download{% if android_placement|default('') == 'home' %} android-download-home{% endif %}" aria-label="ChatShare 安卓客户端">
+  <div><strong>ChatShare 安卓客户端</strong><p>v1.0.2 · Android 10 及以上</p></div>
+  <a class="button secondary android-download-link" href="{{ apk }}" download>下载安卓 APK ↧</a>
+</aside>
+{% endif %}
