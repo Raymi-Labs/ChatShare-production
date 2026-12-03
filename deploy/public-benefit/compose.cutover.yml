@@ -1,0 +1,16 @@
+# Overlay for APPROVED whole-pool handoff only. Never enable in shared-account acceptance.
+services:
+  worker:
+    profiles: [cutover]
+    image: chatshare-public-worker:${PUBLIC_REVISION:?full immutable Git SHA required}
+    init: true
+    restart: unless-stopped
+    cpus: 1.0
+    mem_limit: 768m
+    command: [python, -m, carpool.public_worker, --config, /run/private/worker.json, --state-root, /public-state, --lock, /pool-authority/scheduler.lock]
+    environment:
+      PYTHON_DOTENV_DISABLED: '1'
+    volumes:
+      - ./site-state:/public-state
+      - ./worker.json:/run/private/worker.json:ro
+      - ${POOL_AUTHORITY_DIR:?shared host authority directory required}:/pool-authority

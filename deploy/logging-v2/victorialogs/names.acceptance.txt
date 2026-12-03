@@ -1,0 +1,13 @@
+# Containers whose json-file logs the ACCEPTANCE Vector collects (refresh_links.py --env acceptance).
+# One exact name per line, or re:<python regex> matched against the whole name.
+# Names containing "production" are refused in this list.
+commercial-acceptance-site
+commercial-acceptance-mirror
+commercial-acceptance-control
+chatshare-public-benefit-site-1
+chatshare-public-benefit-mirror-1
+# ingress: its JSON access lines are collected; its nginx stderr text is dropped by vector.yaml
+chatshare-public-ingress
+logging-v2-sim-control-sim-1
+logging-v2-sim-mirror-sim-1
+logging-v2-sim-fake-upstream-1

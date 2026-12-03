@@ -1,0 +1,68 @@
+{% extends "admin_base.html" %}
+{% block admin_title %}总览{% endblock %}
+
+{#
+  总览。
+
+  每一行都是「现在要不要人去看」的数字，而且每一行都能追到一页：
+  待办 → 待办页，到期 → 用户页，号池 → 号池页。答不出「那我该去哪」的数字
+  不该放在这里——那只是让人产生一种「我在盯着」的错觉。
+#}
+
+{% block admin %}
+<div class="stack">
+
+<section class="card">
+  <div class="card-head"><h1>总览</h1><span class="faint">最近 24 小时</span></div>
+  <div class="grid">
+    <section class="card ent">
+      <div class="card-head"><h3>待办</h3>
+        {% if stats.ops_open %}<span class="tag tag--warn">{{ stats.ops_open }}</span>
+        {% else %}<span class="tag tag--good">0</span>{% endif %}
+      </div>
+      <p class="faint"><a href="/admin/ops">钱和座位对不上的地方</a></p>
+    </section>
+    <section class="card ent">
+      <div class="card-head"><h3>今天的订单</h3><span class="num">{{ stats.orders_today }}</span></div>
+      <p class="faint">已付款 {{ stats.paid_today }} 笔，{{ (stats.revenue_today / 100) | round(2) }} 元</p>
+    </section>
+    <section class="card ent">
+      <div class="card-head"><h3>用户</h3><span class="num">{{ stats.users }}</span></div>
+      <p class="faint"><a href="/admin/users">查一个人</a></p>
+    </section>
+    <section class="card ent">
+      <div class="card-head"><h3>号池</h3><span class="num">{{ stats.accounts_active }}</span></div>
+      <p class="faint">在用 {{ stats.accounts_active }}，停用/下线 {{ stats.accounts_paused }}，
+        坐了 {{ stats.seats_held }} 个位子 · <a href="/admin/pool">号池</a></p>
+    </section>
+    <section class="card ent">
+      <div class="card-head"><h3>三天内到期</h3><span class="num">{{ stats.expiring_soon }}</span></div>
+      <p class="faint">这些人要么续费，要么把位子还回来</p>
+    </section>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head"><h3>刚才发生了什么</h3>
+    <a class="faint" href="/admin/audit">全部审计</a></div>
+  {% if recent_audit %}
+  <table>
+    <tbody>
+      {% for row in recent_audit %}
+      <tr>
+        <td class="num faint">{{ row.created_at | moment }}</td>
+        <td>{{ row.actor }}</td>
+        <td>{{ row.action }}</td>
+        <td class="mono faint">{{ row.target }}</td>
+        <td class="faint">{{ row.detail }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">还没有管理动作。这里会记下每一次改数据：谁、什么时候、动了什么。</p>
+  {% endif %}
+</section>
+
+</div>
+{% endblock %}

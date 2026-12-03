@@ -1,0 +1,79 @@
+# The V3 mirror standing *beside* the existing service, not in place of it: its
+# own directory, its own container name, its own host port. Nothing here reads or
+# writes /opt/chat-mirror, and the `chat-mirror` container is untouched.
+#
+# The domains are not written here. The same file deploys to 198 (v3mvp. and
+# carpool.) and to OVH (chat. and next.); the difference is the server's own
+# `.env` beside this file, which compose reads by itself. Missing, it refuses to
+# start rather than serve every rewrite pointed at the wrong origin.
+services:
+  mirror:
+    build: .
+    image: mirror:local
+    container_name: mirror
+    restart: unless-stopped
+    ports:
+      # Loopback only: nginx on the same host is the way in. Published on
+      # 0.0.0.0 it was reachable from the internet without nginx in front —
+      # measured on 198, port 60411 answered from outside.
+      - "127.0.0.1:60411:8899"
+    networks: [chatshare]
+    environment:
+      CARPOOL_ENVIRONMENT_ID: "${CARPOOL_ENVIRONMENT_ID:?set explicit environment identity}"
+      # The origin the browser is actually on. Every rewrite points here, so it
+      # has to be exactly what the passenger typed — port included.
+      MIRROR_PUBLIC_ORIGIN: "${MIRROR_PUBLIC_ORIGIN:?set MIRROR_PUBLIC_ORIGIN in .env}"
+      # Where our reply-widget runner answers. Set explicitly because the chat
+      # page is `chat.chatshare.tv`, so the derived name would be two levels —
+      # and a two-level name cannot go through Cloudflare on a free certificate.
+      MIRROR_RUNNER_PUBLIC: "${MIRROR_RUNNER_PUBLIC:-}"
+      MIRROR_CREDS: "${MIRROR_CREDS:-/creds/latest.json}"
+      # The server-only state: the ownership ledger and the seat allowances,
+      # one file per upstream account under it. Its absence is not a restart
+      # problem, it is a leak: every conversation would fall back to the owner
+      # seat and be visible to everybody at once.
+      MIRROR_STATE: "/state"
+      # The carpool site, over the private network the two containers share, so
+      # this never leaves the machine and never goes through nginx (which 404s
+      # `/internal/` from the public side on purpose).
+      MIRROR_CARPOOL: "http://carpool:8900"
+      # The same site as a browser reaches it. Every link and redirect a person
+      # can follow uses this one; the loopback above is a private address.
+      MIRROR_CARPOOL_PUBLIC: "${MIRROR_CARPOOL_PUBLIC:?set MIRROR_CARPOOL_PUBLIC in .env}"
+      # The stand-in seat page, off. It lets anybody click any seat, which is
+      # right for a local walk and wrong on a box the public can reach. Stated
+      # explicitly rather than left to a default: a seat decides whose
+      # conversations you see.
+      MIRROR_SEAT_PAGE: "0"
+      # Debug switch (empty = product behaviour): a feature named here is not
+      # limited to a seat's share while testing it; the seat rides the account's
+      # own remaining number. See mirror/quota.py.
+      MIRROR_QUOTA_OFF: "${MIRROR_QUOTA_OFF:-}"
+    env_file:
+      # MIRROR_CARPOOL_KEY. Server-only, same key the carpool site holds — see
+      # carpool/DEPLOY.md for how it is generated.
+      - /opt/chat-mirror/secrets.env
+      # Egress: left unset, which is how it runs locally (direct). The existing
+      # service reaches upstream through the `warp` container, so if this account
+      # turns out to be challenged from the server's own address, that is the knob
+      # to try next — but it is a different address than the one the account was
+      # harvested from either way, so it is not obviously better.
+      # MIRROR_PROXY: "socks5://warp:1080"
+    volumes:
+      # Read-only. **Optional once `MIRROR_CARPOOL` is set**: in the pool shape
+      # the credentials live in the business database and arrive per account
+      # over the internal call, and this file is only what a single-account
+      # machine falls back to. Empty directory is fine; a missing file is only
+      # an error when there is no carpool site either (see `config.load_settings`).
+      - /opt/chat-mirror/creds:/creds:ro
+      # Server-only, like `creds` above, and for the same reason: the deploy
+      # script syncs this directory with `--delete`, and a directory that exists
+      # only on the server must be excluded from that or it is removed. Losing
+      # `creds` broke the mirror once already (see DEPLOY.md).
+      - /opt/chat-mirror/state:/state
+
+networks:
+  # Shared with the carpool container; created once with
+  # `docker network create chatshare`.
+  chatshare:
+    external: true

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}用量 · ChatShare{% endblock %}
+{% block page_class %} page--focus{% endblock %}
+
+{#
+  用量。
+
+  这一页只说我们数得到的次数。上游还有一堆额度（消息条数、各个模型的窗口）
+  镜像看不到，所以这里**没有分母**——不写「还剩 60%」这种话：那个百分比
+  是我们自己编的，而用户会拿它去跟官方页面上的数字对账，然后发现对不上。
+
+  分组的键是权益（一张票），不是账号：一个人可以同时拿着 3 人车和独享两张票，
+  它们坐在不同的号上，计数也是分开的。
+#}
+
+{% block body %}
+<div class="stack">
+
+<section class="card">
+  <div class="card-head"><h1>用量</h1></div>
+  <p class="muted">
+    这里显示的是<strong>我们数得到的次数</strong>——上传、生成图片、深度研究。
+    消息条数等额度由上游统计，以聊天页面里显示的为准。
+  </p>
+</section>
+
+{% if entitlements %}
+{% for ent in entitlements %}
+{% set mine = usage.get(ent.entitlement_id, []) %}
+<section class="card">
+  <div class="card-head">
+    <h2>{{ ent.tier.capitalize() }} · {{ '独享' if ent.seats == 1 else ent.seats ~ ' 人拼车' }}</h2>
+    {% if ent.usable(now) %}
+      <span class="tag tag--good">可用</span>
+    {% else %}
+      <span class="tag">{{ '已到期' if ent.in_retention(now) else '已结束' }}</span>
+    {% endif %}
+  </div>
+
+  {% if mine %}
+  <table>
+    <thead><tr><th>项目</th><th>已使用</th><th>最近一次</th></tr></thead>
+    <tbody>
+      {% for row in mine %}
+      <tr>
+        <td>{{ row.label }}</td>
+        <td class="num">{{ row.used }} 次</td>
+        <td class="faint num">{{ row.updated_at | moment }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="faint" style="margin-top:var(--s4)">
+    这一段的窗口由上游决定，重置之后计数从头开始——所以数字变小是正常的。
+  </p>
+  {% else %}
+  <p class="muted">还没有可统计的用量。用过上传、生成图片或深度研究之后，这里会出现数字。</p>
+  {% endif %}
+</section>
+{% endfor %}
+{% else %}
+
+<section class="card">
+  <div class="card-head"><h2>还没有可统计的权益</h2></div>
+  <p class="muted">买了套餐之后，这一页会显示每一项用了多少次。</p>
+  <div class="btn-row" style="margin-top:var(--s5)">
+    <a class="btn" href="/store">查看套餐</a>
+  </div>
+</section>
+{% endif %}
+
+</div>
+{% endblock %}

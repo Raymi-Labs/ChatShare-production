@@ -1,0 +1,17 @@
+{
+ "capacity_constants": [
+  "capacity constants disagree: [5, 6]"
+ ],
+ "static_versions": [],
+ "port_literals": [
+  "carpool/deploy/manager/chatshare_update.py: production port 60431 outside deploy/"
+ ],
+ "import_scan": [],
+ "compileall": [],
+ "path_refs": [
+  "carpool/deploy/maintenance/repair_edge.py: names missing file carpool/carpool/edge_empty_tls.py",
+  "carpool/deploy/maintenance/repair_edge.py: names missing file carpool/carpool/edge_record.py"
+ ],
+ "mirror_divergence": [],
+ "health_verdict": []
+}

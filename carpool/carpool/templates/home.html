@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}ChatShare · ChatGPT Plus 拼车{% endblock %}
+
+{#
+  落地页。
+
+  首屏只讲**结果**，不讲机制：用户关心的是「我能用上 ChatGPT Plus 吗」，
+  不是「你们怎么做隔离的」。所以标题是一句承诺，底下三行是三个顾虑的答案，
+  一个主行动。
+
+  不堆参数表、不列功能点。乔布斯那条「先说它为你做什么」。
+#}
+
+{% block body %}
+<div class="stack">
+
+<section class="hero">
+  <h1>和别人合用一个 ChatGPT Plus，<br>每月 {{ (offer.price_minor / 100) | round | int }} 块。</h1>
+  <p class="lead">
+    不用翻墙，不用美元卡，注册完就能用。
+    <strong>每个人只看得到自己的对话</strong>——这不是约定，是技术上做不到互相看见。
+  </p>
+  <div class="btn-row">
+    {% if free > 0 %}
+      <a class="btn btn--big" href="/register">开始使用</a>
+      <span class="faint">还剩 {{ free }} 个席位</span>
+    {% else %}
+      {# 售罄照样让人注册——他可以等下一个位子，而「注册」这一步不占座。 #}
+      <a class="btn btn--big" href="/register">注册排队</a>
+      <span class="tag tag--warn">席位暂时卖满</span>
+    {% endif %}
+    <a class="btn btn--ghost btn--big" href="/login">我有账号</a>
+  </div>
+</section>
+
+{# 三个顾虑，三句答案。顺序是用户心里冒出来的顺序。 #}
+<div class="grid">
+  <section class="card">
+    <h3>别人看得到我聊什么吗</h3>
+    <p class="muted">
+      看不到。你的对话列表、历史记录、上传的文件都只在你的席位里，
+      同车的人登进去看到的是他们自己的，和你的毫无交集。
+    </p>
+  </section>
+  <section class="card">
+    <h3>额度会被别人用光吗</h3>
+    <p class="muted">
+      不会。账号的额度按席位切开，你有多少、用掉多少，页面上都看得到。
+      别人用得多不会少你一次。
+    </p>
+  </section>
+  <section class="card">
+    <h3>要装什么、要配什么吗</h3>
+    <p class="muted">
+      什么都不用。注册、付款、点「进入聊天」，三步，用的是浏览器里的
+      ChatGPT 原版界面。
+    </p>
+  </section>
+</div>
+
+<section class="card">
+  <div class="card-head">
+    <h2>{{ offer.label }}</h2>
+    <span class="tag tag--good">{{ offer.yuan }} / {{ offer.days }} 天</span>
+  </div>
+  <p class="muted">GPT-5.1、图像、深度研究、文件上传，和官方 Plus 一样。</p>
+  <div class="btn-row" style="margin-top:var(--s5)">
+    <a class="btn" href="/register">开始使用</a>
+    <a class="btn btn--quiet" href="/store">看其他时长</a>
+  </div>
+</section>
+
+</div>
+{% endblock %}

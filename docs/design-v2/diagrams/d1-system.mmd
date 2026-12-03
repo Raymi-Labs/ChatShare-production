@@ -1,0 +1,32 @@
+flowchart LR
+  subgraph U["用户这边（中国大陆）"]
+    B["浏览器"]
+    ADM["管理员浏览器"]
+  end
+
+  subgraph S["我们的服务器"]
+    NG["Nginx<br/>门卫：HTTPS、静态文件、分流"]
+    subgraph APP["一个应用程序"]
+      WEB["网站 + 聊天转发"]
+      JOB["后台任务<br/>体检 / 换证 / 清扫 / 统计"]
+      GW{{"上游闸口<br/>唯一出口"}}
+    end
+    DB[("数据库<br/>唯一的账本")]
+  end
+
+  subgraph X["外部"]
+    EXIT["住宅出口 IP<br/>每个出口最多 3 个号"]
+    OAI["官方 ChatGPT"]
+    PAY["支付宝（易支付）"]
+  end
+
+  B -- "chatshare.tv<br/>网站、Dashboard" --> NG
+  B -- "free/plus/pro 子域<br/>聊天页" --> NG
+  ADM --> NG
+  NG --> WEB
+  WEB <--> DB
+  JOB <--> DB
+  WEB --> GW
+  JOB --> GW
+  GW --> EXIT --> OAI
+  WEB <-- "下单 / 付款通知" --> PAY

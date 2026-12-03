@@ -1,0 +1,13 @@
+-- 升独享：订单多一个「从几人车升上来的」标记。
+--
+-- 为什么不是给 `kind` 加一个 `upgrade` 值：`orders.kind` 上有 CHECK，
+-- 而 SQLite 改 CHECK 只能重建整张表——orders 被 `entitlements.source_order_id`
+-- 引用着，在已经有真实订单的库上为这个去重建一张表，是拿数据去换一个枚举值。
+--
+-- 而且它本来就不是第三种「kind」：这笔订单和买东西是同一种东西（付钱、开通），
+-- 差别只在**它动的是票的哪一部分**——普通订单给它加天数，升级订单给它换车型。
+-- 天数那一列已经写着答案了（升级订单的 `days` 是 0），这个列记的是另一半：
+-- 原来坐的是什么车。
+--
+-- 0 表示「不是升级单」，所以老订单一行都不用动。
+ALTER TABLE orders ADD COLUMN upgraded_from INTEGER NOT NULL DEFAULT 0;

@@ -1,0 +1,85 @@
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = [
+    "E",      # pycodestyle
+    "F",      # Pyflakes
+    "B",      # flake8-bugbear（B006 可变默认参数等）
+    "UP",     # pyupgrade
+    "SIM",    # flake8-simplify
+    "I",      # isort
+    "S",      # flake8-bandit（SQL注入S608、硬编码密码S105-107、subprocess shell=True S602-607）
+    "FAST",   # FastAPI 专用
+    "ASYNC",  # async 专用（ASYNC210 blocking HTTP、ASYNC251 time.sleep in async）
+    "BLE",    # blind-except BLE001
+]
+ignore = [
+    "S101",   # assert 在测试里合法
+    "B008",   # FastAPI Depends() 在参数默认值里是故意的
+    "E501",   # 行长由 formatter 控制
+    "E701",   # 单行 colon 写法（代码库既有风格）
+    "E702",   # 单行 semicolon 写法（代码库既有风格）
+    # --- 基线违规，渐进修复，不阻断 CI ---
+    "B023",   # 闭包未绑定循环变量（全库 307 处，逐个确认后修复）
+    "BLE001", # 捕获裸 Exception（全库 179 处，细化异常类型是渐进工作）
+    "S608",   # SQL 字符串拼接误报（项目使用参数化查询，ruff 无法区分）
+    "F821",   # 未定义名称（主要是 CDP 工具脚本动态变量，非真实 bug）
+    "B904",   # raise 未带 from（全库 69 处，渐进补 from e）
+    "E402",   # 模块级 import 非顶部（部分文件需要运行时配置后 import）
+    "UP031",  # % 格式化改 f-string（全库 59 处，自动修复不安全的部分）
+    "F401",   # 未使用 import（部分是 re-export，需手动核查）
+    "F811",   # 重定义（部分是测试 fixture 覆盖，需手动核查）
+    "S110",   # pass on except（全库 36 处，渐进修复）
+    "S108",   # /tmp 路径硬编码（工具脚本，可接受）
+    "ASYNC240", # asyncio.timeout 替换 asyncio.wait_for（版本适配问题）
+    "S310",   # urllib.request 安全（工具脚本，URL 来源已知）
+    "SIM117", # nested with 合并（全库 19 处，风格改进渐进处理）
+    "SIM102", # nested if 合并（全库 17 处，风格改进渐进处理）
+    "S603",   # subprocess call（工具/测试脚本合法使用）
+    "S607",   # partial executable path（工具/测试脚本合法使用）
+    "SIM105", # try/except pass 改 contextlib.suppress（渐进改进）
+    "ASYNC110", # asyncio.sleep(0) 轮询（渐进改进）
+    "E741",   # 单字母变量名（部分是数学惯例，如 l, O）
+    "S106",   # 硬编码密码（误报，部分是测试 fixture 字符串）
+    "SIM115", # 文件 open with 语句（渐进改进）
+    "S112",   # try/except continue（渐进改进）
+    "ASYNC109", # timeout 参数（渐进改进）
+    "B017",   # pytest.raises without match（渐进改进）
+    "S104",   # 0.0.0.0 绑定（服务端合法）
+    "E721",   # type() 比较（渐进改进）
+    "S324",   # md5/sha1（工具脚本，非安全用途）
+    "E731",   # lambda 赋值（渐进改进）
+    "S314",   # xml 解析（工具脚本）
+    "S107",   # 硬编码密码（测试 fixture）
+    "S102",   # exec（工具脚本）
+    "S606",   # start_new_thread（已知用途）
+    "S105",   # 硬编码密码（测试 fixture，*/tests/* 已豁免但全局也需要）
+    "S311",   # random 非加密用途（工具脚本）
+    "S602",   # subprocess shell=True（工具脚本）
+    "B007",   # 循环变量未使用（渐进改进）
+    "ASYNC230", # blocking open in async（渐进改进）
+    "F402",   # import 遮蔽（渐进改进）
+    "FAST002", # FastAPI 非 Annotated（渐进改进）
+    "S701",   # Jinja2 autoescape（渐进改进）
+    "SIM113", # enumerate 替换 for+range（渐进改进）
+]
+
+[tool.ruff.lint.per-file-ignores]
+"*/tests/*" = ["S101", "S105", "S106", "S603", "S607"]  # 测试里 subprocess 合法
+"tools/ops_bot/*" = ["S603", "S607"]   # ops 脚本需要 subprocess
+"mirror/control/runtime/*" = ["S603", "S607"]  # 部署脚本
+"deploy/*" = ["S603", "S607"]          # 运维迁移脚本
+"scripts/*" = ["S603", "S607"]         # E2E 验收脚本
+"carpool/deploy/*" = ["S603", "S607"]  # carpool 发布工具
+"carpool/tools/*" = ["S603", "S607"]   # carpool 工具脚本
+"mirror/tools/*" = ["S603", "S607"]    # mirror 运维工具
+".agents/*" = ["S603", "S607"]         # agent 工作流脚本
+"android/*" = ["S603", "S607"]         # android 构建脚本
+
+[tool.pytest.ini_options]
+addopts = ""
+
+[tool.coverage.report]
+fail_under = 70

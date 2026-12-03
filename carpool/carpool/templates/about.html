@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}关于 · ChatShare{% endblock %}
+
+{#
+  关于。
+
+  <strong>这一页只说我们已经做过的事</strong>：产品是什么、开了什么关了、跟官方的官方是什么关系。
+  不写愿景、不写「致力于」，也不承诺任何还没实现的东西——页面上写着而用起来没有，
+  比不写更糟（帮助页的注释里已经有这一条）。
+
+  内容是<strong>可核对的事实</strong>，不是文案创作：档位与车型来自商品表，关闭的功能来自
+  `mirror/policy.py` 的那张表，保留期来自已定决定。
+#}
+
+{% block body %}
+<div class="stack">
+
+<section class="card">
+  <div class="card-head"><h1>关于 ChatShare</h1></div>
+  <p class="lead">
+    ChatShare 是<strong>按席位分享 ChatGPT 账号</strong>的服务：一个官方账号被分成几个座位，
+    每人坐一个，各自有各自的对话、历史和上传的文件。
+  </p>
+  <p class="muted">
+    聊天的界面是<strong>官方的那一页</strong>——我们不改它的样子，只把不该互看的东西隔开。
+    所以你会看到熟悉的输入框、模型选择、上传和生图；同步过来的额度、席位与对话
+    归属由我们这一侧记账。
+  </p>
+  <p class="muted">
+    档位分 <strong>Plus</strong> 与 <strong>Pro</strong>（模型与额度不同），
+    每档可选 <strong>5 人拼车 / 3 人拼车 / 独享</strong>，时长 7 / 30 / 90 天。
+    拼车与独享的差别只有一条：<strong>一人一号、额度全归他</strong>。
+  </p>
+</section>
+
+<section class="card">
+  <div class="card-head"><h3>跟官方的关系</h3></div>
+  <p class="muted">
+    ChatShare <strong>独立运营，并非 OpenAI 官方网站</strong>，也没有得到 OpenAI 的
+    认可或赞助；ChatGPT 是 OpenAI 的产品名称。我们做的是把账号席位分享给几个人用，
+    计费、席位与客服都在我们这一侧。
+  </p>
+</section>
+
+<section class="card">
+  <div class="card-head"><h3>哪些功能不使用</h3></div>
+  <p class="muted">
+    关闭的标准只有一条：<strong>会不会影响同车的其他人</strong>。账号级设置与个性化、
+    记忆与 Projects、公开分享对话、账单与支付、Work / Codex 都不开放（按钮留在原处
+    并置灰）。完整的一份在<a href="/help">帮助页</a>上。
+  </p>
+  <p class="muted">
+    <strong>重要内容请自己另存一份。</strong>本站不保存对话正文，正文留在那个上游账号上；
+    原账号被限流时历史要等，被封时那条历史就再也打不开了。
+  </p>
+</section>
+
+</div>
+{% endblock %}

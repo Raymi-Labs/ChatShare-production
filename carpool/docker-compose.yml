@@ -1,0 +1,68 @@
+# 拼车业务站，**站在现有服务旁边**：自己的目录、自己的容器名、自己的宿主端口。
+# 这里没有任何东西读写 /opt/chat-mirror 或 /opt/chat-mirror-mvp 的代码。
+#
+# 域名不写死在这里：同一份文件部署到 198（carpool./v3mvp.）和 OVH（next./chat.），
+# 差别只在服务器上的 `.env`（compose 自动读同目录的 .env）。缺了就起不来，
+# 而不是悄悄用一个错的域名——邮件里的链接按它拼，发出去就收不回来了。
+services:
+  carpool:
+    build: .
+    image: carpool:local
+    container_name: carpool
+    restart: unless-stopped
+    ports:
+      # 只绑回环：nginx 在同一台机器上反代它。绑 0.0.0.0 等于把未经 nginx
+      # 的端口直接挂在公网上——198 上实测过，60412 从外网直接可达。
+      - "127.0.0.1:60412:8900"
+    networks: [chatshare]
+    environment:
+      CARPOOL_ENVIRONMENT_ID: "${CARPOOL_ENVIRONMENT_ID:?set explicit environment identity}"
+      # 用户实际输入的地址。**邮件里的链接按它拼**。
+      CARPOOL_ORIGIN: "${CARPOOL_ORIGIN:?set CARPOOL_ORIGIN in .env}"
+      # 「进入聊天」跳到这里。
+      CARPOOL_MIRROR_ORIGIN: "${CARPOOL_MIRROR_ORIGIN:?set CARPOOL_MIRROR_ORIGIN in .env}"
+      # 放座通知走容器内网，省掉一趟公网 + TLS。
+      # **Host 头仍然报上面那个公开域名**——镜像按 Host 区分「聊天页」和
+      # 「深研究沙箱」，对不上会被当成沙箱请求转发给上游（踩过）。
+      CARPOOL_MIRROR_INTERNAL: "http://mirror-mvp:8899"
+      CARPOOL_DB: "/state/carpool.db"
+      CARPOOL_SECURE_COOKIES: "1"
+      # Turnstile 的**站点密钥**（公开的那一半，要写进页面）和易支付的
+      # 网关/商户号/方式/币种。**空着也有默认值**：它们各自都是可以缺的
+      # （缺了就是「没配」，启动日志里会写 `turnstile=OFF` / `epay=OFF`），
+      # 而用 `:?` 逼它们必填会把一次部署变成一次故障。
+      #
+      # 私钥那两半（Turnstile secret、易支付 KEY）不走这里，走 secrets.env。
+      CARPOOL_TURNSTILE_SITE: "${CARPOOL_TURNSTILE_SITE:-}"
+      # 客服 QQ 群：群号与一键入群链接。**空着也有默认值**（空 = 帮助页上那句
+      # 「加入方式见购买后页面」），和上面几条同一个理由。
+      #
+      # 这两个值**必须在这里转发一次**：只写进 `.env` 是不够的——`.env` 是给
+      # compose 自己插值用的，没有出现在 `environment:` 里的变量不会进容器。
+      # 实测（2026-10-16）：写进 `.env` 之后页面上一个字节都没变，而 `.env`
+      # 里那条看起来完全正确。
+      CARPOOL_SUPPORT_QQ: "${CARPOOL_SUPPORT_QQ:-}"
+      CARPOOL_SUPPORT_QQ_JOIN: "${CARPOOL_SUPPORT_QQ_JOIN:-}"
+      CARPOOL_EPAY_GATEWAY: "${CARPOOL_EPAY_GATEWAY:-}"
+      CARPOOL_EPAY_PID: "${CARPOOL_EPAY_PID:-}"
+      CARPOOL_EPAY_METHOD: "${CARPOOL_EPAY_METHOD:-alipay}"
+      CARPOOL_EPAY_CURRENCY: "${CARPOOL_EPAY_CURRENCY:-CNY}"
+    env_file:
+      # SMTP 的六个键 + CARPOOL_ENTRY_KEY。**只在服务器上**，不进仓库、不进日志。
+      # 建法见 DEPLOY.md。
+      - /opt/carpool/secrets.env
+    volumes:
+      # 用户、订单、权益、席位全在这里。**服务器独有**，所以 rsync 必须
+      # `--exclude state`——`--delete` 已经在这台机器上吃掉过一个服务器独有的目录。
+      # 丢了它等于所有人的账号和订单一起没了。
+      - /opt/carpool/state:/state
+      # 每日备份落在**同一个宿主机的另一个目录**（代价明确：机器没了备份一起没，
+      # 换来的是不用凭据、不用网络、出错方式只有一种的备份）。
+      # 要异地就把这个目录 rsync 出去——它是目录而不是一个包，正是为了这个。
+      - /opt/carpool-backups:/backups
+
+networks:
+  # 两个容器之间的私网，名字固定，两边的 compose 都声明为 external。
+  # 建一次：docker network create chatshare
+  chatshare:
+    external: true

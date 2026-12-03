@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}{{ row.title or '旧对话' }} · ChatShare{% endblock %}
+
+{#
+  一条旧对话的正文，**只读**。
+
+  这一页是帮助页那句承诺的落点：「旧对话只读，会说明原因，还能复制内容」。
+  承诺里的「顶部会说明无法继续」在这一页的顶部——不是在聊天界面的顶部，
+  因为那条对话根本不在聊天界面里（它在另一个号上，侧栏拉不到它）。
+
+  **正文不落库**：本站从不保存正文（PRD Q56），这一页每一次都是现取的。
+  {% if current %}它现在还在你坐着的车上，所以这里给一个「去聊天里继续」的入口；
+  只读那一句只对旧车上的对话成立。{% endif %}
+#}
+
+{% block body %}
+<div class="stack">
+
+<section class="card">
+  <div class="card-head">
+    <h1>{{ row.title or '（没有标题）' }}</h1>
+    <span class="tag {{ 'tag--good' if current else 'tag--warn' }}">
+      {{ '可以继续聊' if current else '只读' }}
+    </span>
+  </div>
+
+  {% if current %}
+  <p class="muted">
+    这条对话还在你现在坐的那辆车上，所以可以接着聊。
+    <a href="/dashboard">回概览点「进入聊天」</a>就能找到它。下面这份是原样复制出来的。
+  </p>
+  {% else %}
+  <p class="note note--warn" style="margin-top:var(--s3)">
+    <strong>这条只能看，不能接着聊。</strong>
+    它在<strong>以前那辆车</strong>上，而你现在坐的是另一个号——上游那一边，
+    两个号的对话是分开的。需要的内容请用下面的按钮复制出来，自己存一份。
+  </p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <div class="card-head"><h3>正文</h3></div>
+
+  {% if taken and taken.messages %}
+  <div class="row" style="display:flex;justify-content:flex-end;margin-bottom:var(--s4)">
+    <button class="btn btn--quiet" type="button" id="copy-all">复制全部</button>
+  </div>
+  <div class="stack" id="transcript">
+    {% for message in taken.messages %}
+    <div class="card" style="padding:var(--s4)">
+      <p class="faint" style="margin-bottom:var(--s2)">
+        {{ '你' if message.role == 'user' else 'ChatGPT' }} ·
+        <span class="num">{{ message.at | moment }}</span>
+      </p>
+      <p style="white-space:pre-wrap;margin:0">{{ message.text }}</p>
+    </div>
+    {% endfor %}
+  </div>
+  <script>
+    document.getElementById('copy-all').addEventListener('click', async () => {
+      const rows = [...document.querySelectorAll('#transcript .card')].map(card => {
+        const who = card.querySelector('p.faint').innerText.split('·')[0].trim();
+        const text = card.querySelector('p:last-child').innerText;
+        return who + '：' + text;
+      });
+      const button = document.getElementById('copy-all');
+      try {
+        await navigator.clipboard.writeText(rows.join('\n\n'));
+        button.innerText = '已复制';
+      } catch (error) {
+        button.innerText = '请手动选中复制';
+      }
+    });
+  </script>
+  {% elif taken %}
+  <p class="muted">这条对话里没有纯文字内容——比如只有图片或文件。</p>
+  {% else %}
+  <p class="muted">
+    现在取不到这条对话的正文。可能是那辆车暂时不可用，稍后再试一次；
+    一直取不到就带订单号到群里说一下。
+  </p>
+  {% endif %}
+</section>
+
+<div class="row"><a class="btn btn--ghost" href="/history">← 我的历史</a></div>
+
+</div>
+{% endblock %}

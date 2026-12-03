@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}注册 · ChatShare{% endblock %}
+{% block page_class %} page--narrow{% endblock %}
+
+{#
+  注册。
+
+  两个输入框，没有第三个：不要「确认密码」（注册时打错了可以走找回密码，
+  而多一个框会让一半的人多打一次字），不要用户名（邮箱就是身份），
+  不要勾选条款（没人读，而它只是把责任推给用户）。
+
+  `autocomplete` 写对很重要：写成 `new-password` 浏览器才会提议生成一个
+  强密码并记住它——这比任何强度规则都有效。
+#}
+
+{% block body %}
+<section class="card stack">
+  <div class="card-head"><h1>注册</h1></div>
+
+  <form method="post" action="/register" class="stack">
+    <label class="field">
+      <span>邮箱</span>
+      <input type="email" name="email" required autocomplete="email"
+             autofocus inputmode="email" placeholder="you@example.com">
+      <p class="hint">订单按邮箱归属，注册后不能改。</p>
+    </label>
+
+    <label class="field">
+      <span>密码</span>
+      <input type="password" name="password" required minlength="6"
+             autocomplete="new-password" placeholder="至少 6 位">
+    </label>
+
+    {% include "_turnstile.html" %}
+
+    <button class="btn btn--block" type="submit">注册</button>
+  </form>
+
+  <p class="faint">已经有账号了？<a href="/login">登录</a></p>
+</section>
+{% endblock %}

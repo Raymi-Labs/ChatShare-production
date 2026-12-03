@@ -1,0 +1,62 @@
+{% extends "admin_base.html" %}
+{% block admin_title %}订单{% endblock %}
+
+{#
+  订单列表（后台）。
+
+  搜索接受订单号、渠道流水号和用户邮箱：渠道账单上给的是流水号，
+  用户嘴里说的是订单号，而运营手上的工单可能只有邮箱。
+#}
+
+{% block admin %}
+<div class="stack">
+
+<section class="card">
+  <div class="card-head"><h1>订单</h1></div>
+  <form method="get" action="/admin/orders" class="btn-row" style="flex-wrap:wrap">
+    <label class="field" style="flex:1">
+      <input type="search" name="q" value="{{ q }}"
+             placeholder="订单号 / 渠道流水号 / 邮箱" autocomplete="off">
+    </label>
+    <label class="field">
+      <select name="status" aria-label="状态">
+        <option value="">全部状态</option>
+        <option value="pending" {% if status == 'pending' %}selected{% endif %}>待支付</option>
+        <option value="paid" {% if status == 'paid' %}selected{% endif %}>已付款</option>
+        <option value="closed" {% if status == 'closed' %}selected{% endif %}>已关闭</option>
+      </select>
+    </label>
+    <button class="btn" type="submit">搜索</button>
+  </form>
+</section>
+
+<section class="card">
+  {% if rows %}
+  <table>
+    <thead>
+      <tr><th>时间</th><th>金额</th><th>状态</th><th>渠道流水号</th><th>订单号</th></tr>
+    </thead>
+    <tbody>
+      {% for order in rows %}
+      <tr>
+        <td class="num faint">{{ order.created_at | moment }}</td>
+        <td class="num">{{ order.amount_minor | money }}</td>
+        <td>
+          {% if order.refunded_at %}<span class="tag">已退款</span>
+          {% elif order.status == 'paid' %}<span class="tag tag--good">已付款</span>
+          {% elif order.status == 'pending' %}<span class="tag tag--warn">待支付</span>
+          {% else %}<span class="tag">已关闭</span>{% endif %}
+        </td>
+        <td class="mono faint">{{ order.provider_txn if order.provider_txn else '—' }}</td>
+        <td><a class="mono faint" href="/admin/orders/{{ order.order_id }}">{{ order.order_id }}</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">没有匹配的订单。</p>
+  {% endif %}
+</section>
+
+</div>
+{% endblock %}

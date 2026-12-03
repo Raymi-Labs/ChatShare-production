@@ -1,0 +1,13 @@
+# 本地环境和运行时产物，不进仓库。
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# SQLite 库。里面是真实用户、订单和会话——**绝对不能提交**。
+state/
+*.db
+*.db-wal
+*.db-shm
+*.telemetry*
+work/

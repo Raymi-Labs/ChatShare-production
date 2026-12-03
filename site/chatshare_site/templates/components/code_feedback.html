@@ -1,0 +1,15 @@
+<div class="code-feedback" data-code-feedback>
+  <p class="code-request-status" data-code-status role="status" aria-live="polite" aria-atomic="true" hidden></p>
+  <div id="code-help" class="code-help">
+    {% if code_purpose == 'register' %}
+    <p><strong>已注册的邮箱不会收到注册验证码。</strong>已有账户可直接登录，无需重复注册。</p>
+    <div class="code-help-links"><a href="/login#code">用验证码登录 →</a><a href="/recover">找回密码</a></div>
+    {% elif code_purpose == 'login' %}
+    <p>还没注册？<a class="text-link" href="{{ register_url }}">去注册并获取注册验证码 →</a></p>
+    {% else %}
+    <p>重设密码验证码只发送给已注册的邮箱。也可以用邮箱验证码直接登录。</p>
+    <div class="code-help-links"><a href="/login#code">用验证码登录 →</a><a href="/register">注册账户</a></div>
+    {% endif %}
+    <p>收到的验证码 10 分钟内有效。若未收到，请核对邮箱并检查垃圾邮件。</p>
+  </div>
+</div>

@@ -1,0 +1,21 @@
+sequenceDiagram
+  autonumber
+  participant B as 用户浏览器
+  participant M as 本站聊天转发
+  participant G as 上游闸口
+  participant O as 官方 ChatGPT
+
+  B->>M: 发送一条消息
+  M->>M: 检查：权益有效？<br/>这个用户在这个号上<br/>是否已有 2 条在生成？
+  M->>G: 请求放行（号、用户、类型=生成）
+  alt 号在冷却
+    G-->>M: 拒绝，并告知几点可以再试
+    M-->>B: 明确提示原因，保留输入，可重发
+  else 号可用
+    G->>O: 用绑定出口 + 固定指纹发出
+    O-->>G: 流式回复，一段一段
+    G-->>M: 原样转交，同时记录结果
+    M-->>B: 原样转交
+    B->>M: 页面显示出非空回复后，<br/>上报「成功」
+  end
+  Note over G: 每个结果都更新这个号的状态卡<br/>（成功 / 429 / 失败类别）

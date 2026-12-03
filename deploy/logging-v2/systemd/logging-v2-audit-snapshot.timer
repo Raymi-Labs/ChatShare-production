@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily logging v2 audit snapshot (acceptance)
+
+[Timer]
+# Inside the measured traffic low (UTC 21:00-23:00); snapshots are local and small.
+OnCalendar=*-*-* 21:30:00 UTC
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target

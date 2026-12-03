@@ -1,0 +1,13 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>任务恢复 · Chat Share</title><link rel="stylesheet" href="/static/public_admin.css"></head>
+<body><header><a class="brand" href="/admin">Chat Share · 镜像后台</a></header><main>
+<nav aria-label="后台导航"><a href="/admin/slots">槽位管理</a><a href="/admin">账号池</a><a href="/admin/tasks">任务恢复</a></nav>
+<div class="heading"><h1>任务恢复</h1><a href="/admin/tasks">刷新状态</a></div>
+<section class="panel"><div class="panel-body"><p>以下是本地仍占用容量的运行记录，不代表上游此刻仍在运行。失联任务按聊天15分钟、上传30分钟、研究2小时核验后有界收尾；真实本地执行受保护。放弃本地跟踪不代表上游已停止。</p>
+{% if observer %}<p>恢复器已连接。自动收尾会保留审计；手动入口仍仅允许释放启动前且无上游编号的记录。</p>{% else %}<p role="alert">恢复器未连接或观测已过期，审计释放暂不可用。</p>{% endif %}
+<p class="notice">审计释放只放弃本地跟踪，上游状态仍未知，任务可能继续执行。不会发送停止指令，不记作成功，不删除历史。新任务和已有上游编号的任务不可在此释放。</p></div>
+<div class="table-scroll"><table><thead><tr><th>账号 / 类型</th><th>任务 / 开始时间</th><th>恢复状态</th><th>审计处理</th></tr></thead><tbody>
+{% for task in tasks %}<tr><td>{{ task.account_id }}<small class="sub">{{ task.kind }}</small></td><td>{{ task.task_id }}<small class="sub">{{ task.started_display }}</small></td><td><span class="badge warn">{{ task.recovery_status }}</span>{% if task.deadline_at %}<small class="sub">核验截止：{{ task.deadline_display }}</small>{% endif %}</td><td>
+{% if task.can_abandon %}<details><summary>审计释放…</summary><form method="post" action="/admin/tasks/{{ task.task_id|urlencode }}/abandon"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="started_at" value="{{ task.started_at }}"><label>核验经过与原因<input name="reason" required maxlength="300" placeholder="不要填写凭据或会话内容"></label><label><input type="checkbox" name="confirm" value="abandon_unknown" required>我确认上游状态未知，仍放弃本地跟踪</label><button>确认释放本地占位</button></form></details>{% else %}保留占位，等待真实终态{% endif %}
+</td></tr>{% else %}<tr><td colspan="4">暂无运行记录。</td></tr>{% endfor %}</tbody></table></div></section>
+<section class="panel"><div class="panel-body"><h2>最近自动释放</h2><p>本地跟踪已放弃，上游状态未知。记录与历史均保留。</p>{% for item in abandoned %}<p>{{ item.task_id }} · {{ item.kind }} · {{ item.reason }}{% if item.late_terminal %} · 后续收到终态：{{ item.late_terminal }}{% endif %}</p>{% else %}<p>暂无自动释放记录。</p>{% endfor %}</div></section>
+{% if next_url %}<a href="{{ next_url }}">下一页</a>{% endif %}</main></body></html>

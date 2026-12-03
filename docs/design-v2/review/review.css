@@ -1,0 +1,20 @@
+body {
+  max-width: 920px;
+  margin: 40px auto;
+  padding: 0 24px;
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: 16px;
+  line-height: 1.8;
+  color: #1d1d1f;
+}
+h1 { font-size: 30px; border-bottom: 2px solid #1d1d1f; padding-bottom: 12px; }
+h2 { font-size: 23px; margin-top: 48px; border-bottom: 1px solid #d2d2d7; padding-bottom: 6px; }
+h3 { font-size: 19px; margin-top: 32px; }
+img { max-width: 100%; display: block; margin: 20px auto; border: 1px solid #e5e5ea; padding: 12px; background: #fff; }
+table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 15px; }
+th, td { border: 1px solid #d2d2d7; padding: 8px 10px; vertical-align: top; text-align: left; }
+th { background: #f5f5f7; }
+code { background: #f5f5f7; padding: 1px 5px; border-radius: 4px; font-size: 14px; }
+pre { background: #f5f5f7; padding: 14px; overflow-x: auto; border-radius: 6px; }
+blockquote { margin: 16px 0; padding: 10px 16px; background: #fffbe6; border-left: 4px solid #e0b400; }
+blockquote p { margin: 4px 0; }

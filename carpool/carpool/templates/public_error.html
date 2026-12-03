@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ status }} · ChatShare</title>
+<link rel="stylesheet" href="/static/shenlin-tokens.css?v=f1f11a244e"><link rel="stylesheet" href="/static/shenlin-benefit.css?v={{ shenlin_css_version }}"></head>
+<body class="public-error"><header><a class="brand" href="/">ChatShare</a><span>公益试运营</span></header>
+<main><section class="card" aria-labelledby="error-title">
+<div class="eyebrow">ERROR {{ status }}</div>
+<h1 id="error-title">{{ title }}</h1>
+<p class="intro">{{ message }}</p>
+{% if request_id %}<div class="notice"><small>错误编号（反馈问题时请提供）</small><br><code data-request-id>{{ request_id }}</code><br><small>编号只用于查找这次请求的处理记录，不包含你的聊天内容。</small></div>{% endif %}
+<div class="actions">
+{% if status in (429, 500, 502, 503, 504) %}<a class="secondary" href="">重试</a>{% endif %}
+<a class="primary" href="/">返回首页</a>
+<a class="secondary" href="/feedback">意见反馈</a>
+</div>
+</section></main></body></html>

@@ -1,0 +1,12 @@
+{% if renewal_state and renewal_state.status != 'renewable_same_account' %}
+<section class="notice warning" role="status">
+{% if renewal_state.status == 'released_occupied' %}
+<p>旧席位已释放，原账号当前已被其他用户或待支付订单占满，无法继续续费原席位。本次尚未收款。</p>
+<a class="button primary" href="/plans?tier={{ entitlement.tier|urlencode }}&pool_policy={{ entitlement.pool_policy|urlencode }}">选择同档位新席位</a>
+<p class="small-note">新订阅会分配可用账号，原账号的历史对话不会随之转移。</p>
+{% elif renewal_state.status == 'unavailable' %}
+<p>原账号当前无法继续提供此套餐，暂不收款。请联系管理员核对，或选择同档位新席位。</p>
+<a class="button" href="/plans?tier={{ entitlement.tier|urlencode }}&pool_policy={{ entitlement.pool_policy|urlencode }}">查看同档位新席位</a>
+{% else %}<p>暂时无法确认原账号状态，暂不收款。请稍后刷新重试。</p>{% endif %}
+</section>
+{% endif %}

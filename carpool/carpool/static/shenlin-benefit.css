@@ -1,0 +1,222 @@
+/*
+ * ChatShare 方案 A「深林」layer for the public-benefit site (visitor pages and admin).
+ * Loaded after public.css / public_admin.css / public-feedback.css. Maps the existing
+ * markup onto shenlin-tokens.css; no template structure or behaviour depends on it.
+ */
+body { background: var(--sl-ivory); color: var(--sl-ink); font-family: var(--sl-font-body); }
+h1, h2 { font-family: var(--sl-font-heading); color: var(--sl-forest); letter-spacing: 0; }
+h1 { font-weight: 700; }
+h2 { font-weight: 700; }
+a { color: var(--sl-forest); }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2px solid var(--sl-forest); outline-offset: 2px; }
+.muted, small, .hint, .sub { color: var(--sl-text-3); }
+.eyebrow { color: var(--sl-text-3); letter-spacing: .12em; font-weight: 500; }
+
+/* Brand mark: CSS mask of the two stacked rounded squares, coloured by currentColor. */
+.sl-brand { display: inline-flex; align-items: center; gap: 10px; min-height: var(--sl-hit); font-family: var(--sl-font-heading); font-weight: 700; font-size: 22px; color: var(--sl-forest); text-decoration: none; }
+.sl-brand:before { content: ''; flex: none; width: 30px; height: 30px; background: currentColor;
+  -webkit-mask: url('shenlin-logo.9e6a0651.svg') center / contain no-repeat; mask: url('shenlin-logo.9e6a0651.svg') center / contain no-repeat; }
+.sl-brand:hover { text-decoration: none; opacity: .85; }
+
+/* Buttons */
+button, .button-link { border-radius: var(--sl-radius-pill); min-height: var(--sl-hit); font-family: var(--sl-font-body); }
+button { background: var(--sl-forest); color: var(--sl-ivory); font-weight: 700; }
+button:hover { background: var(--sl-glade); }
+button:disabled { background: var(--sl-disabled-bg); color: var(--sl-disabled-fg); opacity: 1; }
+.secondary, .quiet { background: transparent; color: var(--sl-forest); border: 1px solid var(--sl-forest); font-weight: 500; }
+.secondary:hover, .quiet:hover { background: var(--sl-sand); }
+input, select, textarea { border: 1px solid var(--sl-text-4); border-radius: 12px; background: #fff; color: var(--sl-ink); min-height: var(--sl-hit); }
+input[type=checkbox] { min-height: 0; accent-color: var(--sl-forest); }
+.badge { border-radius: var(--sl-radius-pill); padding: 3px 12px; background: var(--sl-neutral-bg); color: var(--sl-neutral-fg); }
+.ok, .good { background: var(--sl-ok-bg); color: var(--sl-ok-fg); }
+.warn { background: var(--sl-wait-bg); color: var(--sl-wait-fg); }
+.error { color: var(--sl-fail-fg); }
+.notice { border-radius: 14px; border: 1px solid var(--sl-line); background: var(--sl-surface); color: var(--sl-text-2); }
+.notice.error { background: var(--sl-fail-bg); color: var(--sl-fail-fg); border-color: transparent; }
+
+/* ---------- Visitor pages (body.sl-public) ---------- */
+.sl-public > header { background: var(--sl-ivory); border-bottom: 1px solid var(--sl-nav-line); padding: 14px max(24px, calc((100vw - 1080px) / 2)); display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-weight: 400; font-size: 15px; }
+.sl-public > header nav { gap: 28px; }
+.sl-public > header nav a, .sl-public > header > a:not(.sl-brand) { color: var(--sl-text-2); min-height: var(--sl-hit); display: inline-flex; align-items: center; }
+.sl-public > header nav span, .sl-public > header > span { font-size: 13px; padding: 3px 12px; border-radius: var(--sl-radius-pill); background: var(--sl-ok-bg); color: var(--sl-ok-fg); }
+.sl-public main { max-width: 1080px; }
+.sl-public h1 { font-size: clamp(34px, 5vw, 48px); line-height: 1.2; margin: 14px 0 18px; }
+.sl-public .intro { color: var(--sl-text-2); }
+.sl-public .feedback-entry { background: var(--sl-ok-bg); color: var(--sl-ok-fg); border: 0; border-radius: var(--sl-radius-pill); padding: 10px 18px; font-weight: 500; min-height: var(--sl-hit); box-sizing: border-box; display: inline-flex; align-items: center; }
+.sl-public .community { background: var(--sl-sand); border: 0; border-radius: var(--sl-radius-card-lg); }
+.sl-public .community h2 { color: var(--sl-forest); }
+.sl-public .community p { color: var(--sl-text-2); }
+.sl-public .community-number { color: var(--sl-forest); font-family: var(--sl-font-body); }
+.sl-public .tiers article { background: var(--sl-surface); border: 1px solid var(--sl-line); border-radius: var(--sl-radius-card-lg); padding: 28px; display: flex; flex-direction: column; }
+.sl-public .tiers h2 { font-size: 26px; margin: 0 0 16px; }
+.sl-public .tiers .number { font-family: var(--sl-font-heading); color: var(--sl-forest); font-size: 44px; line-height: 1.1; }
+.sl-public .tiers form { margin-top: auto; }
+.sl-public .tiers form + form { margin-top: 0; }
+.sl-public .tiers form + form button { margin-top: 10px; }
+.sl-public .tiers button { border-radius: var(--sl-radius-pill); margin-top: 24px; }
+.sl-public .history-panel { background: var(--sl-surface); border: 1px solid var(--sl-line); border-radius: var(--sl-radius-card-lg); padding: 28px; }
+.sl-public .history-panel h2 small { font-family: var(--sl-font-body); }
+.sl-public .history-list li { border-top-color: var(--sl-sand); }
+.sl-public .history-list li:last-child { border-bottom-color: var(--sl-sand); }
+.sl-public .history-open { color: var(--sl-ink); font-weight: 400; min-height: var(--sl-hit); border-radius: 12px; padding: 14px 12px; }
+.sl-public .history-open:hover { background: var(--sl-sand); }
+.sl-public .history-open small { color: var(--sl-forest); }
+.sl-public .queue-panel { background: var(--sl-sand); border: 0; border-radius: var(--sl-radius-card-lg); }
+.sl-public .queue-panel p { color: var(--sl-text-2); }
+.sl-public .queue-fields button { height: auto; min-height: 48px; }
+.sl-public footer { border-top-color: var(--sl-line); color: var(--sl-text-3); }
+.sl-public .feedback-card { background: var(--sl-surface); border: 1px solid var(--sl-line); border-radius: var(--sl-radius-card-lg); }
+.sl-public .feedback-card textarea { border-color: var(--sl-text-4); border-radius: 12px; color: var(--sl-ink); }
+.sl-public .feedback-images img { border-color: var(--sl-line); border-radius: 12px; }
+.sl-public .queue-page { background: var(--sl-surface); border: 1px solid var(--sl-line); border-radius: var(--sl-radius-card-lg); padding: 36px; margin: 48px auto; max-width: 560px; }
+.sl-public .queue-page h1 { font-size: 30px; }
+.sl-public .queue-page a { min-height: var(--sl-hit); display: inline-flex; align-items: center; }
+
+/* ---------- Admin pages (body.sl-admin) ---------- */
+.sl-admin { background: var(--sl-ivory); }
+.sl-admin > header { background: var(--sl-admin-bg); color: var(--sl-on-forest); border-bottom: 0; height: auto; min-height: 64px; padding: 10px max(24px, calc((100vw - 1440px) / 2 + 32px)); flex-wrap: wrap; gap: 12px; }
+.sl-admin > header a { color: var(--sl-on-forest); min-height: var(--sl-hit); display: inline-flex; align-items: center; }
+.sl-admin > header a:hover { color: var(--sl-ivory); text-decoration: none; }
+.sl-admin > header .brand { color: var(--sl-ivory); font-family: var(--sl-font-heading); font-size: 20px; gap: 10px; }
+.sl-admin > header .brand i { width: 26px; height: 26px; margin: 0; border-radius: 0; background: currentColor;
+  -webkit-mask: url('shenlin-logo.9e6a0651.svg') center / contain no-repeat; mask: url('shenlin-logo.9e6a0651.svg') center / contain no-repeat; }
+.sl-admin > header .brand span { color: var(--sl-admin-label); font-family: var(--sl-font-body); font-size: 13px; }
+.sl-admin > header .quiet { color: var(--sl-on-forest); border-color: var(--sl-admin-label); background: transparent; }
+.sl-admin > header .quiet:hover { background: var(--sl-admin-active); color: var(--sl-ivory); }
+.sl-admin main > nav { border-bottom: 1px solid var(--sl-line); gap: 6px; padding-bottom: 8px; flex-wrap: wrap; }
+.sl-admin main > nav a { padding: 0 14px; min-height: var(--sl-hit); display: inline-flex; align-items: center; border-radius: var(--sl-radius-item); color: var(--sl-text-2); border-bottom: 0; }
+.sl-admin main > nav a:first-child { border-bottom: 0; }
+.sl-admin main > nav a:hover { background: var(--sl-sand); text-decoration: none; }
+.sl-admin main > nav a[aria-current=page] { background: var(--sl-admin-bg); color: var(--sl-ivory); font-weight: 700; }
+.sl-admin h1 { font-size: 28px; }
+.sl-admin h2 { font-size: 17px; }
+.sl-admin .heading a, .sl-admin .heading .button-link { min-height: var(--sl-hit); display: inline-flex; align-items: center; }
+.sl-admin .metrics { border: 0; background: transparent; gap: 16px; }
+.sl-admin .metrics > div { background: var(--sl-surface); border: 1px solid var(--sl-line); border-radius: var(--sl-radius-card); padding: 18px 20px; }
+.sl-admin .metrics strong { font-family: var(--sl-font-heading); color: var(--sl-forest); font-weight: 500; }
+.sl-admin .metrics strong span { color: var(--sl-text-3); font-family: var(--sl-font-body); }
+.sl-admin .panel { background: var(--sl-surface); border-color: var(--sl-line); border-radius: var(--sl-radius-card); }
+.sl-admin .panel-head { border-bottom-color: var(--sl-sand); }
+.sl-admin th { background: var(--sl-sand); color: var(--sl-text-3); }
+.sl-admin td, .sl-admin th { border-bottom-color: var(--sl-sand); }
+.sl-admin .button-link { background: var(--sl-forest); color: var(--sl-ivory); padding: 0 18px; }
+.sl-admin .button-link:hover { background: var(--sl-glade); text-decoration: none; }
+.sl-admin .inline button, .sl-admin .inline select { min-height: var(--sl-hit); }
+.sl-admin .bar { background: var(--sl-sand); }
+.sl-admin .bar span { background: var(--sl-forest); }
+.sl-admin progress.bar::-webkit-progress-bar { background: var(--sl-sand); }
+.sl-admin progress.bar::-webkit-progress-value { background: var(--sl-forest); }
+.sl-admin progress.bar::-moz-progress-bar { background: var(--sl-forest); }
+.sl-admin .destination { background: var(--sl-sand); border-radius: 12px; }
+.sl-admin .notice { background: var(--sl-wait-bg); color: var(--sl-wait-fg); border: 0; }
+.sl-admin .notice.error { background: var(--sl-fail-bg); color: var(--sl-fail-fg); }
+.sl-admin summary { color: var(--sl-forest); min-height: var(--sl-hit); display: flex; align-items: center; }
+.sl-admin fieldset { border-color: var(--sl-line); border-radius: 12px; }
+.sl-admin .login { background: var(--sl-surface); border: 1px solid var(--sl-line); border-radius: var(--sl-radius-card-lg); padding: 36px; margin-top: 72px; }
+.sl-admin .login h1 { font-size: 24px; }
+.sl-admin .login button { border-radius: var(--sl-radius-pill); }
+.sl-admin .feedback-card { border-radius: var(--sl-radius-card); }
+
+@media (max-width: 600px) {
+  .sl-public > header { padding: 10px 20px; }
+  .sl-public .queue-page { padding: 24px; margin: 24px 16px; }
+  .sl-admin > header { padding: 10px 16px; }
+  .sl-admin .metrics > div { padding: 14px; }
+}
+
+/* Feedback pages: the template is shared with feature/feedback-fixes, so it is styled without
+   template edits. The skin arrives through public-feedback.css; visitor vs admin is told apart by
+   the main-element class (both .feedback-main) and the header link target. */
+body:has(> main.feedback-main) { background: var(--sl-ivory); }
+body:has(> main.feedback-main) > header { background: var(--sl-ivory); border-bottom: 1px solid var(--sl-nav-line); padding: 14px max(24px, calc((100vw - 960px) / 2)); display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; height: auto; }
+body:has(> main.feedback-main) > header > a { min-height: var(--sl-hit); display: inline-flex; align-items: center; color: var(--sl-text-2); font-weight: 400; }
+body:has(> main.feedback-main) > header > a:first-child { gap: 10px; font-family: var(--sl-font-heading); font-weight: 700; font-size: 22px; color: var(--sl-forest); }
+body:has(> main.feedback-main) > header > a:first-child:before { content: ''; flex: none; width: 30px; height: 30px; background: currentColor;
+  -webkit-mask: url('shenlin-logo.9e6a0651.svg') center / contain no-repeat; mask: url('shenlin-logo.9e6a0651.svg') center / contain no-repeat; }
+body:has(> header > a[href="/admin"]) > header { background: var(--sl-admin-bg); border-bottom: 0; }
+body:has(> header > a[href="/admin"]) > header > a { color: var(--sl-on-forest); }
+body:has(> header > a[href="/admin"]) > header > a:first-child { color: var(--sl-ivory); }
+.feedback-main { margin: 0 auto; padding: 40px 30px 72px; }
+.feedback-main h1 { font-family: var(--sl-font-heading); color: var(--sl-forest); font-weight: 700; letter-spacing: 0; }
+.feedback-main .feedback-card, .feedback-main .panel, .feedback-main .queue-panel { background: var(--sl-surface); border: 1px solid var(--sl-line); border-radius: var(--sl-radius-card-lg); }
+.feedback-main textarea { border: 1px solid var(--sl-text-4); border-radius: 12px; color: var(--sl-ink); }
+.feedback-main .badge { border-radius: var(--sl-radius-pill); background: var(--sl-neutral-bg); color: var(--sl-neutral-fg); }
+.feedback-main nav a { min-height: var(--sl-hit); display: inline-flex; align-items: center; }
+@media (max-width: 600px) { .feedback-main { padding: 28px 16px 56px; } body:has(> main.feedback-main) > header { padding: 10px 16px; } }
+body:has(> main.feedback-main) > header > a { text-decoration: none; }
+body:has(> main.feedback-main) > header > a:hover { text-decoration: none; opacity: .85; }
+.sl-public > header a { text-decoration: none; }
+
+/* Home at narrow widths: the community card's QR code and the ten-digit group
+   number are both non-shrinkable, so on 320/360 the card forced the whole page
+   wider than the viewport. Stack the card and let the number wrap below 480px. */
+@media (max-width: 480px) {
+  .sl-public .hero-copy,
+  .sl-public .community { min-width: 0; }
+  .sl-public .community { flex-direction: column; align-items: flex-start; gap: 14px; }
+  .sl-public .community a { flex: 0 0 auto; width: 145px; }
+  .sl-public .community-number { font-size: 24px; white-space: normal; overflow-wrap: anywhere; }
+}
+
+/* Batch 2: narrow-width leftovers, native file input, admin action column. */
+.sl-public .community h2 { white-space: nowrap; }
+@media (max-width: 380px) {
+  .sl-public .community h2 { font-size: 22px; }
+  .sl-public .queue-page h1 { font-size: 28px; }
+}
+.feedback-main input[type=file] {
+  width: 100%; min-height: 48px; padding: 8px 10px; border: 1px dashed var(--sl-line);
+  border-radius: 12px; background: var(--sl-surface); color: var(--sl-text-2);
+}
+.feedback-main input[type=file]::file-selector-button {
+  margin-right: 14px; min-height: 44px; padding: 0 18px; border: 1px solid var(--sl-forest);
+  border-radius: var(--sl-radius-pill); background: var(--sl-forest); color: var(--sl-ivory);
+  font: inherit; font-weight: 600; cursor: pointer;
+}
+.feedback-main input[type=file]::file-selector-button:hover { background: var(--sl-forest-hover); }
+@media (max-width: 600px) {
+  .sl-admin .table-scroll th:last-child, .sl-admin .table-scroll td:last-child {
+    position: sticky; right: 0; background: var(--sl-surface);
+    box-shadow: -8px 0 12px -10px rgba(23, 37, 31, .35);
+  }
+  .sl-admin .table-scroll th:last-child { background: var(--sl-sand); }
+}
+
+/* Public error page (404/401/5xx): deep-forest, external CSS because the page's
+   CSP forbids inline styles. Scoped to body.public-error. */
+.public-error { margin: 0; min-height: 100vh; background: var(--sl-ivory); color: var(--sl-ink); line-height: 1.7;
+  display: flex; flex-direction: column; font-family: var(--sl-font-body); }
+.public-error > header { display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 14px max(16px, calc((100vw - 1080px) / 2)); border-bottom: 1px solid var(--sl-nav-line); background: var(--sl-ivory); }
+.public-error > header a.brand { color: var(--sl-forest); font-weight: 700; font-size: 18px; text-decoration: none; }
+.public-error > header span { font-size: 13px; padding: 3px 12px; border-radius: var(--sl-radius-pill); background: var(--sl-ok-bg); color: var(--sl-ok-fg); }
+.public-error main { flex: 1; display: flex; align-items: center; justify-content: center; padding: 8vh 16px 16vh; box-sizing: border-box; max-width: none; }
+.public-error .card { width: 100%; max-width: 560px; background: #FBFAF6; border: 1px solid var(--sl-line); border-radius: 20px; padding: 40px; text-align: center; }
+.public-error .eyebrow { font-family: var(--sl-font-heading); font-size: 56px; font-weight: 700; color: var(--sl-moss); line-height: 1; }
+.public-error h1 { font-family: var(--sl-font-heading); font-size: 28px; color: var(--sl-forest); margin: 14px 0 10px; }
+.public-error p.intro { color: var(--sl-muted); font-size: 15px; margin: 0 0 8px; }
+.public-error .notice { background: var(--sl-sand); border-radius: 12px; padding: 14px 16px; text-align: left; margin: 22px 0; }
+.public-error .notice small { color: var(--sl-muted-2); font-size: 12px; }
+.public-error .notice code { display: inline-block; margin: 6px 0; color: var(--sl-ink); font-size: 13px; overflow-wrap: anywhere; word-break: break-all; }
+.public-error .actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 18px; }
+.public-error .actions a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 22px;
+  border-radius: var(--sl-radius-pill); text-decoration: none; font-weight: 700; font-size: 15px; }
+.public-error .actions a.primary { background: var(--sl-forest); color: var(--sl-ivory); }
+.public-error .actions a.primary:hover { background: var(--sl-forest-hover); }
+.public-error .actions a.secondary { border: 1px solid var(--sl-forest); color: var(--sl-forest); }
+.public-error .actions a.secondary:hover { background: var(--sl-sand); }
+@media (max-width: 480px) {
+  .public-error main { padding: 6vh 12px 12vh; }
+  .public-error .card { padding: 28px 22px; }
+  .public-error .eyebrow { font-size: 40px; }
+  .public-error h1 { font-size: 24px; }
+}
+
+/* Static paid API promotion below the public service content. */
+.sl-public .api-promo { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin: 28px 0; padding: 28px; border: 1px solid var(--sl-line); border-radius: 16px; background: var(--sl-sand); }
+.sl-public .api-promo h2 { margin: 8px 0 12px; color: var(--sl-forest); font-size: 22px; line-height: 1.45; }
+.sl-public .api-promo p { margin: 0; color: var(--sl-muted); line-height: 1.7; }
+.sl-public .api-promo > a { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: var(--sl-radius-pill); background: var(--sl-forest); color: var(--sl-ivory); text-decoration: none; font-weight: 700; }
+.sl-public .api-promo > a:hover { background: var(--sl-forest-hover); }
+.sl-public .api-promo > a:focus-visible { outline: 3px solid var(--sl-forest); outline-offset: 4px; }
+@media (max-width: 640px) { .sl-public .api-promo { flex-direction: column; align-items: stretch; padding: 22px; gap: 20px; } }
