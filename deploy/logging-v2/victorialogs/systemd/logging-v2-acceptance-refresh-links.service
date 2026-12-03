@@ -1,0 +1,22 @@
+# Logging v2 (M4): keep /opt/logging-v2-acceptance/links/<name> pointing at the
+# current container id of each acceptance container (names.acceptance.txt), so
+# Vector follows recreated containers by name. Talks only to the local Docker
+# unix socket; writes only the links directory.
+[Unit]
+Description=logging-v2 acceptance: refresh Vector container links by name
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /opt/logging-v2-acceptance/m4/refresh_links.py --env acceptance --names /opt/logging-v2-acceptance/m4/names.acceptance.txt --links /opt/logging-v2-acceptance/links
+Nice=19
+IOSchedulingClass=idle
+CPUQuota=10%
+MemoryMax=128M
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+ProtectSystem=strict
+ReadWritePaths=/opt/logging-v2-acceptance/links
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes

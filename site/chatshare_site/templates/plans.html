@@ -1,0 +1,47 @@
+{% extends 'base.html' %}{% block page_class %}plans-page{% endblock %}{% block content %}
+<header class="sl-page-head">
+<h1>按你的节奏，选择。</h1>
+<p>所有价格按每人计费。短期应急，长期更划算。</p>
+</header>
+<section id="plans">
+<div class="section-heading">
+<div>
+<h2>选好共享人数，轻松开始。</h2>
+</div>
+<p class="small-note">每位用户，本次实付价格</p>
+</div>
+<form class="plan-filters" method="get" action="/plans">
+<fieldset>
+<legend>选择档位</legend>{% for t in ['plus','pro'] %}<label class="segmented-option">
+<input type="radio" name="tier" value="{{ t }}" {% if selected.tier|default('plus') == t %}checked{% endif %}>
+<span>{{ t|capitalize }}</span>
+</label>{% endfor %}</fieldset>
+<fieldset>
+<legend>使用期限</legend>{% for seconds,label in [(86400,'24小时'),(604800,'7天'),(2592000,'30天 · 更划算')] %}<label class="segmented-option">
+<input type="radio" name="duration_seconds" value="{{ seconds }}" {% if selected.duration_seconds|default(2592000)|int == seconds %}checked{% endif %}>
+<span>{{ label }}</span>
+</label>{% endfor %}</fieldset>
+<button class="filter-submit" type="submit">查看套餐</button>
+</form>
+<div class="plan-grid">{% for product in products|default([]) %}{% if product.tier == selected.tier|default('plus') and product.duration_seconds|int == selected.duration_seconds|default(2592000)|int %}<article class="plan-card {% if product.pool_policy == 'shared_5' %}recommended{% endif %}">
+<span class="chip">{{ {'shared_5':'轻松开始','shared_3':'更少共享'}.get(product.pool_policy,'') }}</span>
+<h3>{{ product.tier|capitalize }} · {{ policy(product.pool_policy) }}</h3>
+<div class="price">{{ money(product.price_cents) }}<small> / {{ duration(product.duration_seconds) }}</small>
+</div>
+<p class="small-note">约 {{ money(product.price_cents / (product.duration_seconds / 86400)) }} / 天</p>
+{% if not product.enabled %}<button class="wide" disabled>暂未售卖</button>{% elif product.available_seats is defined and product.available_seats == 0 %}<button class="wide" disabled>暂时售罄</button>{% else %}<a class="button wide {% if product.pool_policy == 'shared_5' %}primary{% else %}secondary{% endif %}" href="/checkout?product_id={{ product.product_id|urlencode }}">选择{{ policy(product.pool_policy) }} →</a>{% endif %}
+<ul class="feature-list">
+<li>同号最多 {{ product.seat_limit }} 位付费用户</li>
+<li>聊天、生图、研究、上传与下载</li>
+<li>用户间历史与文件隔离</li>
+</ul></article>{% endif %}{% else %}{{ empty('套餐暂时无法显示','请稍后刷新，或入群联系管理员。') }}{% endfor %}</div>
+<div class="section-note">所有套餐仅提供 Webchat，不包含 Work、Codex 或 API。同号共享 ChatGPT 额度，按实际额度与频率规则使用。开通成功后开始计时。</div>
+</section>
+<section class="faq-summary sl-sand-panel">
+<h2>购买前，先了解这些。</h2>
+<div class="two-columns">
+<div>{{ row('什么时候开始计时？','支付确认且授权开通成功后') }}{{ row('会自动扣款吗？','不会') }}{{ row('闲置会回收席位吗？','有效期内不会') }}</div>
+<div>{{ row('账号故障会换号吗？','保留原账号，管理员修复') }}{{ row('Plus 和 Pro 可以并存吗？','可以，分别计时') }}{{ row('老付费用户怎么办？','迁移原权益，不重复付款') }}</div>
+</div>
+</section>
+{% endblock %}

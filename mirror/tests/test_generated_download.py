@@ -1,0 +1,179 @@
+"""Generated artifacts inherit ownership from the authorized interpreter request."""
+import json
+import pytest
+
+from tests.final_harness import setup, Upstream
+from tests.conftest import as_seat, ACCOUNT
+
+
+@pytest.mark.parametrize('filename,mime,content', [
+    ('diagnostic.pptx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation', b'PPTX_FIXTURE'),
+    ('diagnostic.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', b'DOCX_FIXTURE'),
+    ('diagnostic.pdf', 'application/pdf', b'%PDF-fixture'),
+    ('diagnostic.html', 'text/html', b'<html>fixture</html>'),
+    ('diagnostic.png', 'image/png', b'PNG_FIXTURE'),
+    ('diagnostic.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', b'XLSX_FIXTURE'),
+    ('diagnostic.zip', 'application/zip', b'ZIP_FIXTURE'),
+    ('diagnostic.txt', 'text/plain', b'TXT_FIXTURE'),
+])
+async def test_generated_file_descriptor_claims_before_signed_content(monkeypatch, filename, mime, content):
+    pool, client, calls, replies = setup(monkeypatch)
+    pool.ledger(ACCOUNT).claim('owned-chat', 'A')
+    route = '/backend-api/conversation/owned-chat/interpreter/download'
+    replies[route] = Upstream(json.dumps({'status': 'success', 'download_url':
+        'https://chatgpt.com/backend-api/estuary/content?id=file_generated&sig=fixture'}).encode())
+    replies['/backend-api/estuary/content'] = Upstream(content, mime)
+    try:
+        descriptor = await client.get(route + f'?message_id=message&sandbox_path=/mnt/data/{filename}', headers=as_seat('A'))
+        assert descriptor.status_code == 200
+        url = descriptor.json()['download_url']
+        download = await client.get(url, headers=as_seat('A'))
+        assert download.status_code == 200
+        assert download.content == content
+        assert download.headers['content-type'].startswith(mime)
+        count = len(calls)
+        assert (await client.get(url, headers=as_seat('B'))).status_code == 403
+        assert (await client.get(route, headers=as_seat('B'))).status_code == 403
+        assert len(calls) == count
+    finally:
+        await client.aclose()
+        await pool.aclose()
+
+
+@pytest.mark.parametrize('url', [
+    'https://foreign.invalid/backend-api/estuary/content?id=file_generated',
+    'http://mirror.test/backend-api/estuary/content?id=file_generated&id=file_other',
+    'http://mirror.test/backend-api/estuary/content?id=file_generated#fragment',
+    'http://user@mirror.test/backend-api/estuary/content?id=file_generated',
+    'http://mirror.test/backend-api/other?id=file_generated',
+    'http://mirror.test/backend-api/estuary/content?id=',
+    'http://mirror.test/backend-api/estuary/content?id=conversation',
+])
+async def test_untrusted_descriptor_does_not_grant_file(monkeypatch, url):
+    pool, client, calls, replies = setup(monkeypatch)
+    pool.ledger(ACCOUNT).claim('owned-chat', 'A')
+    route = '/backend-api/conversation/owned-chat/interpreter/download'
+    replies[route] = Upstream(json.dumps({'status': 'success', 'download_url': url}).encode())
+    try:
+        await client.get(route, headers=as_seat('A'))
+        assert not pool.ledger(ACCOUNT).owns('file_generated', 'A')
+    finally:
+        await client.aclose()
+        await pool.aclose()
+
+
+@pytest.mark.parametrize('route,status', [
+    ('/backend-api/conversation/owned-chat/interpreter/download', 400),
+    ('/backend-api/conversation/owned-chat/interpreter/download', 500),
+    ('/backend-api/conversation/owned-chat', 200),
+    ('/backend-api/conversation/owned-chat/interpreter/download/extra', 200),
+])
+async def test_only_successful_exact_download_descriptor_can_claim(monkeypatch, route, status):
+    pool, client, calls, replies = setup(monkeypatch)
+    pool.ledger(ACCOUNT).claim('owned-chat', 'A')
+    replies[route] = Upstream(json.dumps({'status': 'success', 'download_url':
+        'https://chatgpt.com/backend-api/estuary/content?id=file_generated'}).encode(), status=status)
+    try:
+        await client.get(route, headers=as_seat('A'))
+        assert not pool.ledger(ACCOUNT).owns('file_generated', 'A')
+    finally:
+        await client.aclose()
+        await pool.aclose()
+
+
+async def test_descriptor_cannot_steal_already_owned_file(monkeypatch):
+    pool, client, calls, replies = setup(monkeypatch)
+    pool.ledger(ACCOUNT).claim('owned-chat', 'A')
+    pool.ledger(ACCOUNT).claim('file_foreign', 'B')
+    route = '/backend-api/conversation/owned-chat/interpreter/download'
+    replies[route] = Upstream(json.dumps({'status': 'success', 'download_url':
+        'https://chatgpt.com/backend-api/estuary/content?id=file_foreign'}).encode())
+    try:
+        descriptor = await client.get(route, headers=as_seat('A'))
+        assert (await client.get(descriptor.json()['download_url'], headers=as_seat('A'))).status_code == 403
+        assert pool.ledger(ACCOUNT).owns('file_foreign', 'B')
+    finally:
+        await client.aclose()
+        await pool.aclose()
+
+
+async def test_error_payload_at_http_200_does_not_grant(monkeypatch):
+    pool, client, calls, replies = setup(monkeypatch)
+    pool.ledger(ACCOUNT).claim('owned-chat', 'A')
+    route = '/backend-api/conversation/owned-chat/interpreter/download'
+    replies[route] = Upstream(json.dumps({'status': 'error', 'download_url':
+        'https://chatgpt.com/backend-api/estuary/content?id=file_generated'}).encode())
+    try:
+        await client.get(route, headers=as_seat('A'))
+        assert not pool.ledger(ACCOUNT).owns('file_generated', 'A')
+    finally:
+        await client.aclose()
+        await pool.aclose()
+
+
+async def test_estuary_text_attachment_is_exact_bytes_not_rewritten(monkeypatch):
+    pool, client, calls, replies = setup(monkeypatch)
+    pool.ledger(ACCOUNT).claim('file_text', 'A')
+    body = b'DOWNLOAD_DIAGNOSTIC_OK\nhttps://chatgpt.com/\n\xff\x00'
+    replies['/backend-api/estuary/content'] = Upstream(body, 'text/plain', headers=[
+        ('content-disposition', 'attachment; filename="diagnostic.txt"'),
+        ('content-length', '9000'), ('content-encoding', 'gzip')])
+    try:
+        response = await client.get('/backend-api/estuary/content?id=file_text', headers=as_seat('A'))
+        assert response.status_code == 200
+        assert response.content == body
+        assert response.headers['content-disposition'] == 'attachment; filename="diagnostic.txt"'
+        assert response.headers['content-type'] == 'text/plain'
+        assert 'content-encoding' not in response.headers
+        assert 'content-length' not in response.headers
+    finally:
+        await client.aclose()
+        await pool.aclose()
+
+
+@pytest.mark.parametrize('public', [False, True])
+async def test_generated_attachment_real_curl_stream_lifetime(monkeypatch, public):
+    """Real socket -> curl_cffi -> Upstream -> OwnedStream -> socket.
+
+    Unlike final_harness, the transport registers its real response with
+    request_resources and retains the Gate until all delayed bytes are sent.
+    """
+    import asyncio
+    import time
+    import httpx
+    from fastapi import FastAPI
+    from fastapi.responses import StreamingResponse
+    from mirror import app, seats
+    from mirror.config import Settings
+    from mirror.upstream import Gate
+    from tests.conftest import _serve, make_pool
+
+    upstream = FastAPI()
+    @upstream.get('/backend-api/estuary/content')
+    async def content():
+        async def body():
+            yield b'DOWNLOAD_'
+            await asyncio.sleep(.02)
+            yield b'DIAGNOSTIC_OK'
+        return StreamingResponse(body(), media_type='text/plain', headers={
+            'content-disposition': 'attachment; filename="diagnostic.txt"'})
+
+    async def prime(self): pass
+    async def access(self): return ''
+    monkeypatch.setattr(Gate, 'prime', prime)
+    monkeypatch.setattr(Gate, 'access_token', access)
+    async with _serve(upstream) as (origin, _):
+        pool = make_pool(Settings(upstream_origin=origin, proxy=None, cookies={},
+            user_agent='Synthetic', originator='', managed_sessions=public))
+        book = pool.ledger(ACCOUNT)
+        book.bind('A', 'b-1')
+        book.scoped('A', 'b-1').claim('file_text', 'A')
+        token, _ = seats.issue_pass(seats.pass_key(''), ACCOUNT, 'A', time.time()+300,
+                                    binding_id='b-1', grant_id='test-grant')
+        async with _serve(app.create_app(pool)) as (mirror, _):
+            async with httpx.AsyncClient(trust_env=False) as client:
+                response = await client.get(mirror+'/backend-api/estuary/content?id=file_text',
+                    headers={'cookie': seats.COOKIE+'='+token})
+                assert response.status_code == 200, response.text[:500]
+                assert response.content == b'DOWNLOAD_DIAGNOSTIC_OK'
+                assert response.headers['content-disposition'].startswith('attachment')

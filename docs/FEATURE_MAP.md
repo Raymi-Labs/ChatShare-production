@@ -1,0 +1,58 @@
+# 功能地图与复用入口
+
+2026-10-27 按 `feature/commercial` 的业务代码 `4238142d` 核对。表中的“已实现”只指代码和相应测试存在，不等于每项已生产验收。当前验收缺口与优先级见[路线图](commercial/LEADER_ROADMAP.md)；本轮测试见[工作流决策](../.agents/notes/implemented/process/2026-10-27-project-engineering-workflow.md)。
+
+完整路径相对仓库根；仅列文件名时相对该行所属组件（业务 `site/chatshare_site`、控制 `mirror/control/mirror_control`）。测试基名沿同格前一个目录。检索顺序：本表 → 代码/调用方/测试 → 活跃及历史笔记；新增能力前说明为何不能复用。
+
+| 能力/状态 | 复用实现 | 权限、数据及依赖 | 代表性测试/依据 |
+|---|---|---|---|
+| 四空间统一管理/本地实现 | `site/chatshare_site/management.py`、`static/management.*`、两所有者 `management.py` | `/manage`；管理员/CSRF、固定资源投影、owner 防串站、CAS/操作 ID、原领域写入；运行能力默认关闭 | 两侧 `test_management.py`；[范围与验收](commercial/UNIFIED_ADMIN.md)；尚未生产发布 |
+| 品牌首页、FAQ、公告/已实现 | `site/chatshare_site/web.py`、`content.json`、templates/static | 版本化本地内容；首页不探测上游健康；公益独立入口 | `site/tests/test_brand_pages.py` |
+| 邮箱注册/密码与验证码登录/找回/已实现 | `site/chatshare_site/{security,service,adapters}.py`；`templates/components/code_feedback.html`、`static/site.js` | 统一 users；session/CSRF/验证码次数和期限；SMTP 泛化响应；用途说明和请求状态常驻，注册可直达 `/login#code` | `tests/commercial_acceptance/test_site_http.py`、`site/tests/test_business_edges.py`、`site/tests/test_auth_feedback.py` |
+| 18 商品、订单与续期/已实现 | `catalog.py`、`Service.create_order` | 服务端价格快照、用户所有权；不重复实现商品/库存 | `tests/commercial_acceptance/test_catalog.py`、`test_mirror_commerce.py` |
+| 易支付、待开通恢复/已实现 | `epay.py`、`Service.payment/reconcile_pending` | 原文验签/分单位金额/交易唯一；兼容渠道整数及一/两位小数金额；return 不开通；断网保持持久化事实 | `site/tests/test_business_edges.py`、`tests/commercial_acceptance/test_real_site_mirror_http.py` |
+| 权益、入口与健康展示/已实现 | `service.py`、`adapters.MirrorClient`、`web.py` | 只读本人权益；mirror 认证 API；受信 origin；未知不伪装健康 | `site/tests/test_health_surface.py`、`test_entitlement_monotonic.py` |
+| 业务后台、备份、退款记账/已实现 | `web.py`、`operator.py` | 已验证管理员；audit；退款只记录，不自动转账 | `site/tests/test_admin_migration.py` |
+| 有审计补时/已实现 | `operator.py`、`mirror/control/mirror_control/commerce.py` | intent → 幂等 mirror → 本地确认；原账号、原池及截止比较 | site/control 的 `test_compensation.py` |
+| 历史账本/权益导入/已实现 | `migration.py`、`legacy_ledger.py` | dry-run、来源摘要、冲突拒绝；不发送邮件/收款/复活旧权益 | `site/tests/test_migration.py`、`test_legacy_ledger.py` |
+| 镜像账号/凭据/代理/槽位/已实现 | `mirror/control/mirror_control/{accounts,public_st_import,public_slots,slot_observability}.py` | 凭据由镜像拥有；runtime 执行隔离；托管槽位与 ST 导入核对代理编号/时区，冲突拒绝且保留明确错误；不可按页面假健康 | `mirror/control/tests/test_public_st_import.py`、`test_observation_sequence.py` |
+| 动态3/5库存、预约、保留期/已实现 | `mirror/control/mirror_control/{commerce,inventory_migration}.py`、migrations `0002/0003/0004` | 首单锁型、同型填满、完全排空解锁；active+reserved+retained 占位；独享仅历史兼容 | `mirror/control/tests/test_commerce.py`、`test_commerce_reference.py`、商业验收 |
+| 接入授权和一次性票据/已实现 | `mirror/control/mirror_control/{access,access_web,entry}.py` | client + subject；单次 60 秒 ticket；业务不能调用内部管理员协议 | `mirror/control/tests/test_access_concurrency.py`、`test_independence.py` |
+| 原账号历史交接/已实现 | `mirror/control/mirror_control/{legacy_handoff,legacy_bootstrap}.py` | 离线快照、所有权核对、dry-run；有歧义隔离，另行授权执行 | `mirror/control/tests/test_legacy_handoff.py`、`test_legacy_bootstrap.py` |
+| HTTP/WS 转发与权限/已实现 | `mirror/mirror/{app,pool,upstream,boundary,policy,guard}.py` | 账号/出口绑定，shared/exclusive 来自可信 grant；Work/Codex 关闭 | `mirror/tests/test_commercial_policy.py`、`test_exclusive_webchat.py`、`test_websocket_transport.py` |
+| 标签身份、会话及硬到期/已实现 | `mirror/mirror/{tab_binding,browser_session,seats,lifetime}.py` | 独立标签身份、签名期限与输出截止；refresh 不延长 | `mirror/tests/test_tab_binding.py`、`test_browser_session_context.py`、`test_hard_expiry.py` |
+| 历史/文件归属隔离/已实现 | `mirror/mirror/{isolate,history_projection,ledger_sync,generated_files}.py` | 详情、SSR、签名下载、列表均核对所有权；不建平行 ACL | `mirror/tests/test_rendered.py`、`test_signed_download_isolation.py`、`test_ledger_sync.py` |
+| 上传、下载和图片/已实现 | `mirror/mirror/{upload_flow,upload_admission,public_transfers,generated_files}.py` | 复用准入与传输；归属在下载和重开时仍生效；精确文件上下文404可据同轮成功工具输出修正一次，覆盖原生预览/下载布尔参数，不重新生成 | `mirror/tests/test_upload_transport_reliability.py`、`test_generated_download.py`、`test_generated_download_context.py`、`test_generated_images.py` |
+| 研究、后台任务及失联恢复/已实现 | `mirror/mirror/{research,public_tasks,task_execution}.py`；control `public_recovery.py` | 不自动重发未知生成；恢复预算、截止与本地未知释放 | `mirror/tests/test_task_execution_lifecycle.py`、control `test_public_task_recovery_lifecycle.py` |
+| 历史缓存、共享冷却/读取预算/已实现 | `mirror/mirror/{reader,history_budget,history_cooldown,history_projection}.py` | 多入口共用账号预算、429 退避；无证据不突破保护 | `mirror/tests/test_history_429_optimization.py`、`test_shared_history_cooldown.py` |
+| 监测、日志和一致备份/已实现 | control `observability/`、`health_worker.py`、`backup.py`；mirror `observability.py` | 日志脱敏，快照/校验/恢复演练；healthz 只证明局部状态 | `mirror/control/tests/test_backup.py`、`test_health_worker.py`、`mirror/tests/test_observability.py` |
+| 运维日报与健康诊断/范围部署见发布记录 | `tools/ops_bot/{report,metrics,contracts}.py`、`health.py`、mirror `observability.py` | 正常 WS 关闭不计 HTTP 失败；拒绝仅一个终态，本地/上游错误类别经wire落盘；实际入口耗时；探测初始化10秒+25秒总时限，超时保留阶段；过期不等于占座，采集失败为未知；本地备份不证明异地恢复 | `tools/ops_bot/test_reports.py`、`mirror/tests/test_log01_delivery.py`、`test_ws_observability.py`、`test_probe.py`、control `test_health.py` |
+| QQ 行动摘要与后台日期详情 | `tools/ops_bot/action_digest.py`、`site/chatshare_site/ops_reports.py`、`/manage/ops-report` | 先写日期快照，再发同日链接；群内只发优先动作、未结项及未知；管理员查看折叠详情；周报和实时告警不变 | `tools/ops_bot/test_reports.py`、`site/tests/test_management.py`；公网证据见发布记录 |
+| 内部 QQ 自然语言只读查询 | `tools/ops_bot/query_mcp.py`、`query_snapshots.py`、`collect_services.py` | 四工作区37类资源、实时业务 API、分页统计/JOIN、大表一分钟投影且10分钟过期拒绝、日志最近10000条；只限既有运维群，无业务写工具或生产 DB 挂载 | `tools/ops_bot/test_query_mcp.py`；真实模型及群链路见发布记录 |
+| 数据库级运维明细查询 | `tools/ops_bot/database_reader.py`、`refresh_query_prompts.py` | 9个现行库可发现表/字段/索引/外键，实时只读SQL及跨库JOIN，日志全保留范围；SQL前JSON脱敏、禁止秘密列及推断、10秒/200行/80KB显式边界；旧QQ提示刷新保留聊天 | `tools/ops_bot/test_database_reader.py`；旧会话副本及生产证据见发布记录 |
+| 决策、能力核对与门禁/本次接入 | `.agents/workflow.py`、仓库 Skill、两份测试 workflow | 固定版本/摘要，笔记结构/链接/归档；不替代语义审查 | `python3 .agents/workflow.py verify`；来源及验证见 `AGENT_NOTES.md` |
+
+## 已明确的缺口和复用约束
+
+商业旧席位续费：`renewal-availability` / `renewal-reservations` 复用commerce预占和activate；`test_renewal_capacity.py`、`test_renewal_capacity_http.py`覆盖恢复、满员、幂等、竞态和同档引导。原grant、商品和期限保持；公网及部署状态见发布记录。
+
+- 独享已停止新售和续费，旧 OAuth/语音验收不再是当前在售商品承诺；Pro 公网验证仍以 PUBLIC_ACCEPTANCE 的具体范围为准。
+- 自动扣费、自动套餐转换、优惠券、商业 API 售卖不在当前产品范围，不新增占位实现。
+- `tests/commercial_acceptance` 是现有独立验收资产；扩 CI 直接调用，不复制断言，不删除或降低安全断言。
+- 本分支不含公益业务应用，但 `public_*` 模块和 `pb_*` 表实际服务镜像恢复与隔离，沿调用链判断。
+
+### 长任务诊断入口
+
+`public_tasks.Completion` 识别工具/最终回答及增量进展；`app._send_stream` 报告不完整 EOF 并为托管任务提供传输心跳。`task_status.py` / `task_status.js` 在原有 tab-binding 查询下静默跟踪当前轮；仅持续恢复失败时在原回复旁补充提示，不创建新任务。检查 `test_long_task_stream.py`、`test_current_turn_script.py` 与既有恢复/隔离回归；本地通过不代替公网 PPT/多附件验收。
+
+`history_guard.js` 在原生历史安装前阻止同消息旧未完成状态覆盖短期完成证据；页内512KiB/64消息、10分钟TTL，不落盘正文或补回删除节点。故障提示不再由原生DOM完成标记消除；后台明确完成后至多自动读回一次。`stream.source_end`、`stream.producer_end`、`stream.resume_result` 分开关联源流、后台续读与恢复结果，不参与发送成功率分母。回归见 `test_history_guard.py`、`test_stream_delivery_diagnostics.py`。
+
+- 长任务公网候选：8 附件 PPTX 字节验证与网络中断后原生 resume 已通过；CSV 预览下载精确菜单放行，文件权限不变。生产验收见 RELEASE_PLAN。
+
+### 当前商业商品与服务卡
+
+Plus/Pro × 三人/五人 × 日/周/月，共12款；旧独享URL与新单/续费均拒绝，历史收款回调不丢失。Dashboard 当前权益按有效优先，避免旧到期五人车覆盖新购三人车。控制回归见 `test_dynamic_inventory.py`；业务/跨服务验收及公网证据见 PUBLIC_ACCEPTANCE。
+
+### 支付通知遗漏恢复（2026-11-06）
+
+`payment_query.PaymentQuery` 通过既有HTTPS商户接口核对订单；`Service.record_payment/check_payment/reconcile_payments` 复用唯一收款和既有开通流程。`payment_checks` 只拥有业务查询调度与固定错误分类。后台自动核对七天内待付/取消订单，每轮十笔、并发二、单笔十二秒总时限；本人和管理员显式查询保留CSRF/所有权/三十秒冷却。订单页轮询仅查询本地状态，后台异常列表含渠道查单异常。代表测试 `site/tests/test_payment_query.py`；部署事实见 RELEASE_PLAN。

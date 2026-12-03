@@ -1,0 +1,205 @@
+# Unit tests for vector.yaml (M3). Run inside the pinned image:
+#   vector test /etc/vector/vector.yaml /etc/vector/vector.tests.yaml
+# Inputs mimic Docker json-file lines read through /links/<container name>/.
+# Values such as SECRETTICKET / 203.0.113.x / 2001:db8:: are documentation
+# placeholders, not real data.
+tests:
+  - name: ingress nginx warn line is not collected
+    inputs:
+      - insert_at: docker_unwrap
+        type: log
+        log_fields:
+          file: /links/chatshare-public-ingress/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-json.log
+          message: '{"log":"2026/11/03 03:21:18 [warn] 29#29: *1234 upstream sent duplicate header line: \"server: cloudflare\", client: 203.0.113.7, server: pb-chat.chatshare.tv, request: \"GET /enter?t=SECRETTICKET HTTP/2.0\", upstream: \"http://127.0.0.1:60421/enter?t=SECRETTICKET\"\n","stream":"stderr","time":"2026-11-03T03:21:18.1Z"}'
+    no_outputs_from: [docker_unwrap]
+
+  - name: nginx error-log text from any other container is not collected either
+    inputs:
+      - insert_at: docker_unwrap
+        type: log
+        log_fields:
+          file: /links/commercial-acceptance-site/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb-json.log
+          message: '{"log":"2026/11/03 03:21:18 [error] 7#7: *9 connect() failed, client: 203.0.113.8, request: \"GET /x?t=SECRETTICKET\"\n","stream":"stderr","time":"2026-11-03T03:21:18.1Z"}'
+    no_outputs_from: [docker_unwrap]
+
+  - name: uvicorn access text line is redacted and goes to diag only
+    inputs:
+      - insert_at: docker_unwrap
+        type: log
+        log_fields:
+          file: /links/commercial-acceptance-control/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc-json.log
+          message: '{"log":"INFO:     203.0.113.9:43210 - \"GET /v1/capacity?plan=plus&t=SECRETTICKET HTTP/1.1\" 200 OK\n","stream":"stdout","time":"2026-11-03T08:00:01.5Z"}'
+    outputs:
+      - extract_from: route._unmatched
+        conditions:
+          - type: vrl
+            source: |
+              s = encode_json(.)
+              assert!(!contains(s, "203.0.113"), "ip leaked")
+              assert!(!contains(s, "SECRETTICKET"), "ticket leaked")
+              assert!(!contains(s, "plan=plus"), "query kept")
+              assert_eq!(.message, "INFO:     <ip>:43210 - \"GET /v1/capacity?<q> HTTP/1.1\" 200 OK")
+              assert_eq!(.kind, "text")
+              assert_eq!(.layer, "control")
+              assert_eq!(.container, "commercial-acceptance-control")
+              assert_eq!(.container_id, "cccccccccccc")
+              assert_eq!(._time, "2026-11-03T08:00:01.5Z")
+
+  - name: text line never reaches the request store even if it looks like a request event
+    inputs:
+      - insert_at: docker_unwrap
+        type: log
+        log_fields:
+          file: /links/commercial-acceptance-mirror/dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd-json.log
+          message: '{"log":"http.request\n","stream":"stdout","time":"2026-11-03T08:00:02Z"}'
+    no_outputs_from: [route.requests]
+
+  - name: ticket in a JSON request field does not survive
+    inputs:
+      - insert_at: docker_unwrap
+        type: log
+        log_fields:
+          file: /links/chatshare-public-benefit-mirror-1/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee-json.log
+          message: '{"log":"{\"evt\":\"http.request\",\"request_id\":\"0123456789abcdef0123456789abcdef\",\"path\":\"/enter?t=SECRETTICKET\",\"referer\":\"https://pb-acceptance.chatshare.tv/enter/plus?t=SECRETTICKET&x=1\",\"note\":\"ticket t=SECRETTICKET rejected\"}\n","stream":"stdout","time":"2026-11-03T08:00:03Z"}'
+    outputs:
+      - extract_from: route.requests
+        conditions:
+          - type: vrl
+            source: |
+              assert!(!contains(encode_json(.), "SECRETTICKET"), "ticket leaked")
+              assert_eq!(.path, "/enter?<q>")
+              assert_eq!(.referer, "https://pb-acceptance.chatshare.tv/enter/plus?<q>")
+              assert_eq!(.layer, "mirror")
+              assert_eq!(.request_id, "0123456789abcdef0123456789abcdef")
+
+  - name: ticket in a text line does not survive (with and without query string)
+    inputs:
+      - insert_at: docker_unwrap
+        type: log
+        log_fields:
+          file: /links/chatshare-public-benefit-site-1/ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff-json.log
+          message: '{"log":"redirect to https://pb-chat.chatshare.tv/enter?t=SECRETTICKET; retry t=SECRETTICKET token=SECRETTOKEN code=SECRETCODE\n","stream":"stdout","time":"2026-11-03T08:00:04Z"}'
+    outputs:
+      - extract_from: route._unmatched
+        conditions:
+          - type: vrl
+            source: |
+              s = encode_json(.)
+              assert!(!contains(s, "SECRETTICKET"), "ticket leaked")
+              assert!(!contains(s, "SECRETTOKEN"), "token leaked")
+              assert!(!contains(s, "SECRETCODE"), "code leaked")
+
+  - name: IPv6 literals are masked, times and scope operators are not
+    inputs:
+      - insert_at: docker_unwrap
+        type: log
+        log_fields:
+          file: /links/commercial-acceptance-mirror/dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd-json.log
+          message: '{"log":"peer 2001:db8::8a2e:370:7334 via fe80::1 and ::1 full 2001:0db8:0000:0000:0000:ff00:0042:8329 at 08:00:00 in std::io\n","stream":"stdout","time":"2026-11-03T08:00:05Z"}'
+    outputs:
+      - extract_from: route._unmatched
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "peer <ip> via <ip> and <ip> full <ip> at 08:00:00 in std::io")
+
+  - name: JSON request line reaches the request store with its fields intact
+    inputs:
+      - insert_at: docker_unwrap
+        type: log
+        log_fields:
+          file: /links/commercial-acceptance-site/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb-json.log
+          message: '{"log":"{\"kind\":\"request\",\"service\":\"site\",\"request_id\":\"0123456789abcdef0123456789abcdef\",\"route\":\"/plans\",\"status\":200,\"duration_ms\":12.5,\"upstream_status\":200,\"account_id\":\"acc-1\",\"seat\":\"s-2\",\"slot_id\":\"slot-3\",\"user_id\":\"u-4\",\"email\":\"someone@example.invalid\",\"ts\":1762156800}\n","stream":"stdout","time":"2026-11-03T08:00:06Z"}'
+    outputs:
+      - extract_from: route.requests
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.kind, "request")
+              assert_eq!(.service, "site")
+              assert_eq!(.layer, "site")
+              assert_eq!(.env, "acceptance")
+              assert_eq!(.pipeline, "lv2-m3m4")
+              assert_eq!(.container, "commercial-acceptance-site")
+              assert_eq!(.request_id, "0123456789abcdef0123456789abcdef")
+              assert_eq!(.route, "/plans")
+              assert_eq!(.status, 200)
+              assert_eq!(.duration_ms, 12.5)
+              assert_eq!(.upstream_status, 200)
+              assert_eq!(.account_id, "acc-1")
+              assert_eq!(.seat, "s-2")
+              assert_eq!(.slot_id, "slot-3")
+              assert_eq!(.user_id, "u-4")
+              assert_eq!(.email, "someone@example.invalid")
+              assert_eq!(._msg, "/plans")
+              assert!(!exists(.message), "raw docker line kept")
+              assert!(!exists(.docker_time))
+              assert_eq!(._time, t'2025-11-03T08:00:00Z')
+
+  - name: address fields are dropped by name, nested strings are redacted
+    inputs:
+      - insert_at: docker_unwrap
+        type: log
+        log_fields:
+          file: /links/commercial-acceptance-control/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc-json.log
+          message: '{"log":"{\"evt\":\"send.complete\",\"request_id\":\"0123456789abcdef0123456789abcdef\",\"ip\":\"203.0.113.1\",\"remote_addr\":\"203.0.113.2\",\"x_forwarded_for\":\"203.0.113.3\",\"client\":\"203.0.113.4\",\"client_ip\":\"203.0.113.5\",\"detail\":{\"peer\":\"203.0.113.6\",\"url\":\"https://example.invalid/a?code=SECRETCODE\",\"list\":[\"x 203.0.113.7\",\"Authorization: Bearer SECRETBEARER\"]}}\n","stream":"stdout","time":"2026-11-03T08:00:07Z"}'
+    outputs:
+      - extract_from: route.requests
+        conditions:
+          - type: vrl
+            source: |
+              s = encode_json(.)
+              assert!(!exists(.ip)); assert!(!exists(.remote_addr)); assert!(!exists(.x_forwarded_for))
+              assert!(!exists(.client)); assert!(!exists(.client_ip))
+              assert_eq!(.detail.peer, "<ip>")
+              assert!(!contains(s, "203.0.113"), "ip leaked")
+              assert!(!contains(s, "SECRETCODE"), "code leaked")
+              assert!(!contains(s, "SECRETBEARER"), "bearer leaked")
+              assert_eq!(.detail.url, "https://example.invalid/a?<q>")
+
+  - name: a log line cannot claim another container or environment
+    inputs:
+      - insert_at: docker_unwrap
+        type: log
+        log_fields:
+          file: /links/commercial-acceptance-site/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb-json.log
+          message: '{"log":"{\"kind\":\"request\",\"container\":\"commercial-production-site\",\"env\":\"production\",\"request_id\":\"0123456789abcdef0123456789abcdef\"}\n","stream":"stdout","time":"2026-11-03T08:00:08Z"}'
+    outputs:
+      - extract_from: route.requests
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.container, "commercial-acceptance-site")
+              assert_eq!(.env, "acceptance")
+
+  - name: benign diagnostic text is kept unchanged
+    inputs:
+      - insert_at: docker_unwrap
+        type: log
+        log_fields:
+          file: /links/logging-v2-sim-mirror-sim-1/9999999999999999999999999999999999999999999999999999999999999999-json.log
+          message: '{"log":"2026-11-03 01:04:53,123 INFO safe.access method=GET path=''/'' status=200 ms=51 account=sim-plus-1\n","stream":"stdout","time":"2026-11-03T01:04:53.2Z"}'
+    outputs:
+      - extract_from: route._unmatched
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "2026-11-03 01:04:53,123 INFO safe.access method=GET path='/' status=200 ms=51 account=sim-plus-1")
+              assert_eq!(.layer, "mirror")
+
+  - name: origin nginx JSON line reaches the request store
+    inputs:
+      - insert_at: nginx_parse
+        type: log
+        log_fields:
+          message: '{"_time":"2026-11-03T08:16:44+00:00","service":"origin","layer":"origin","env":"acceptance","request_id":"0123456789abcdef0123456789abcdef","edge_verified":"1","host":"site.acceptance.chat.chatshare.tv","method":"GET","route":"/plans","status":200,"upstream_status":"200","duration_ms":0.012,"upstream_ms":"0.011"}'
+    outputs:
+      - extract_from: route.requests
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.layer, "origin")
+              assert_eq!(.container, "host-nginx-origin")
+              assert_eq!(.host, "site.acceptance.chat.chatshare.tv")
+              assert_eq!(.route, "/plans")
+              assert!(!exists(.message))

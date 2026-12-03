@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>管理工作台 · ChatShare</title>
+    <link rel="stylesheet" href="/static/management.css" />
+    <script defer src="/static/management.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#workspace">跳到工作区</a>
+    <aside class="sidebar">
+      <a class="brand" href="/manage"
+        ><span class="brand-mark">C</span>ChatShare <small>管理工作台</small></a
+      >
+      <p class="nav-caption">工作空间</p>
+      <nav id="sources" aria-label="站点与号池"></nav>
+      <a class="ops-report-link" href="/manage/ops-report">运维日报</a>
+      <div class="sidebar-bottom">
+        <span class="operator-label">当前管理员</span
+        ><strong id="operator">正在验证身份…</strong
+        ><a href="/app">返回用户站点 ↗</a
+        ><button id="logout" type="button">退出登录</button>
+      </div>
+    </aside>
+    <main id="workspace" tabindex="-1">
+      <header class="topbar">
+        <div>
+          <span class="eyebrow">统一管理</span>
+          <h1 id="source-title">管理工作台</h1>
+        </div>
+        <span id="connection" class="connection">正在连接</span>
+      </header>
+      <nav id="resources" class="tabs" aria-label="管理功能"></nav>
+      <section class="workspace-content" aria-labelledby="page-title">
+        <div class="section-heading">
+          <div>
+            <h2 id="page-title">正在加载</h2>
+            <p id="description">读取当前管理权限与可用工作空间。</p>
+          </div>
+          <div id="create-actions" class="actions"></div>
+        </div>
+        <form id="search-form" class="toolbar">
+          <label class="search"
+            ><span>搜索</span
+            ><input
+              id="query"
+              name="q"
+              maxlength="200"
+              placeholder="邮箱、账号 ID、订单号或状态"
+              autocomplete="off" /></label
+          ><button type="submit">搜索</button
+          ><button id="refresh" type="button">刷新</button
+          ><span id="updated" class="updated"></span>
+        </form>
+        <div id="notice" role="status" aria-live="polite" hidden></div>
+        <div id="error" role="alert" hidden></div>
+        <div id="table-region" class="table-region" aria-busy="true">
+          <table>
+            <caption class="sr-only" id="caption">
+              管理数据
+            </caption>
+            <thead id="table-head"></thead>
+            <tbody id="table-body"></tbody>
+          </table>
+          <div id="empty" class="empty" hidden></div>
+        </div>
+        <footer class="pagination">
+          <span id="total">—</span>
+          <div>
+            <button id="previous" type="button" disabled>上一页</button
+            ><span id="page-number">1</span
+            ><button id="next" type="button" disabled>下一页</button>
+          </div>
+        </footer>
+      </section>
+    </main>
+    <dialog id="detail" aria-labelledby="detail-title">
+      <div class="dialog-head">
+        <h2 id="detail-title">记录详情</h2>
+        <button type="button" data-close="detail" aria-label="关闭详情">
+          ×
+        </button>
+      </div>
+      <dl id="detail-data"></dl>
+      <div id="detail-images"></div>
+      <div id="detail-actions" class="actions"></div>
+    </dialog>
+    <dialog id="action-dialog" aria-labelledby="action-title">
+      <form id="action-form">
+        <div class="dialog-head">
+          <h2 id="action-title">管理操作</h2>
+          <button
+            type="button"
+            data-close="action-dialog"
+            aria-label="关闭操作"
+          >
+            ×
+          </button>
+        </div>
+        <p id="action-target" class="target"></p>
+        <p id="action-help" class="help"></p>
+        <div id="fields"></div>
+        <label class="field"
+          >操作原因<textarea
+            id="reason"
+            required
+            maxlength="300"
+            rows="2"
+            placeholder="说明本次变更的原因，便于后续查证"
+          ></textarea>
+        </label>
+        <div id="confirmation" hidden>
+          <h3>确认本次变更</h3>
+          <dl id="confirmation-data"></dl>
+        </div>
+        <p id="action-error" role="alert" hidden></p>
+        <p id="operation-ref" class="help"></p>
+        <div class="dialog-footer">
+          <button id="back-edit" type="button" hidden>返回修改</button
+          ><button type="button" data-close="action-dialog">取消</button
+          ><button id="submit-action" class="primary" type="submit">
+            检查变更
+          </button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

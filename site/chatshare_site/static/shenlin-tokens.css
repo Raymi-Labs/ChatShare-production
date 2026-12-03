@@ -1,0 +1,68 @@
+/*
+ * ChatShare 方案 A「深林」design tokens.
+ * Spec: ~/tasks/frontend-design-A-tokens.md. Design file sha256 e02690b5bf3b6c56.
+ * This file is byte-identical in site/chatshare_site/static/ and carpool/carpool/static/.
+ * Edit both copies together.
+ * Headings use a self-hosted Noto Serif SC subset (fonts/, built by
+ * design/shenlin/build_heading_font.py). Body text uses system fonts. Light theme only.
+ */
+@font-face {
+  font-family: 'Noto Serif SC';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('fonts/NotoSerifSC-500.2ee8bfd7.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Noto Serif SC';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('fonts/NotoSerifSC-700.18deb2b0.woff2') format('woff2');
+}
+:root {
+  /* Spec palette */
+  --sl-forest: #0F3D2E;      /* 深林: primary, buttons, headings */
+  --sl-glade: #1C5441;       /* 林间: hover, selected sidebar item */
+  --sl-ivory: #F7F4EC;       /* 象牙: page background */
+  --sl-sand: #EFEBDD;        /* 沙: section background */
+  --sl-moss: #6E8C7D;        /* 苔: decoration and large numerals only (3.35:1 on ivory) */
+  --sl-ink: #17251F;         /* 墨: body text */
+  --sl-line: #DDD8C6;        /* dividers */
+
+  /* Supplementary colors adopted 2026-11-03; each >= 4.5:1 on ivory, sand and surface */
+  --sl-text-2: #3C4A43;      /* secondary text, inactive nav */
+  --sl-text-3: #4A5A52;      /* captions */
+  --sl-text-4: #5B6B63;      /* faint text */
+  --sl-surface: #FBFAF6;     /* card surface */
+  --sl-border: #B9C7BE;      /* card and secondary-button borders (decorative, not text) */
+  --sl-nav-line: #E3DFCF;    /* header bottom border */
+  --sl-on-forest: #C9D8CF;   /* text on forest and ink panels */
+  --sl-admin-bg: #17251F;    /* admin sidebar */
+  --sl-admin-active: #2B3F36;
+  --sl-admin-label: #9FB5A9;
+
+  /* Buttons */
+  --sl-disabled-bg: #C9D1CC;
+  --sl-disabled-fg: #3C4A43;
+
+  /* Status */
+  --sl-ok-bg: #E3EFE8;   --sl-ok-fg: #0B4A33;
+  --sl-wait-bg: #F6E9C8; --sl-wait-fg: #5B3B00;
+  --sl-fail-bg: #F6DCDC; --sl-fail-fg: #7A1F1F;
+  --sl-neutral-bg: #E8E6DC; --sl-neutral-fg: #3C4A43;
+
+  /* Shape and size */
+  --sl-radius-card: 18px;
+  --sl-radius-card-lg: 20px;
+  --sl-radius-item: 10px;
+  --sl-radius-pill: 999px;
+  --sl-hit: 44px;
+  --sl-content-max: 1280px;
+
+  /* Type */
+  --sl-font-heading: 'Noto Serif SC', 'Songti SC', 'STSong', serif;
+  --sl-font-body: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+
+  color-scheme: light;
+}

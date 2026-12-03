@@ -1,0 +1,131 @@
+# Logging v2 — Vector pipeline. One config for acceptance and production; the
+# environment comes from LV2_ENV (compose sets it), never from the log lines.
+#
+# Files (this Vector build does not interpolate ${VARS} in config, so the
+# per-environment parts are separate small files loaded next to this one):
+#   vector.yaml               shared pipeline (this file)
+#   sources.acceptance.yaml   sources + sinks for acceptance
+#   sources.production.yaml   sources + sinks for production
+#   vector.tests.yaml         unit tests (vector test vector.yaml sources.acceptance.yaml vector.tests.yaml)
+# Sources are read-only file reads, no Docker socket. Container json-file logs are
+# selected BY NAME: refresh_links.py keeps <links dir>/<container name> ->
+# /var/lib/docker/containers/<current id>, mounted at /links. The link directory
+# name is the container name, so a recreated container (new id) is followed as
+# soon as its link is retargeted.
+#
+# Content rules (M3, decided 2026-11-03):
+#   1. nginx error/warn text (ingress/edge containers, or any line in nginx
+#      error-log format) is NOT collected: it carries the client address and the
+#      full request line, query string included.
+#   2. other non-JSON text lines never reach the 14-day request store; they go to
+#      the 3-day diagnostic store after redaction.
+#   3. a final guard walks every string field of every event: IPv4/IPv6 literals,
+#      query strings, ticket/token/code style parameters and bearer values are
+#      masked. Fields named like an address are also dropped by name.
+# Tests: vector.tests.yaml (run: vector test vector.yaml vector.tests.yaml).
+data_dir: /var/lib/vector
+
+api:
+  enabled: false
+
+transforms:
+  docker_unwrap:
+    type: remap
+    # Source ids live in sources.<env>.yaml; acceptance keeps its original ids so the
+    # existing read checkpoints stay valid across the switch.
+    inputs: ["*_containers"]
+    source: |
+      outer, err = parse_json(.message)
+      if err != null || !is_object(outer) { abort }
+      path = to_string(.file) ?? ""
+      # The link directory name is the container name (refresh_links.py).
+      cname = parse_regex(path, r'^/links/(?P<name>[^/]+)/').name ?? "unknown"
+      cid = slice(parse_regex(path, r'(?P<id>[0-9a-f]{64})-json\.log').id ?? "", 0, 12) ?? ""
+      stream = outer.stream
+      dtime = outer.time
+      line = replace(to_string(outer.log) ?? "", r'\r?\n$', "")
+      parsed, perr = parse_json(line)
+      if perr == null && is_object(parsed) {
+        . = object!(parsed)
+      } else {
+        # Rule 1: nginx error-log text is not collected at all.
+        if contains(cname, "ingress") || contains(cname, "edge") ||
+           match(line, r'^\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[[a-z]+\] \d+#\d+: ') {
+          abort
+        }
+        . = {"message": slice(line, 0, 2000) ?? line, "kind": "text"}
+      }
+      # Set after the app's own fields so a log line cannot claim another container.
+      .container = cname
+      .container_id = cid
+      .stream = stream
+      .docker_time = dtime
+  nginx_parse:
+    type: remap
+    inputs: ["*origin_nginx"]
+    source: |
+      parsed, err = parse_json(.message)
+      if err != null || !is_object(parsed) { abort }
+      . = object!(parsed)
+      .container = "host-nginx-origin"
+  normalize:
+    type: remap
+    inputs: [docker_unwrap, nginx_parse]
+    source: |
+      del(.ip); del(.remote_addr); del(.x_forwarded_for); del(.client); del(.host_ip)
+      del(.client_ip); del(.peer); del(.forwarded_for); del(.file); del(.source_type)
+      if !exists(.request_id) && exists(.trace_id) { .request_id = .trace_id }
+      svc = .service
+      if svc == null { svc = .source }
+      if svc == null { svc = .container }
+      .service = to_string(svc) ?? "unknown"
+      # Layer comes from the container name, not the legacy "source" field.
+      cname = to_string(.container) ?? ""
+      if contains(cname, "fake-upstream") { .layer = "upstream" } else if contains(cname, "control") { .layer = "control" } else if contains(cname, "mirror") { .layer = "mirror" } else if contains(cname, "ingress") { .layer = "edge" } else if contains(cname, "site") { .layer = "site" } else if contains(cname, "nginx-origin") { .layer = "origin" } else {
+        lay = .layer
+        if lay == null { lay = .source }
+        .layer = to_string(lay) ?? "unknown"
+      }
+      .env = get_env_var("LV2_ENV") ?? "unknown"
+      # Marks rows that went through the M3 redaction pipeline (scans filter on it).
+      .pipeline = "lv2-m3m4"
+      if exists(.ts) && is_integer(.ts) { ._time = from_unix_timestamp!(.ts) }
+      if exists(.at) && is_integer(.at) && !exists(._time) { ._time = from_unix_timestamp!(.at) }
+      # Fall back to the time Docker recorded the line, not the time Vector read it.
+      if !exists(._time) && exists(.docker_time) { ._time = .docker_time }
+      del(.docker_time)
+      msg = .evt
+      if msg == null { msg = .event }
+      if msg == null { msg = .route }
+      if msg == null { msg = .message }
+      ._msg = to_string(msg) ?? "log"
+  redact:
+    type: remap
+    inputs: [normalize]
+    source: |
+      # Rule 3: last line of defence over every string, at any depth.
+      . = map_values(., recursive: true) -> |v| {
+        if is_string(v) {
+          s = string!(v)
+          s = replace(s, r'\?[^\s"\x27<>]+', "?<q>")
+          s = replace(s, r'(?i)(?:^|[^a-z0-9_])(?:t|code|ticket|[a-z_]*(?:token|secret|password|passwd|apikey|api_key|key))=[^\s&"\x27;,]+', " <param>=<redacted>")
+          s = replace(s, r'(?i)\bbearer\s+[A-Za-z0-9._~+/=-]+', "Bearer <redacted>")
+          s = replace(s, r'(?i)\b(?:authorization|cookie|set-cookie|x-[a-z-]*key)\s*:\s*[^,\]\n]+', "<header>: <redacted>")
+          s = replace(s, r'\b(?:\d{1,3}\.){3}\d{1,3}\b', "<ip>")
+          s = replace(s, r'(?i)\b(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}\b|\b(?:[0-9a-f]{1,4}:){1,7}:(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,6})?|::(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,6})\b', "<ip>")
+          s
+        } else {
+          v
+        }
+      }
+  route:
+    type: route
+    inputs: [redact]
+    route:
+      # Rule 2: text lines never go to the request store.
+      requests: >-
+        .kind != "text" && (
+        .kind == "request" || .layer == "edge" || .layer == "origin" ||
+        includes(["client.complete", "ws.close", "ws.refuse", "http.request", "http.response",
+                  "send.start", "send.first_byte", "send.complete", "send.fail", "send.cancel",
+                  "upstream.response"], ._msg))

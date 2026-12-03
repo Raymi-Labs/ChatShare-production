@@ -1,0 +1,7 @@
+{% macro money(cents) -%}¥{{ '%.2f'|format((cents|default(0,true))/100) }}{%- endmacro %}
+{% macro duration(seconds) -%}{% if seconds|int == 86400 %}24小时{% elif seconds|int == 604800 %}7天{% elif seconds|int == 2592000 %}30天{% else %}{{ (seconds|int/86400)|round(1) }}天{% endif %}{%- endmacro %}
+{% macro policy(value) -%}{{ {'shared_5':'五人共享','shared_3':'三人共享','exclusive':'独享'}.get(value,value|default('')) }}{%- endmacro %}
+{% macro status(value) -%}<span class="badge status-{{ value|default('unknown') }}">{{ {'pending_payment':'待付款','paid_pending':'已付款，待开通','active':'已开通','legacy_paid':'历史已付款','cancelled':'已取消','refund_pending':'待退款处理','expired':'已到期','retained':'到期保留中','revoked':'已撤销','pending_revoke':'待撤销','healthy':'可用','login_required':'需要重新登录','limited':'上游暂时限流','unknown':'状态未知'}.get(value,value|default('状态未知')) }}</span>{%- endmacro %}
+{% macro time(value) -%}{% if value %}<time data-epoch="{{ value }}">{{ value }}</time>{% else %}<span class="muted">—</span>{% endif %}{%- endmacro %}
+{% macro empty(title='暂无记录',text='这里还没有内容。',href='',label='') -%}<div class="empty-state"><span class="empty-mark" aria-hidden="true">○</span><h2>{{ title }}</h2><p>{{ text }}</p>{% if href %}<a class="button primary" href="{{ href }}">{{ label }}</a>{% endif %}</div>{%- endmacro %}
+{% macro row(label,value) -%}<div class="detail-row"><span>{{ label }}</span><strong>{{ value }}</strong></div>{%- endmacro %}

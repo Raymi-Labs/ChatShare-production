@@ -1,0 +1,10 @@
+{"tag": "lv2drill-aa941709", "stage": "drill",
+ "release_dir": "/home/ubuntu/lv2drill/releases/public-aa941709",
+ "services": [
+  {"name": "lv2drill-public-site", "image": "chatshare-public-site:lv2prod-aa9417090fb2e7a0b253ed6783bca969131a8c74", "revision": "aa9417090fb2e7a0b253ed6783bca969131a8c74",
+   "health": {"port": 18971, "path": "/", "statuses": [200], "host": "site.lv2drill.invalid"}},
+  {"name": "lv2drill-public-mirror", "image": "chatshare-public-mirror:lv2prod-aa9417090fb2e7a0b253ed6783bca969131a8c74", "revision": "aa9417090fb2e7a0b253ed6783bca969131a8c74",
+   "health": {"port": 18972, "path": "/", "statuses": [401, 403], "host": "mirror.lv2drill.invalid"}}],
+ "drain": {"kind": "public-gate", "tool": "/opt/chatshare-manager/current/public-slots/drain.py",
+           "database": "/home/ubuntu/lv2drill/public/site-state/public.sqlite3", "owner": "lv2drill-aa941709",
+           "start_below": 0, "max_wait": 60, "timeout": 60}}

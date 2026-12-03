@@ -1,0 +1,21 @@
+flowchart LR
+  subgraph A["业务账本（永久保留）"]
+    a1["谁买了什么"]
+    a2["谁坐哪辆车"]
+    a3["次数的每一笔进出"]
+    a4["补时、换号的每一笔"]
+  end
+  subgraph B["诊断日志（7 天自动删）"]
+    b1["每个请求的结果"]
+    b2["发送结局"]
+    b3["浏览器上报"]
+    b4["后台任务运行记录"]
+  end
+  Q["用户问：我的次数怎么少了？<br/>管理员问：这次请求为什么失败？"] --> A
+  Q --> B
+  X["日志膨胀<br/>或误删"] -. "不影响" .-> A
+  Y["磁盘不够<br/>只能清日志"] -. "不影响" .-> A
+  classDef safe fill:#e8f5e9,stroke:#2e7d32;
+  classDef tmp fill:#fff8e1,stroke:#f9a825;
+  class a1,a2,a3,a4 safe;
+  class b1,b2,b3,b4 tmp;

@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+jinja2
+python-multipart
+httpx
+websockets>=15
+
+Pillow>=13,<14

@@ -1,0 +1,67 @@
+# Logging v2 SIMULATOR (acceptance only): control-sim + mirror-sim + local fake upstream.
+#
+# Nothing here talks to OpenAI or uses a real upstream account:
+#   * fake-upstream: the mirror test suite's FakeUpstream on 127.0.0.1:18950;
+#   * loopback-proxy: the only egress, forwards only to 127.0.0.1:18950;
+#   * mirror-sim: MIRROR_UPSTREAM=http://127.0.0.1:18950, MIRROR_PROXY unset;
+#   * control-sim: its own new database under ./control-state (one synthetic account).
+# All bind 127.0.0.1 (host network). Existing acceptance containers/DBs untouched.
+name: logging-v2-sim
+services:
+  fake-upstream:
+    image: chatshare-mirror:v4.0.0-logging-v2.28f88ebba9949691dfc2965c251b303de437532a
+    entrypoint: ["python", "-I", "/sim/fake_upstream_server.py", "--port", "18950"]
+    network_mode: host
+    volumes: ["./simbin:/sim:ro"]
+    restart: unless-stopped
+    mem_limit: 128m
+    cpus: 0.25
+    pids_limit: 64
+    logging: {driver: json-file, options: {max-size: 10m, max-file: "3"}}
+  loopback-proxy:
+    image: chatshare-mirror:v4.0.0-logging-v2.28f88ebba9949691dfc2965c251b303de437532a
+    entrypoint: ["python", "-I", "/sim/loopback_proxy.py", "--port", "18953", "--allow", "127.0.0.1:18950"]
+    network_mode: host
+    volumes: ["./simbin:/sim:ro"]
+    restart: unless-stopped
+    mem_limit: 64m
+    cpus: 0.25
+    pids_limit: 64
+    logging: {driver: json-file, options: {max-size: 10m, max-file: "3"}}
+  control-sim:
+    image: chatshare-control:v4.0.0-logging-v2.28f88ebba9949691dfc2965c251b303de437532a
+    env_file: [./sim.env]
+    environment:
+      MIRROR_CONTROL_HOST: 127.0.0.1
+      MIRROR_CONTROL_PORT: "18952"
+      MIRROR_CONTROL_STATE: /state
+      MIRROR_POOL_LOCK: /state/pool.lock
+      MIRROR_CONTROL_ORIGIN: https://sim-control.acceptance.chat.chatshare.tv
+      MIRROR_PUBLIC_ORIGIN: https://sim.acceptance.chat.chatshare.tv
+    network_mode: host
+    volumes: ["./control-state:/state"]
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 0.5
+    pids_limit: 256
+    logging: {driver: json-file, options: {max-size: 10m, max-file: "3"}}
+  mirror-sim:
+    image: chatshare-mirror:v4.0.0-logging-v2.28f88ebba9949691dfc2965c251b303de437532a
+    env_file: [./sim.env]
+    environment:
+      MIRROR_HOST: 127.0.0.1
+      MIRROR_PORT: "18951"
+      MIRROR_STATE: /state
+      MIRROR_UPSTREAM: http://127.0.0.1:18950
+      MIRROR_CONTROL: http://127.0.0.1:18952
+      MIRROR_PUBLIC_ORIGIN: https://sim.acceptance.chat.chatshare.tv
+      MIRROR_CONTROL_PUBLIC: https://sim-control.acceptance.chat.chatshare.tv
+      MIRROR_ENTRY_URL: https://site.acceptance.chat.chatshare.tv/app
+      MIRROR_SEAT_PAGE: "0"
+    network_mode: host
+    volumes: ["./mirror-state:/state"]
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 0.5
+    pids_limit: 256
+    logging: {driver: json-file, options: {max-size: 10m, max-file: "3"}}

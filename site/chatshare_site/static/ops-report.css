@@ -1,0 +1,14 @@
+.ops-report { width: min(100%, 820px); margin: 0 auto; padding: 24px clamp(16px, 4vw, 40px) 56px; line-height: 1.65; }
+.ops-report a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: .18em; }
+.ops-report h1 { margin: 10px 0 4px; font-size: clamp(27px, 4vw, 36px); }
+.ops-report header p { margin-top: 0; color: var(--muted); }
+.ops-report h2 { font-size: 19px; margin: 24px 0 8px; }
+.ops-item { border-block-start: 1px solid var(--line); padding: 0 0 8px; margin-top: 8px; overflow-wrap: anywhere; }
+.ops-item summary { cursor: pointer; min-height: 44px; padding: 11px 0; font-weight: 650; }
+.ops-item summary small { font-weight: 500; color: var(--muted); white-space: nowrap; }
+.ops-priority { color: #815015; }
+.ops-warning { border-left: 3px solid #a66e29; padding: 8px 12px; background: #fff5e3; color: #563e20; }
+.ops-item dl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 8px 16px; }
+.ops-item dt { color: var(--muted); }
+.ops-item dd { margin: 0; }
+.ops-dates { display: flex; flex-wrap: wrap; gap: 0 20px; list-style: none; padding-left: 0; }

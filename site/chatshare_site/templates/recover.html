@@ -1,0 +1,18 @@
+{% extends 'base.html' %}{% block page_class %}auth-page{% endblock %}{% block content %}<div class="sl-form-page">
+<h1>重新找回登录方式。</h1>
+<p>只修改你的 ChatShare 登录密码，不修改上游账号。</p>
+<form class="panel" action="/api/auth/reset" method="post" data-api-form data-success="reset" data-confirm-password>
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<label for="email">邮箱</label>
+<input id="email" name="email" type="email" autocomplete="email" value="{{ form.email|default('') }}" required>
+<label for="code">邮箱验证码</label>
+<div class="input-action">
+<input id="code" name="code" aria-describedby="code-help" autocomplete="one-time-code" inputmode="numeric" required>
+<button type="button" data-send-code="reset">获取验证码</button>
+</div><label for="password">新密码</label>
+<input id="password" name="password" type="password" autocomplete="new-password" minlength="8" required>
+<label for="password-confirm">确认新密码</label>
+<input id="password-confirm" name="password_confirm" type="password" autocomplete="new-password" minlength="8" required>{% include 'components/errors.html' %}<button class="primary wide" type="submit">重设密码</button>{% with code_purpose='reset' %}{% include 'components/code_feedback.html' %}{% endwith %}
+</form>
+<p class="sl-form-foot"><a class="text-link" href="/login">← 返回登录</a></p>
+</div>{% endblock %}

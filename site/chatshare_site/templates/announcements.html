@@ -1,0 +1,15 @@
+{% extends 'base.html' %}{% block page_class %}announcements-page{% endblock %}{% block content %}<div class="sl-reading">
+<div class="section-heading sl-page-head">
+<div>
+<h1>公告</h1>
+<p>服务消息与使用说明，在这里保持同步。</p>
+</div>
+<button type="button" class="secondary" data-open-announcement>查看公告弹窗</button>
+</div>{% include 'components/community.html' %}<section class="announcement-timeline">{% for n in announcements %}<article>
+<time>{{ n.date }}</time>
+<div>
+<span class="chip">{{ n.category }}</span>
+<h2>{{ n.title }}</h2>
+<p>{{ n.body }}</p>
+</div>
+</article>{% endfor %}</section></div>{% endblock %}

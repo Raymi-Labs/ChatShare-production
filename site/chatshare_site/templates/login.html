@@ -1,0 +1,36 @@
+{% extends 'base.html' %}{% block page_class %}auth-page{% endblock %}{% block content %}<div class="auth-layout">
+<section class="auth-intro">
+<h1>回到你的<br>对话空间。</h1>
+<p>自己的历史，原来的账号。<br>继续上一次尚未完成的想法。</p>
+<a class="text-link" href="/help#community">需要帮助？入群找我们 ↗</a>
+</section>
+<section class="auth-card">
+{% if request.query_params.get('admin') == '1' %}
+<h2>登录管理后台</h2>
+<p role="status">请使用管理员账号和密码登录。普通用户账号不能进入管理后台。</p>
+{% else %}<h2>登录 ChatShare</h2>{% endif %}
+<div class="tabs" role="group" aria-label="登录方式">
+<button type="button" class="active" data-auth-tab="password">邮箱密码</button>
+<button type="button" data-auth-tab="code">邮箱验证码</button>
+</div>
+<form action="/api/auth/login" method="post" data-api-form data-success="auth">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<label for="email">邮箱</label>
+<input id="email" name="email" type="email" autocomplete="username" value="{{ form.email|default('') }}" required>
+<div data-auth-field="password">
+<label for="password">密码</label>
+<input id="password" name="password" type="password" autocomplete="current-password" required>
+</div>
+<div data-auth-field="code" hidden>
+<label for="code">邮箱验证码</label>
+<div class="input-action">
+<input id="code" name="code" aria-describedby="code-help" inputmode="numeric" autocomplete="one-time-code" disabled>
+<button type="button" data-send-code="login">获取验证码</button>
+</div>{% with code_purpose='login' %}{% include 'components/code_feedback.html' %}{% endwith %}</div>{% include 'components/errors.html' %}<button class="primary wide" type="submit">登录</button>
+</form>
+<div class="auth-links">
+<a href="/recover">找回密码</a>
+<a href="/register">注册账户 →</a>
+</div>
+</section>
+</div>{% endblock %}

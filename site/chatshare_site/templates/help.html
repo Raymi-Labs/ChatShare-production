@@ -1,0 +1,19 @@
+{% extends 'base.html' %}{% block page_class %}help-page{% endblock %}{% block content %}<div class="sl-reading">
+<header class="sl-page-head"><h1>遇到问题，知道下一步。</h1>
+<p>使用问题直接进群；个人订单与群内管理员私聊。</p></header>{% include 'components/community.html' %}<div class="two-columns">
+<section class="panel">
+<h2>如何描述问题</h2>
+<ol class="steps-list">
+<li>说明使用的档位、页面和发生时间。</li>
+<li>附上页面错误编号或必要的截图。</li>
+<li>订单问题提供订单号，私聊管理员核对。</li>
+</ol>
+<p class="small-note">不要发送密码、验证码、ST 或完整聊天内容。</p>
+</section>
+<section class="panel">
+<h2>故障与售后</h2>
+<p>账号故障保留原号，由管理员处理；不自动换号。</p>
+<p>确认属于服务故障后，按不可用时长补时；无法恢复时，退还未履行部分费用。</p>
+<p>上游暂时限流会标明影响功能，不以固定倒计时保证恢复。</p>
+</section>
+</div>{% include 'components/faq.html' %}</div>{% endblock %}

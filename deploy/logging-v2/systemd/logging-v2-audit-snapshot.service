@@ -1,0 +1,9 @@
+[Unit]
+Description=Logging v2 audit: chain check + daily local snapshot (ACCEPTANCE only)
+# Local snapshot only; no offsite copy (decided 2026-11-02).
+
+[Service]
+Type=oneshot
+Nice=10
+IOSchedulingClass=idle
+ExecStart=/opt/logging-v2-acceptance/tools/run_audit_snapshots.sh

@@ -1,0 +1,28 @@
+{% from 'components/logo.html' import logo %}{% set path = active_nav|default('') %}{% set ents = entitlements|default([]) %}{% set renewable = ents|selectattr('pool_policy','in',['shared_3','shared_5'])|list %}
+<aside class="account-side" id="account-side" aria-label="用户中心">
+  <div class="side-head">
+    <a class="side-brand" href="/">{{ logo(28) }}<span>ChatShare</span></a>
+    <button class="side-toggle" type="button" data-side-toggle aria-controls="account-side-panel" aria-expanded="false">菜单</button>
+  </div>
+  <div class="side-panel" id="account-side-panel">
+    <nav class="side-nav" aria-label="用户中心导航">
+      <a href="/app" {% if path == '/app' %}aria-current="page"{% endif %}>概览</a>
+      <a href="/orders" {% if path.startswith('/orders') %}aria-current="page"{% endif %}>订单与账单</a>
+      <a href="{% if renewable|length == 1 %}/renew?id={{ renewable[0].id|urlencode }}{% else %}/app#services{% endif %}" {% if path == '/renew' %}aria-current="page"{% endif %}>续费 / 升级</a>
+      <a href="/app#services">进入对话</a>
+      <a href="/status" {% if path == '/status' %}aria-current="page"{% endif %}>服务状态</a>
+      <a href="/help#community">联系客服</a>
+    </nav>
+    <nav class="side-links" aria-label="站点导航">
+      <a href="/plans">套餐</a>
+      <a href="/announcements">公告</a>
+      <a href="/help">帮助</a>
+      <a href="https://public.chatshare.tv/">公益站 ↗</a>
+      {% if user and user.is_admin %}<a href="/admin">管理后台</a>{% endif %}
+    </nav>
+    <div class="side-account">
+      <a href="/profile" class="side-email" {% if path == '/profile' %}aria-current="page"{% endif %}><span class="sr-only">账户设置：</span>{{ user.email if user else '' }}</a>
+      <form action="/api/auth/logout" method="post" data-api-form data-success="logout"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="text-button" type="submit">退出登录</button></form>
+    </div>
+  </div>
+</aside>

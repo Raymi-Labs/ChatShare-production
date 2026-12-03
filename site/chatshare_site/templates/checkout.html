@@ -1,0 +1,19 @@
+{% extends 'base.html' %}{% block page_class %}checkout-page{% endblock %}{% block content %}<header class="sl-page-head">
+<h1>确认这一次选择。</h1>
+<ol class="steps" aria-label="购买步骤"><li>① 选择套餐</li><li aria-current="step"><strong>② 核对订单</strong></li><li>③ 支付开通</li></ol>
+</header>{% if product %}<div class="checkout-layout">
+<section class="sl-card checkout-main">
+<h2 class="card-title">服务与规则</h2>
+{{ row('服务',product.tier|capitalize+' · '+policy(product.pool_policy)) }}{{ row('使用期限',duration(product.duration_seconds)) }}
+<p>一次性付款，不自动续费。支付确认且授权成功才开始计时。</p>{% if entitlement|default(none) or renew_grant_id|default('') %}<div class="notice">续费保持原账号。未到期顺延剩余时间；到期后从开通成功起算。</div>{% endif %}
+<p class="small-note">待支付库存限时保留；迟到付款需重新确认容量，无法开通时进入退款处理。</p>
+</section>
+<aside class="sl-card checkout-summary" aria-label="订单摘要">
+<h2 class="card-title">订单摘要</h2>
+{% include 'components/renewal_status.html' %}
+{% if not renewal_state or renewal_state.status == 'renewable_same_account' %}
+<div class="detail-row total"><span>本次实付</span><strong class="price">{{ money(product.price_cents) }}</strong></div>
+<form action="/api/orders" method="post" data-api-form data-success="order"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="product_id" value="{{ product.product_id }}">{% if entitlement|default(none) or renew_grant_id|default('') %}<input type="hidden" name="renew_grant_id" value="{{ entitlement.grant_id if entitlement|default(none) else renew_grant_id }}">{% endif %}<label class="checkbox-label"><input type="checkbox" name="acknowledged" required><span>已核对套餐、期限及<a href="/help">使用与售后说明</a>。</span></label>{% include 'components/errors.html' %}<button class="primary wide" type="submit" {% if not product.enabled or (product.available_seats is defined and product.available_seats == 0 and not entitlement|default(none)) %}disabled{% endif %}>{% if not product.enabled %}该套餐已下架{% elif product.available_seats is defined and product.available_seats == 0 and not entitlement|default(none) %}当前暂无席位{% else %}创建订单并支付{% endif %}</button></form>
+{% if entitlement %}<a class="button wide" href="/renew?id={{ entitlement.id|urlencode }}" data-renewal-recovery hidden>重新核对原席位并查看替代方案</a>{% endif %}
+{% endif %}</aside>
+</div>{% else %}{{ empty('未找到可购买套餐','返回套餐页重新选择。','/plans','查看套餐') }}{% endif %}<p><a class="text-link" href="/plans">← 返回套餐</a></p>{% endblock %}

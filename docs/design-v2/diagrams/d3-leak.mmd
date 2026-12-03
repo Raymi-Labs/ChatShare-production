@@ -1,0 +1,15 @@
+flowchart LR
+  subgraph OLD["旧规则：默认放行"]
+    direction TB
+    a1["用户访问 /codex"] --> a2{"在拦截表里？"}
+    a2 -- "不在" --> a3["原样转发给官方"]
+    a3 --> a4["官方返回带持有者凭据的页面"]
+    a4 --> a5["按钮原文下发"]:::bad
+  end
+  subgraph NEW["新规则：名单制"]
+    direction TB
+    b1["用户访问 /codex"] --> b2{"在页面白名单里？"}
+    b2 -- "不在" --> b3["404"]:::good
+  end
+  classDef bad fill:#fdecea,stroke:#c62828;
+  classDef good fill:#e8f5e9,stroke:#2e7d32;
