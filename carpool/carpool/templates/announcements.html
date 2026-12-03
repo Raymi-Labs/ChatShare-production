@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}公告 · ChatShare{% endblock %}
+{% block page_class %} page--focus{% endblock %}
+
+{#
+  公告板。
+
+  **空着也是一页正常的页面。** 这一期没有公告原文可抄（现有站点上那些是
+  福利活动的说明，而福利整块不做），所以它是空的——空页面配一句
+  「暂时没有公告」比编一条假公告好得多，也比把这一页藏起来好：
+  藏起来的话，用户点到一个不存在的页面会以为站点坏了。
+
+  正文按纯文本渲染（模板默认转义）。公告是管理员写的，但那不意味着它
+  可以注入 HTML——后台的一个输入框不该是能改前端的地方。
+#}
+
+{% block body %}
+<div class="stack">
+
+<section class="card">
+  <div class="card-head">
+    <h1>公告</h1>
+    {% if items %}
+    <form method="post" action="/announcements/read">
+      <button class="btn btn--quiet" type="submit">全部标为已读</button>
+    </form>
+    {% endif %}
+  </div>
+  {% if not items %}
+  <p class="muted">暂时没有公告。有重要变更会发在这里。</p>
+  {% endif %}
+</section>
+
+{% for item in items %}
+<section class="card {{ 'card--pin' if item.pinned }}">
+  <div class="card-head">
+    <h2>{{ item.title }}</h2>
+    <span class="faint num">{{ item.published_at | moment }}</span>
+  </div>
+  <div class="stack-tight muted">
+    {# 正文里的空行分段。写成过滤器会多一个地方出错，这里就是一个循环。 #}
+    {% for para in item.body.split('\n\n') %}
+    {% if para.strip() %}<p>{{ para }}</p>{% endif %}
+    {% endfor %}
+  </div>
+  {% if item.pinned %}
+  <p class="faint" style="margin-top:var(--s4)">置顶</p>
+  {% endif %}
+</section>
+{% endfor %}
+
+</div>
+{% endblock %}

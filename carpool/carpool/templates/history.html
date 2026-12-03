@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}我的历史 · ChatShare{% endblock %}
+
+{#
+  我的历史。
+
+  **这一页存在的理由只有一个**：换号之后，旧对话留在原来那个号上，而聊天页的
+  侧栏是从现在这个号拉的——所以它们不会出现在聊天界面里。不给出这一页，
+  帮助页那句「旧对话只读、还能复制」就是一句没有落点的话。
+
+  两栏的判据是「它现在在不在你坐着的车上」，不是 mode 那一列：一个人可以同时
+  持有两张票（换号后旧票还在保留期里），两辆车上的对话对他都不是「旧的」。
+#}
+
+{% block body %}
+<div class="stack">
+
+<section class="card">
+  <div class="card-head"><h1>我的历史</h1></div>
+  <p class="muted">
+    聊天界面里只显示<strong>你现在这辆车</strong>上的对话。换过号的人，以前那些
+    留在原来那辆车上——它们还能看、能复制，但已经不能接着聊了。
+  </p>
+</section>
+
+<section class="card">
+  <div class="card-head"><h3>现在这辆车上的</h3></div>
+  {% if now_rows %}
+  <table>
+    <tbody>
+      {% for row in now_rows %}
+      <tr>
+        <td><a href="/history/{{ row.conv_id }}">{{ row.title or '（没有标题）' }}</a></td>
+        <td class="faint num">{{ row.last_seen_at | day }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">还没有——去<a href="/dashboard">概览</a>点「进入聊天」，第一条对话就会出现在这里。</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <div class="card-head"><h3>以前那辆车上的</h3></div>
+  {% if past_rows %}
+  <p class="muted" style="margin-bottom:var(--s4)">
+    <strong>只能看，不能接着聊。</strong>它们在那个号上，而你现在坐的是另一个号。
+    需要留的内容请复制出来自己存一份。
+  </p>
+  <table>
+    <tbody>
+      {% for row in past_rows %}
+      <tr>
+        <td><a href="/history/{{ row.conv_id }}">{{ row.title or '（没有标题）' }}</a></td>
+        <td class="faint num">{{ row.last_seen_at | day }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">没有。你一直坐在同一辆车上。</p>
+  {% endif %}
+</section>
+
+</div>
+{% endblock %}

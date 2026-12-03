@@ -1,0 +1,34 @@
+# 两份 mirror 已知差异登记（E4 基线）
+# 格式：<文件名> <商业 sha256[:8]> <公益 sha256[:8]>
+# make check 会比对当前差异与此表，新增差异且未登记时报 FAIL。
+
+accounts.py 8db0e72d 544c155d
+app.py 0dea159b 91e81c0b
+backfill.py c0d4e372 e4507b16
+candy.py 38bfe02c 4a565151
+capabilities.py 05374639 96b4920b
+config.py 5951aa40 7cf9cebe
+cookie_checkpoint.py 6d46d28b 4cf8e6d2
+entry.py 0e8765bf c87829a8
+errorpage.py 5d38395a dae0bb11
+generated_files.py c8374719 f9b6afd0
+guard.py abf5d749 5cebd0b2
+isolate.py eb7dccb0 4343cd89
+ledger_sync.py d8a3ef60 c02d71bc
+lifetime.py 8d859823 429feb5a
+mint.py 92baad4a f1394c35
+observability.py 2857de64 96346ad6
+policy.py 1c0486e1 2d0ec067
+pool.py b4804c1c f80b2e03
+public_tasks.py 37d5457a a54ac520
+quota.py c944eee0 0837cfb1
+research.py 4e4492c8 d80134f3
+rewrite.py d8ce8210 281ba235
+seats.py eadf512d 7d9a1497
+tab_binding.py 7261e1c2 a063b85e
+upload_flow.py 90647409 fcc070a4
+upstream.py 4a72c9f5 fd82b668
+warm.py 544290f8 fb1e3ba8
+compress.py com-only -
+sidebar.py com-only -
+support_download.py com-only -

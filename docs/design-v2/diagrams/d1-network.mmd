@@ -1,0 +1,15 @@
+flowchart TB
+  subgraph NOW["现在"]
+    direction LR
+    u1["大陆用户"] -- "跨太平洋<br/>首字节约 0.7–1.8 秒" --> la["洛杉矶服务器<br/>程序只花约 20 毫秒"]
+    la --> ex1["住宅出口"] --> o1["官方 ChatGPT"]
+  end
+
+  subgraph OPT["可选：入口靠近用户"]
+    direction LR
+    u2["大陆用户"] -- "约 25–55 毫秒" --> edge["近端入口<br/>香港 / 东京"]
+    edge -- "机房之间" --> core["主服务器<br/>日本 / 美国"]
+    core --> ex2["住宅出口<br/>OpenAI 支持地区"] --> o2["官方 ChatGPT"]
+  end
+
+  NOW ~~~ OPT

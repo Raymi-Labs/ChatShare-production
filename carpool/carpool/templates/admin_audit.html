@@ -1,0 +1,50 @@
+{% extends "admin_base.html" %}
+{% block admin_title %}审计{% endblock %}
+
+{#
+  审计。
+
+  **记「谁、什么时候、动了什么」，不记请求体。** 请求体里会有密码、凭据、
+  用户的私人内容，而这一页要回答的问题（「这笔补时是谁做的」）不需要它们。
+  记多了只会让这张表本身变成一个要防泄漏的东西。
+
+  保留 30 天，由后台任务删。更久的历史在备份里。
+#}
+
+{% block admin %}
+<div class="stack">
+
+<section class="card">
+  <div class="card-head"><h1>审计</h1><span class="faint">保留 30 天</span></div>
+  <form method="get" action="/admin/audit" class="btn-row">
+    <label class="field" style="flex:1">
+      <input type="search" name="action" value="{{ action }}"
+             placeholder="按动作筛（如 entitlement.compensate）" autocomplete="off">
+    </label>
+    <button class="btn" type="submit">筛</button>
+  </form>
+</section>
+
+<section class="card">
+  {% if rows %}
+  <table>
+    <thead><tr><th>时间</th><th>谁</th><th>动作</th><th>对象</th><th>说明</th></tr></thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td class="num faint">{{ row.created_at | moment }}</td>
+        <td>{{ row.actor }}</td>
+        <td class="mono">{{ row.action }}</td>
+        <td class="mono faint">{{ row.target }}</td>
+        <td class="faint">{{ row.detail }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">没有记录。管理动作还没有发生过。</p>
+  {% endif %}
+</section>
+
+</div>
+{% endblock %}

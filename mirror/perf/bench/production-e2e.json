@@ -1,0 +1,98 @@
+{
+  "release": "v1.8.8-beta77",
+  "sha": "563df60",
+  "startedAt": "2026-09-26T08:36:52.884Z",
+  "completedAt": "2026-09-26T08:44:14.217Z",
+  "passed": true,
+  "checks": [
+    {
+      "name": "password-login",
+      "actor": "A"
+    },
+    {
+      "name": "password-login",
+      "actor": "B"
+    },
+    {
+      "name": "real-reply-reload-history",
+      "tier": "plus",
+      "actor": "A"
+    },
+    {
+      "name": "real-reply-reload-history",
+      "tier": "plus",
+      "actor": "B"
+    },
+    {
+      "name": "bidirectional-isolation",
+      "tier": "plus",
+      "actor": "A"
+    },
+    {
+      "name": "bidirectional-isolation",
+      "tier": "plus",
+      "actor": "B"
+    },
+    {
+      "name": "real-reply-reload-history",
+      "tier": "pro",
+      "actor": "A"
+    },
+    {
+      "name": "real-reply-reload-history",
+      "tier": "pro",
+      "actor": "B"
+    },
+    {
+      "name": "bidirectional-isolation",
+      "tier": "pro",
+      "actor": "A"
+    },
+    {
+      "name": "bidirectional-isolation",
+      "tier": "pro",
+      "actor": "B"
+    },
+    {
+      "name": "real-reply-reload-history",
+      "tier": "free",
+      "actor": "A"
+    },
+    {
+      "name": "real-reply-reload-history",
+      "tier": "free",
+      "actor": "B"
+    },
+    {
+      "name": "bidirectional-isolation",
+      "tier": "free",
+      "actor": "A"
+    },
+    {
+      "name": "bidirectional-isolation",
+      "tier": "free",
+      "actor": "B"
+    },
+    {
+      "name": "same-browser-account-switch",
+      "tier": "plus"
+    },
+    {
+      "name": "same-browser-account-switch",
+      "tier": "pro"
+    },
+    {
+      "name": "same-browser-account-switch",
+      "tier": "free"
+    },
+    {
+      "name": "logout",
+      "actor": "A"
+    },
+    {
+      "name": "logout",
+      "actor": "B"
+    }
+  ],
+  "scope": "Default background headful browser, real production HTTP compression; A/B canonical test users only."
+}

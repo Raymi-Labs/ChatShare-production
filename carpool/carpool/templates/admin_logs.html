@@ -1,0 +1,63 @@
+{% extends "admin_base.html" %}
+{% block admin_title %}日志{% endblock %}
+
+{#
+  日志。
+
+  用户报障时手里是一个**请求号**（出错页面上就有），把它粘进这个框，
+  看到的是**同一次请求在两边留下的行**：业务站收到它、镜像把它转发给上游、
+  上游回了什么。
+
+  只留 7 天，而且**记的不是内容**——是动作、结果和用时。所以这一页能回答
+  「哪一步失败了」，回答不了「他说了什么」。那是有意的。
+#}
+
+{% block admin %}
+<div class="stack">
+
+<section class="card">
+  <div class="card-head"><h1>日志</h1><span class="faint">保留 7 天</span></div>
+  <form method="get" action="/admin/logs" class="btn-row">
+    <label class="field" style="flex:1">
+      <input type="search" name="q" value="{{ q }}" autocomplete="off"
+             placeholder="请求号 / 邮箱 / 路径片段">
+    </label>
+    <button class="btn" type="submit">查</button>
+    <a class="btn btn--quiet" href="/admin/logs?only=fail">只看失败的</a>
+  </form>
+  <p class="hint">
+    请求号在出错页面上（「把这个号告诉客服」）。**不记内容**——只有动作、
+    结果和用时，所以这里查不到用户说过什么。
+  </p>
+</section>
+
+<section class="card">
+  {% if rows %}
+  <table>
+    <thead>
+      <tr><th>时间</th><th>来源</th><th>请求号</th><th>谁</th><th>动作</th><th>结果</th><th>说明</th></tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td class="num faint">{{ row.at | moment }}</td>
+        <td class="faint">{{ '业务站' if row.source == 'site' else '镜像' }}</td>
+        <td class="mono faint">{{ row.request_id }}</td>
+        <td class="faint">{{ row.actor }}</td>
+        <td class="mono">{{ row.action }}</td>
+        <td>
+          {% if row.ok %}<span class="tag tag--good">{{ row.ms }}ms</span>
+          {% else %}<span class="tag tag--bad">失败</span>{% endif %}
+        </td>
+        <td class="faint">{{ row.detail }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">没有匹配的日志。</p>
+  {% endif %}
+</section>
+
+</div>
+{% endblock %}

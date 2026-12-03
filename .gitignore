@@ -1,0 +1,34 @@
+.env
+*.pyc
+/.git/
+/.idea/
+/tmp/
+/work/
+/data/
+/.venv/
+/.vscode/
+
+# Local operations artifacts and credentials. Keep the tracked release PAUSE marker,
+# but never add new private handoff files, tokens, keys, or PEM material to Git.
+/.chatshare-ops/
+*.pem
+*.key
+*.token
+*.secret
+
+# Local process documents: evidence packets, review notes, ledgers.
+# These describe how the work was done, not the product, so they stay local.
+REVIEW_PACKET.md
+EVALUATOR*.md
+TASK_LEDGER.md
+KIMI_REVIEW.md
+KIMI_BRIEF_*.md
+handoff.md
+memory.md
+UPLOAD_PLAN.md
+
+# Nested local agent checkouts are not application source.
+/.claude/worktrees/
+
+# Private performance samples and replay captures.
+/perf/artifacts/

@@ -1,0 +1,41 @@
+.home-page.page { padding-top: 66px; }
+.sl-hero { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 42px; padding-bottom: 80px; }
+.sl-hero-copy { align-items: center; text-align: center; gap: 20px; }
+.hero-kicker { font-size: 12px; letter-spacing: .13em; color: var(--sl-text-2); }
+.sl-hero h1 { font-size: clamp(46px, 6.1vw, 88px); font-weight: 650; line-height: 1.16; letter-spacing: -.045em; }
+.sl-hero .hero-lead { font-size: 17px; }
+.sl-hero .actions { justify-content: center; }
+.sl-hero .hero-video { max-width: 990px; border: 0; }
+.home-page .sl-band {
+  margin: 0;
+  padding: clamp(36px, 6vw, 76px) 0;
+  background: var(--sl-surface);
+  color: var(--sl-ink);
+  border-block: 1px solid var(--sl-line);
+}
+.home-page .sl-band-inner { padding: 0; }
+.home-page .sl-band h2, .home-page .sl-trust h3 { color: var(--sl-ink); }
+.home-page .sl-trust p { color: var(--sl-text-3); }
+.home-page .sl-trust > div { border-color: var(--sl-line); }
+.hero-video { position: relative; min-width: 0; align-self: center; width: 100%; aspect-ratio: 16 / 9; border: 1px solid var(--sl-line); border-radius: 16px; background: #111; overflow: hidden; }
+.hero-video video { display: block; width: 100%; height: 100%; object-fit: contain; }
+.hero-video-play { position: absolute; inset: 50% auto auto 50%; transform: translate(-50%, -50%); display: grid; place-items: center; width: 72px; height: 72px; padding: 0; border: 1px solid #ffffff80; border-radius: 50%; background: #323232e8; color: #fff; cursor: pointer; }
+.hero-video-play:hover { background: #323232; }
+.hero-video-play:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+.hero-video-play svg { margin-left: 4px; }
+.hero-video-error { position: absolute; inset: 0 0 auto; margin: 0; padding: 12px; background: #111e; color: #fff; font-size: 14px; }
+@media (max-width: 1050px) {
+  .sl-hero { gap: 32px; }
+  .sl-hero .actions { gap: 10px; }
+}
+@media (max-width: 760px) {
+  .home-page.page { padding-top: 42px; }
+  .sl-hero { gap: 30px; padding-bottom: 48px; }
+  .sl-hero-copy { gap: 16px; }
+  .hero-kicker { letter-spacing: .07em; }
+  .sl-hero h1 { font-size: clamp(40px, 11.5vw, 58px); }
+  .sl-hero .hero-lead { font-size: 15px; }
+  .hero-video { border-radius: 12px; }
+  .sl-hero .actions { margin-top: 4px; }
+  .hero-video-play { width: 56px; height: 56px; }
+}

@@ -1,0 +1,78 @@
+/* Same monochrome palette and type stack as the commercial Product Gallery. */
+:root{color-scheme:light;accent-color:var(--cs-accent,#0F3D2E);--ink:var(--cs-text,#1A1917);--muted:var(--cs-text-muted,#6B6861);--line:var(--cs-border,#D8D5CF);--soft:var(--cs-bg-raised,#F3F2EE);--border:var(--cs-border,#D8D5CF);--font:var(--cs-font-ui,'Avenir Next','PingFang SC','Microsoft YaHei',system-ui,sans-serif)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cs-bg,#FAF9F6);color:var(--ink);font:14px/1.5 var(--font)}
+a{color:inherit;text-underline-offset:3px}
+button,input{font:inherit}
+button,.button{display:inline-flex;justify-content:center;align-items:center;min-height:44px;padding:0 12px;border:1px solid var(--cs-accent,#0F3D2E);border-radius:6px;background:var(--cs-accent,#0F3D2E);color:var(--cs-accent-fg,#FFFFFF);text-decoration:none;cursor:pointer}
+.secondary{border-color:var(--cs-border,#D8D5CF);background:var(--cs-bg,#FAF9F6);color:var(--cs-text,#1A1917)}
+.secondary:hover:not(:disabled){background:var(--soft)}
+button:disabled{border-color:var(--cs-border,#D8D5CF);background:var(--soft);color:var(--muted);cursor:default}
+:focus-visible{outline:2px solid var(--cs-accent,#0F3D2E);outline-offset:3px}
+form{margin:0}
+[hidden],#entry-status:empty{display:none!important}
+.sr-only,.skip-link:not(:focus){position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip-link:focus{position:absolute;z-index:2;top:0;left:12px;padding:12px;background:var(--cs-bg,#FAF9F6)}
+.site-header{border-bottom:1px solid var(--line)}
+.site-header-inner,main{width:min(1120px,calc(100% - 48px));margin:auto}
+.site-header-inner{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:62px}
+.sl-brand{font-size:21px;font-weight:750;letter-spacing:-.04em;text-decoration:none;flex:none}
+.site-header nav{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:4px 16px}
+.site-header nav>a:not(.button){display:inline-flex;align-items:center;min-height:44px;color:var(--muted);font-size:13px}
+main{padding:22px 0 30px}
+.directory-toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,235px) auto;align-items:center;gap:12px}
+.directory-toolbar h1,.rules-page h1{margin:0;font-size:clamp(24px,3vw,34px);letter-spacing:-.04em;line-height:1.2}
+.directory-toolbar input{width:100%;min-height:44px;border:1px solid var(--cs-border,#D8D5CF);border-radius:6px;padding:0 10px;background:var(--cs-bg,#FAF9F6);color:var(--cs-text,#1A1917)}
+.quota-line{margin:8px 0 10px;color:var(--muted);font-size:12.5px;line-height:1.7}
+.quota-line a{color:var(--ink);font-weight:650}
+.account-group{margin-top:12px}
+.account-group h2{margin:0;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px;font-weight:700}
+.account-seats{margin-left:8px;color:var(--muted);font-size:12px;font-weight:400;font-variant-numeric:tabular-nums}
+.account-row{display:grid;grid-template-columns:minmax(110px,1fr) 88px minmax(0,2fr);align-items:center;gap:12px;min-height:60px;padding:6px 0;border-bottom:1px solid var(--line);scroll-margin-top:12px}
+.account-row:target{background:var(--soft)}
+.account-seat-list{grid-column:1/-1;list-style:none;margin:0;padding:0}
+.account-seat-list li{display:flex;justify-content:space-between;align-items:center;min-height:36px;padding-inline:8px;border-top:1px solid var(--line);font-size:13px}
+.account-identity h3{margin:0;font-size:15px;line-height:1.35}
+.account-identity h3 a{text-decoration:none}
+.account-identity h3 a:hover{text-decoration:underline}
+.account-state,.account-occupancy span,.muted{color:var(--muted);font-size:12px}
+.account-occupancy,.account-quota{font-variant-numeric:tabular-nums}
+.account-occupancy{justify-self:start;white-space:nowrap}
+.account-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:5px 8px}
+.account-actions button,.account-actions .button{font-size:12px}
+.account-quota{margin:0;color:var(--muted);font-size:12px}
+.notice,#entry-status{margin:12px 0;padding:10px 12px;background:var(--soft);border-inline-start:2px solid var(--muted)}
+.notice p{margin:0 0 6px}
+.directory-help,.api-promo,footer{border-top:1px solid var(--line);margin:24px 0 0;padding-top:14px;color:var(--muted)}
+.directory-help h2,.transition h2,.api-promo h2,.rules-page h2{margin:0;color:var(--ink);font-size:16px}
+.directory-help p,.api-promo p{margin:4px 0}
+.api-promo{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.commercial-funnel{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:24px 0 0;padding:14px 0;border-top:1px solid var(--line)}
+.commercial-funnel p{margin:0;color:var(--muted);max-width:720px}
+.commercial-funnel-primary{align-items:flex-start;flex-direction:column;gap:10px;margin:18px 0;padding:18px;border:1px solid var(--line);border-radius:8px;background:var(--soft)}
+.commercial-funnel-primary p{color:var(--ink)}
+.commercial-funnel .button{flex:none}
+.tier-commercial-hint{margin:8px 0 0;color:var(--muted);font-size:12.5px}
+.tier-commercial-hint a{color:var(--ink);font-weight:650}
+.rules-page{max-width:740px}
+.return-link{display:inline-flex;align-items:center;min-height:44px}
+.rules-page table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px;margin:16px 0}
+.rules-page th,.rules-page td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+.rules-page thead{background:var(--soft)}
+@media(max-width:640px){
+  .site-header-inner,main{width:calc(100% - 28px)}
+  main{padding-top:12px}
+  .site-header-inner{min-height:52px}
+  .site-header-inner .sl-brand{font-size:19px}
+  .site-header nav{gap:2px 6px}
+  .site-header nav>a:not(.button),.site-header nav button,.site-header nav .button{font-size:12px;padding-inline:5px}
+  .directory-toolbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px}
+  .directory-toolbar h1{font-size:22px}
+  .directory-toolbar input,.directory-toolbar button{font-size:12px;padding-inline:6px}
+  .account-row{grid-template-columns:minmax(0,1fr) auto;gap:0 10px;min-height:64px;padding:5px 0}
+  .account-actions{grid-column:1/-1;justify-content:flex-start}
+  .account-actions .secondary{padding-inline:8px}
+  .account-quota{margin-right:auto}
+  .api-promo,.commercial-funnel{align-items:flex-start;flex-direction:column}
+}
+@media(max-width:360px){.quota-line{font-size:12px}}

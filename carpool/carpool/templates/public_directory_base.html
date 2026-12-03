@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}公益席位{% endblock %} · ChatShare</title>
+  <link rel="stylesheet" href="/static/shenlin-tokens.css?v={{ shenlin_tokens_version }}">
+  <link rel="stylesheet" href="/static/public-directory.css?v={{ directory_css_version }}">
+  {% block scripts %}{% endblock %}
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+  <header class="site-header"><div class="site-header-inner">
+    <a class="sl-brand" href="/">ChatShare</a>
+    <nav aria-label="公益导航">
+      <a href="/feedback">反馈</a>
+      {% if commercial_home %}<a href="{{ commercial_home }}">商业站 ↗</a>{% endif %}
+      {% if account_login and signed_in %}
+      <form action="/auth/signout" method="post"><button type="submit" class="secondary">退出公益站</button></form>
+      {% elif account_login %}<a class="button" href="/auth/start">登录或注册 ↗</a>{% endif %}
+    </nav>
+  </div></header>
+  <main id="main" {% block main_attributes %}{% endblock %}>{% block content %}{% endblock %}</main>
+</body>
+</html>

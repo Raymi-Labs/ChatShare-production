@@ -1,0 +1,58 @@
+name: Public benefit tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: ['carpool/**', 'mirror-mvp/**', 'scripts/e2e/release/**', '.github/workflows/public-benefit-tests.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    name: test-${{ matrix.component }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        component: [carpool, mirror-mvp]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: |
+          python -m pip install --require-hashes -r carpool/requirements.txt -r mirror-mvp/requirements.txt -r carpool/requirements-dev.txt
+      - name: Static gates
+        run: |
+          python tools/gates/check.py --ratchet
+          python -m pytest -q tools/gates/test_check.py
+      - name: Full component suite
+        working-directory: ${{ matrix.component }}
+        env:
+          PYTHON_DOTENV_DISABLED: '1'
+          PYTHONPATH: .
+        run: python -m pytest -q --tb=short --junitxml=../test-${{ matrix.component }}.xml
+      - name: Retain JUnit evidence in logs
+        if: always()
+        run: python carpool/deploy/ci_test_report.py test-${{ matrix.component }}.xml
+      - name: Public borrow contract
+        if: matrix.component == 'carpool'
+        run: |
+          python -m pytest -q scripts/e2e/release/test_check_public_borrow.py
+          node --check scripts/e2e/release/public-borrow.cjs
+  dependency-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pip-audit==2.10.1
+      - name: Audit locked runtime packages
+        run: pip-audit -r carpool/requirements.txt -r mirror-mvp/requirements.txt --no-deps --disable-pip

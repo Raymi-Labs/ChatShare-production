@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}这件事做不了 · ChatShare{% endblock %}
+{% block page_class %} page--narrow{% endblock %}
+
+{#
+  业务拒绝页。
+
+  `errors.py` 里的消息都是写给用户的中文，直接显示。
+  **一定要有回去的按钮**——一个没有出口的错误页会让用户点浏览器后退，
+  而后退到一个 POST 上会弹「重新提交表单吗」，于是他又试一次，又失败。
+#}
+
+{% block body %}
+<section class="card stack">
+  <div class="card-head"><h1>这件事现在做不了</h1></div>
+  <p class="muted">{{ reason }}</p>
+  <div class="btn-row">
+    <a class="btn" href="{{ '/dashboard' if user else '/' }}">回到{{ '概览' if user else '首页' }}</a>
+    <a class="btn btn--quiet" href="/store">看套餐</a>
+  </div>
+  {% if request_id %}
+  {# 请求号：用户念给客服，客服在后台按它查到**这一次**请求。
+     **它必须出现在用户看得到的地方**——只在日志里的话，报障时没人知道是哪一个。 #}
+  <p class="faint" style="margin-top:var(--s5)">
+    如果这件事重复发生，把这个号告诉客服：
+    <span class="mono">{{ request_id }}</span>
+  </p>
+  {% endif %}
+</section>
+{% endblock %}

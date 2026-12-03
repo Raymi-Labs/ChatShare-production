@@ -1,0 +1,99 @@
+{% extends "admin_base.html" %}
+{% block admin_title %}出口{% endblock %}
+
+{#
+  出口：上游号从哪个地址出去。
+
+  **同一个号的所有用户必须走同一个出口。** 一个账号在几分钟内从多个国家登录，
+  是封号信号里最明显的那种——而封号的后果由同车的所有人承担。
+
+  所以出口是**号上的属性**，不是请求上的：用户在哪个网络、用不用代理，
+  都不影响这件事。这一页只管「哪个号从哪出去」。
+#}
+
+{% block admin %}
+<div class="stack">
+
+<section class="card">
+  <div class="card-head"><h1>出口</h1></div>
+  <p class="muted">
+    `socks5://host:port` 或 `http://host:port`；留空表示直连。
+    一个出口默认最多挂 3 个号——再多，几个号就被同一个地址绑在一起，
+    一个出事会带着其他的。
+  </p>
+  <form method="post" action="/admin/egress" class="btn-row" style="flex-wrap:wrap"><input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+    <label class="field" style="flex:2">
+      <input type="text" name="url" required placeholder="socks5://1.2.3.4:1080"
+             class="mono">
+    </label>
+    <label class="field" style="flex:1">
+      <input type="text" name="label" placeholder="备注名（哪家的、哪个地区）">
+    </label>
+    <label class="field">
+      <input type="number" name="max_accounts" value="3" min="1" max="10"
+             style="width:5rem" aria-label="最多挂几个号">
+    </label>
+    <button class="btn" type="submit">加一个出口</button>
+  </form>
+</section>
+
+<section class="card">
+  {% if rows %}
+  <table>
+    <thead><tr><th>出口</th><th>地址</th><th>出口 IP / 时区</th><th>已挂 / 上限</th><th>状态</th><th></th></tr></thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td>{{ row.egress.label or '—' }}</td>
+        <td class="mono faint">{{ row.egress.url or '直连' }}</td>
+        <td class="mono faint">
+          {{ row.egress.exit_ip or '未探测' }} / {{ row.egress.timezone or '未定' }}
+        </td>
+        <td class="num">{{ row.used }} / {{ row.egress.max_accounts }}</td>
+        <td>
+          {% if row.egress.state == 'active' %}<span class="tag tag--good">在用</span>
+          {% elif row.egress.state == 'paused' %}<span class="tag tag--warn">停用</span>
+          {% else %}<span class="tag">下线</span>{% endif %}
+        </td>
+        <td style="text-align:right">
+          {% for state, label in (('active', '在用'), ('paused', '停用'), ('off', '下线')) %}
+          <form method="post" action="/admin/egress/{{ row.egress.egress_id }}/state"
+                style="display:inline"><input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+            <input type="hidden" name="state" value="{{ state }}">
+            <button class="btn btn--quiet" type="submit"
+                    {% if row.egress.state == state %}disabled aria-disabled="true"{% endif %}>
+              {{ label }}
+            </button>
+          </form>
+          {% endfor %}
+        </td>
+      </tr>
+      <tr>
+        <td colspan="6">
+          {# 身份锚点：IP/时区在建档时固化，这里只做人工修正。改了它不会自动
+             改已有号的档案——那是另一个显式动作。 #}
+          <form method="post" action="/admin/egress/{{ row.egress.egress_id }}/geo"
+                class="btn-row" style="flex-wrap:wrap"><input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+            <label class="field">
+              <input type="text" name="exit_ip" class="mono" placeholder="出口 IP（IPv4/IPv6）"
+                     value="{{ row.egress.exit_ip }}">
+            </label>
+            <label class="field">
+              <input type="text" name="timezone" class="mono"
+                     placeholder="IANA 时区，例如 Asia/Tokyo"
+                     value="{{ row.egress.timezone }}">
+            </label>
+            <button class="btn btn--quiet" type="submit">修正地理锚点</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">还没有出口，号都在直连。</p>
+  {% endif %}
+</section>
+
+</div>
+{% endblock %}

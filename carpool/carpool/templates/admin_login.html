@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}管理员登录 · ChatShare{% endblock %}
+{% block page_class %} page--narrow{% endblock %}
+
+{#
+  管理员登录：用户名 + 密码，和乘客的邮箱登录是两套东西。
+
+  这一页**没有注册、没有找回密码**——管理员是内部几个人，创建和重置
+  都走命令行（`python -m carpool.grant_admin`）。页面上的「忘记密码」
+  在这里只会变成一个猜用户名的入口。
+#}
+
+{% block body %}
+<section class="card stack">
+  <div class="card-head"><h1>管理员登录</h1></div>
+
+  <form method="post" action="/admin/login" class="stack"><input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+    <label class="field">
+      <span>用户名</span>
+      <input type="text" name="username" required autocomplete="username"
+             autofocus>
+    </label>
+
+    <label class="field">
+      <span>密码</span>
+      <input type="password" name="password" required autocomplete="current-password">
+    </label>
+
+    <button class="btn btn--block" type="submit">登录</button>
+  </form>
+</section>
+{% endblock %}

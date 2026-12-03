@@ -1,0 +1,79 @@
+# chatshare.tv —— 主域，切换时它指向 OVH 上的业务站。
+#
+# 这一份是照 `chatshare-next`（next.chatshare.tv）改的：同一个业务站、同一套
+# 反向代理参数，只换域名。它**必须提前准备好**——2026-10-15 查过，OVH 上原来
+# 只有 `chat.` 和 `next.` 两块，裸域没有站点：DNS 一改，用户会落到 nginx 的
+# 默认站（一个 404），而那时候我们已经在喊「切完了」。
+#
+# ## 两段式安装（和 next. 一样）
+#
+# 证书不存在时 443 段会让 `nginx -t` 直接失败，一次装上就是把一次部署变成一次
+# 故障。所以次序是：先装 80 段 → certbot 签证书 → 再装 443 段。
+#
+# ```bash
+# # 1) 先只有 80 段（含 acme 挑战的路径）
+# scp deploy/cutover/chatshare-tv-80.conf root@ovh:/etc/nginx/sites-enabled/chatshare-tv
+# ssh root@ovh 'nginx -t && systemctl reload nginx'
+# # 2) 证书（DNS 已经指向本机之后）
+# ssh root@ovh 'certbot certonly --webroot -w /var/www/html -d chatshare.tv -d www.chatshare.tv --non-interactive'
+# # 3) 换成完整的那一份
+# scp deploy/cutover/chatshare-tv.conf root@ovh:/etc/nginx/sites-enabled/chatshare-tv
+# ssh root@ovh 'nginx -t && systemctl reload nginx'
+# ```
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name chatshare.tv www.chatshare.tv;
+    location ^~ /.well-known/acme-challenge/ { root /var/www/html; }
+    location / { return 301 https://$host$request_uri; }
+}
+
+server {
+    listen 443 ssl http2;
+    server_name chatshare.tv www.chatshare.tv;
+
+    ssl_certificate     /etc/letsencrypt/live/chatshare.tv/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/chatshare.tv/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+
+    # 业务站不接受上传。
+    client_max_body_size 1m;
+
+    gzip on;
+    gzip_vary on;
+    gzip_comp_level 5;
+    gzip_min_length 1024;
+    gzip_types text/plain text/css application/json image/svg+xml;
+
+    # 内部接口不从公网开放（镜像在容器内网上走，不需要经过这里）。
+    location ^~ /internal/ { return 404; }
+
+    location ^~ /static/ {
+        proxy_pass http://127.0.0.1:60432;
+        proxy_set_header Host $host;
+        expires 30d;
+        add_header Cache-Control "public, immutable";
+    }
+
+    location = /feedback {
+        client_max_body_size 10m;
+        proxy_pass http://127.0.0.1:60432;
+        proxy_http_version 1.1;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 30s;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+
+    location / {
+        proxy_pass http://127.0.0.1:60432;
+        proxy_http_version 1.1;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 30s;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+}

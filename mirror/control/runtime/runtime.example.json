@@ -1,0 +1,19 @@
+{
+  "api_key": "REPLACE_WITH_PRIVATE_RANDOM_RUNTIME_KEY",
+  "port": 8793,
+  "profiles_dir": "/var/lib/chatshare-linux-chrome/vm-plus-pool-1/profiles",
+  "chrome": "/usr/bin/google-chrome",
+  "chrome_version": "REPLACE_WITH_APPROVED_FULL_VERSION",
+  "novnc_dir": "/opt/chatshare-novnc",
+  "slots": {
+    "vm-plus-pool-1": {
+      "timezone": "REPLACE_WITH_PROBED_TIMEZONE",
+      "proxy_id": "REPLACE_WITH_PANEL_PROXY_ID"
+    }
+  },
+  "cdp_port": 9223,
+  "vnc_port": 5901,
+  "websockify_port": 6081,
+  "bridge_port": 11090,
+  "display": 91
+}

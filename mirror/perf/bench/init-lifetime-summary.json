@@ -1,0 +1,29 @@
+{
+  "scope": "synthetic slow bootstrap, headful 390x844; not whole-site performance",
+  "samplesPerVariant": 10,
+  "variants": {
+    "baseline": {
+      "p50Ms": 22055,
+      "p75Ms": 22060,
+      "p95Ms": 22067,
+      "modelsRequests": [
+        2
+      ],
+      "initRequests": [
+        2
+      ]
+    },
+    "candidate": {
+      "p50Ms": 16041,
+      "p75Ms": 16048,
+      "p95Ms": 16061,
+      "modelsRequests": [
+        1
+      ],
+      "initRequests": [
+        1
+      ]
+    }
+  },
+  "p75ReductionPercent": 27.3
+}

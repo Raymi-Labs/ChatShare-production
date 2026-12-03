@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}付款 · ChatShare{% endblock %}
+{% block page_class %} page--narrow{% endblock %}
+
+{#
+  付款页：订单摘要在上、支付动作在中、说明在下。
+
+  **付款成功不依赖用户回到这一页。** 回调一到就开通，所以页面上明确这么写，
+  让用户不要守着它等（PRD 要的）。这也是为什么「返回本站」那一步不结算：
+  浏览器跳转是可以被伪造的，而这里放的是真钱。
+
+  两个按钮形态：
+
+  * `payable`（真实渠道配好了）→ 跳到收银台。「去付款」是一个表单而不是链接：
+    收银台地址里有签名，重新拼一次比缓存一个地址好——订单状态可能在用户
+    回头点第二次时已经变了。
+  * 没配渠道时是 mock 付款，只在本地/验收用（`allow_mock`）。真机上它不该出现，
+    一个能自己点「我已付款」的按钮在接了真实渠道之后是一把后门。
+#}
+
+{% block body %}
+<section class="card stack">
+  <div class="card-head">
+    <h1>付款</h1>
+    <span class="tag">待支付</span>
+  </div>
+
+  <table>
+    <tbody>
+      <tr><td class="muted">商品</td>
+          <td style="text-align:right">
+            {% if order.upgraded_from %}
+              {{ order.tier.capitalize() }} 独享升级（从 {{ order.upgraded_from }} 人车）
+            {% else %}
+              {{ order.tier.capitalize() }} · {{ order.seats }} 人拼车 {{ order.days }} 天
+            {% endif %}
+          </td></tr>
+      <tr><td class="muted">金额</td>
+          <td style="text-align:right" class="num"><strong>{{ order.amount_minor | money }}</strong></td></tr>
+      <tr><td class="muted">订单号</td>
+          <td style="text-align:right" class="mono">{{ order.order_id }}</td></tr>
+      <tr><td class="muted">有效至</td>
+          <td style="text-align:right" class="num">{{ deadline | moment }}</td></tr>
+    </tbody>
+  </table>
+
+  {% if payable %}
+  <form method="post" action="/pay/{{ order.order_id }}/go">
+    <button class="btn btn--block btn--big" type="submit">
+      去{{ '支付宝' if method == 'alipay' else '微信' }}付款 {{ order.amount_minor | money }}
+    </button>
+  </form>
+  <p class="hint">
+    付款完成后回到本站即自动开通。金额请勿修改，改过的订单对不上账，我们只能退款。
+  </p>
+  {% elif allow_mock %}
+  <form method="post" action="/pay/{{ order.order_id }}">
+    <button class="btn btn--block btn--big" type="submit">我已付款（模拟）</button>
+  </form>
+  <p class="hint">
+    这是测试用的模拟付款，点一下等于收到了钱。接入真实支付后这里是收银台入口。
+  </p>
+  {% else %}
+  <p class="note note--warn">
+    支付渠道暂时不可用，这笔订单无法付款。请稍后再试，或者联系我们。
+  </p>
+  {% endif %}
+
+  <p class="faint">
+    付款到账会立即开通，<strong>不需要停在这一页等</strong>。
+    15 分钟内没付款，订单自动关闭{% if not order.upgraded_from %}，席位放回去{% endif %}。
+  </p>
+
+  <div class="btn-row">
+    <a class="btn btn--quiet" href="/orders/{{ order.order_id }}">订单详情</a>
+    <a class="btn btn--quiet" href="/dashboard">回到概览</a>
+  </div>
+</section>
+{% endblock %}

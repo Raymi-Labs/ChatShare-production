@@ -1,0 +1,176 @@
+# chat.chatshare.tv — the V3 mirror, standing beside the existing sites.
+#
+# Orange-cloud (proxied) A records pointing at this machine. Measured from a
+# mainland connection without a proxy: 12-15 KB/s reaching this box directly,
+# against 577 KB/s - 3.3 MB/s through the Cloudflare edge — the same 3 MB file.
+# SSE passes through the edge unchanged (a streamed reply was verified end to
+# end). The connector hosts and `dil.` are separate names in server_name below;
+# two-level names cannot be proxied on a free certificate, which is why the
+# runner lives at the one-level `dil.chatshare.tv`.
+#
+# Two stages on purpose: the plain block exists first so certbot's webroot
+# challenge can be answered, and the TLS block is added once the certificate is
+# there. Installing both at once fails `nginx -t`, which is how a deploy turns
+# into an outage.
+#
+# Everything goes to the mirror on 60411 — its own container, its own port, so
+# nothing here can reach the other sites on this host.
+
+server {
+    listen 80;
+    # The connector hosts, and they are not decoration: the deep research panel
+    # is an iframe whose URL the frontend builds as `<connector label>.<sandbox
+    # hostname>`, so the widget arrives at a **subdomain of ours** — measured:
+    # `connector-openai-deep-research.chat.chatshare.tv`. Until this name
+    # resolved and had a certificate, that iframe was a Chrome error page, the
+    # handshake between it and the page never happened, and the panel stayed a
+    # 24-pixel grey bar. It worked on localhost because browsers resolve
+    # `*.localhost` to 127.0.0.1 themselves — which is exactly why it was never
+    # caught before a real domain.
+    #
+    # Named rather than wildcarded because Cloudflare's certificate covers
+    # `*.chatshare.tv` — one level — and these are two, so a proxied wildcard
+    # here would fail TLS. The labels are the connector ids with underscores
+    # turned into dashes, and the full set is in the bundle's own enum.
+    server_name chat.chatshare.tv
+                connector-openai-deep-research.chat.chatshare.tv
+                connector-openai-deep-research-work.chat.chatshare.tv
+                connector-openai-browser.chat.chatshare.tv
+                connector-openai-ledger.chat.chatshare.tv
+                connector-openai-olympic.chat.chatshare.tv
+                # The reply widget's runner, moved here from
+                # cdn.platform.openai.com because that host refuses mainland
+                # addresses (mirror/config.py RUNNER_HOST). Without it a passenger
+                # with no proxy sees every reply as "此回复无法加载".
+                dil.chatshare.tv;
+    location ^~ /.well-known/acme-challenge/ { root /var/www/html; }
+    location / { return 301 https://$host$request_uri; }
+}
+
+server {
+    listen 443 ssl http2;
+    # The connector hosts, and they are not decoration: the deep research panel
+    # is an iframe whose URL the frontend builds as `<connector label>.<sandbox
+    # hostname>`, so the widget arrives at a **subdomain of ours** — measured:
+    # `connector-openai-deep-research.chat.chatshare.tv`. Until this name
+    # resolved and had a certificate, that iframe was a Chrome error page, the
+    # handshake between it and the page never happened, and the panel stayed a
+    # 24-pixel grey bar. It worked on localhost because browsers resolve
+    # `*.localhost` to 127.0.0.1 themselves — which is exactly why it was never
+    # caught before a real domain.
+    #
+    # Named rather than wildcarded because Cloudflare's certificate covers
+    # `*.chatshare.tv` — one level — and these are two, so a proxied wildcard
+    # here would fail TLS. The labels are the connector ids with underscores
+    # turned into dashes, and the full set is in the bundle's own enum.
+    server_name chat.chatshare.tv
+                connector-openai-deep-research.chat.chatshare.tv
+                connector-openai-deep-research-work.chat.chatshare.tv
+                connector-openai-browser.chat.chatshare.tv
+                connector-openai-ledger.chat.chatshare.tv
+                connector-openai-olympic.chat.chatshare.tv
+                # The reply widget's runner, moved here from
+                # cdn.platform.openai.com because that host refuses mainland
+                # addresses (mirror/config.py RUNNER_HOST). Without it a passenger
+                # with no proxy sees every reply as "此回复无法加载".
+                dil.chatshare.tv;
+
+    ssl_certificate     /etc/letsencrypt/live/chat.chatshare.tv/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/chat.chatshare.tv/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+
+    client_max_body_size 100m;
+
+    # Compression, and it is not an optimisation — it is most of the page weight.
+    # Measured on this host: the SPA's own JS chunks are 5.7 MB, 4.7 MB and 3.7 MB
+    # *uncompressed*, and a cold load moves 26.4 MB and takes 35 seconds over a
+    # link that does 985 KB/s. The same bundles gzip to about a third, which is
+    # the gap the mirror cannot close by itself: it decodes a body in order to
+    # rewrite it, so what arrives here is plain text, and if nginx does not
+    # re-encode it the browser pays for every byte that was thrown away.
+    #
+    # The inherited `gzip on` in this host's nginx.conf carries nginx's default
+    # `gzip_types`, which is `text/html` alone — so the HTML was compressed and
+    # every script and stylesheet was not, which is exactly backwards.
+    gzip on;
+    gzip_vary on;
+    gzip_proxied any;
+    gzip_comp_level 5;
+    gzip_min_length 1024;
+    gzip_types
+        text/plain text/css text/xml
+        application/javascript text/javascript application/json
+        application/xml application/rss+xml
+        image/svg+xml application/wasm application/manifest+json;
+
+    # The content-hashed assets. They are the entire weight of the page — 26 MB
+    # of it against 100 KB of everything else — and they get their own location
+    # for one reason: **gzip needs a buffered response**. The API location below
+    # must stream (the chat reply is an event stream), and `proxy_buffering off`
+    # there silently disables the gzip filter for the whole server block; enabling
+    # gzip_types alone was measured and changed nothing at all, the scripts still
+    # came back at 5,720,712 bytes.
+    location ^~ /cdn/ {
+        proxy_pass http://127.0.0.1:60431;
+        proxy_http_version 1.1;
+
+        # Buffered here, unlike the API, so the filter has something to compress.
+        # The buffers are raised because these bodies run to several megabytes and
+        # the default 4k/8k pair would spill each one to a temp file first.
+        proxy_buffering on;
+        proxy_buffers 16 64k;
+        proxy_busy_buffers_size 128k;
+
+        proxy_connect_timeout 15s;
+        proxy_read_timeout 3600s;
+
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        # logging v2 (M2): the client must not vouch for its own request number.
+        proxy_set_header X-CS-Edge-Trusted "";
+        proxy_set_header X-CS-Edge-Context "";
+    }
+
+    location ^~ /internal/ { return 404; }
+    location / {
+        proxy_pass http://127.0.0.1:60431;
+        proxy_http_version 1.1;
+
+        # The header buffer has to be bigger than nginx's default, and this is not
+        # a guess: with the default, every page load answered 502 while the mirror
+        # itself was answering 200 — `upstream sent too big header`. Upstream sends
+        # a ~5.7 KB Content-Security-Policy and a session split across several
+        # Set-Cookie headers, and all of it is forwarded verbatim because that is
+        # the whole point of the mirror.
+        proxy_buffer_size 32k;
+        proxy_buffers 8 32k;
+        proxy_busy_buffers_size 64k;
+
+        # Buffering stays off: the chat reply is an event stream, and buffering it
+        # delays the first token until the whole turn is finished.
+        proxy_buffering off;
+        proxy_request_buffering off;
+        proxy_cache off;
+
+        # Long-lived: a stream can stay open for minutes, and a research turn for
+        # longer. The mirror's own upstream timeout is 300s, so this only has to be
+        # generous, not infinite.
+        proxy_connect_timeout 15s;
+        proxy_send_timeout 3600s;
+        proxy_read_timeout 3600s;
+
+        # The Host the mirror sees is what decides whether it serves the chat page
+        # or the deep research sandbox — it compares this against
+        # MIRROR_PUBLIC_ORIGIN. Passing it unchanged is what makes the test host a
+        # chat host rather than a sandbox host.
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        # logging v2 (M2): the client must not vouch for its own request number.
+        proxy_set_header X-CS-Edge-Trusted "";
+        proxy_set_header X-CS-Edge-Context "";
+    }
+}

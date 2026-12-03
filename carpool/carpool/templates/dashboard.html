@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block title %}概览 · ChatShare{% endblock %}
+{% block page_class %} page--focus{% endblock %}
+
+{#
+  Dashboard。
+
+  第一眼只回答一个问题：**我现在能不能用，从哪里进。**
+  所以「进入聊天」在任何状态下都是视觉最强的元素，而页面的形态由权益状态决定。
+
+  首屏数据全部来自本地库、服务端直接渲染进 HTML——不等前端再请求接口，
+  也不依赖任何上游请求。这是 PRD 03 的硬要求，也是 LCP ≤ 1.0s 的唯一做法。
+  所以这里没有骨架屏：1 秒内能画完的页面，闪一下反而让人跟不上。
+#}
+
+{% block body %}
+<div class="stack">
+
+{% if not user.verified %}
+<div class="note note--warn">
+  邮箱还没验证。验证之后才能购买——它是订单的归属依据。
+  <form method="post" action="/verify/resend" style="display:inline">
+    <button class="btn btn--quiet" type="submit">重新发送验证邮件</button>
+  </form>
+</div>
+{% endif %}
+
+{% if pending %}
+<div class="note">
+  有一笔订单正在确认（{{ pending.order_id }}，{{ pending.amount_minor | money }}）。
+  收到付款会立即开通，不需要停在这个页面等。
+</div>
+{% endif %}
+
+{# 公告横幅：**一次只弹一条**（最近的一条未读），关掉之后才轮到下一条。
+   关闭按钮是一个真的表单（POST），不是一个能点的 ×：关掉要写进库，
+   而写库用 GET 会被预取。 #}
+{% if banner %}
+<div class="note">
+  <strong>{{ banner.title }}</strong>
+  <div style="margin-top:var(--s2)">{{ banner.body.split('\n\n')[0] }}</div>
+  <div class="btn-row" style="margin-top:var(--s3)">
+    <a class="btn btn--quiet" href="/announcements">看全部公告</a>
+    <form method="post" action="/announcements/{{ banner.announcement_id }}/read">
+      <button class="btn btn--quiet" type="submit">知道了</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{# ---------------------------------------------------------------- 权益卡 #}
+
+{% if cards %}
+<div class="grid">
+  {% for card in cards %}
+  {% set ent = card.ent %}
+  <section class="card ent ent--{{ ent.tier }}{{ ' ent--off' if not card.usable }}">
+    <div class="card-head">
+      <h2>{{ card.label }}</h2>
+      {% if card.usable %}
+        <span class="tag tag--good">可用</span>
+      {% elif card.in_retention %}
+        <span class="tag tag--warn">已到期</span>
+      {% else %}
+        <span class="tag">已结束</span>
+      {% endif %}
+    </div>
+
+    <p class="ent-when num">{{ left(ent.ends_at, now) }}</p>
+    {% if card.seat %}
+    {# 席位号给的是「这是我的位子」这个确认。用户报障时也要念它。 #}
+    <p class="faint">你的席位 <span class="mono">{{ card.seat }}</span></p>
+    {% endif %}
+
+    {# 到期前 7/3/1 天提醒，1 天时变红。PRD 04 的节奏。
+
+       **提醒条不重复上面那个数。** 上面 3 天以内已经是倒计时了，
+       这里再写一次「还有 2 天」会和「还剩 1 天 23 小时」对不上——
+       一个向上取整一个向下取整，看起来就像我们算错了。
+       所以超过 3 天时这里补一个天数（上面显示的是日期），
+       3 天以内这里只说该做什么。 #}
+    {% if card.usable and days_left(ent.ends_at, now) <= 7 %}
+      {% set days = days_left(ent.ends_at, now) %}
+      <p class="note {{ 'note--bad' if days <= 1 else 'note--warn' }}"
+         style="margin-top:var(--s4)">
+        {% if days <= 1 %}今天就到期了。续费后可以接着用，对话都还在。
+        {% elif ent.ends_at - now <= 3 * 86400 %}快到期了，续费后天数接着原到期日往后算。
+        {% else %}还有 {{ days }} 天到期。现在续费不吃亏，天数接在后面。{% endif %}
+      </p>
+    {% elif card.in_retention %}
+      <p class="note note--warn" style="margin-top:var(--s4)">
+        已经到期了。<strong>{{ days_left(ent.retained_until, now) }} 天内</strong>续费可以回到原席位，
+        对话都还在；超过就把位子放给别人了。
+      </p>
+    {% endif %}
+
+    <div class="btn-row" style="margin-top:var(--s5)">
+      {% if card.usable %}
+        <form method="post" action="/chat/enter" style="flex:1">
+          {# **带上这张卡自己的权益。** 不带的话服务端只能按「最晚到期的那张」挑，
+             多权益的人（Plus + Pro 并存是产品明确支持的）三张卡点下去进的是
+             同一个席位，另外两张等于进不去——画出来的卡点不到，比不画更糟。 #}
+          <input type="hidden" name="entitlement_id" value="{{ ent.entitlement_id }}">
+          <button class="btn btn--block" type="submit">进入聊天</button>
+        </form>
+        <a class="btn btn--ghost" href="/store">续费</a>
+        {# 拼车的人可以补差价升独享。入口什么时候出现是**业务规则**，
+           由 Card 决定（独享的人、免费席位都看不到它）。 #}
+        {% if card.upgradable %}
+        <a class="btn btn--ghost" href="/upgrade/{{ ent.entitlement_id }}">升独享</a>
+        {% endif %}
+      {% else %}
+        <a class="btn btn--block" href="/store">{{ '续费' if card.in_retention else '再次购买' }}</a>
+      {% endif %}
+    </div>
+  </section>
+  {% endfor %}
+</div>
+{% else %}
+
+{# 没有权益：讲清楚这是什么、多少钱、从哪开始；能领免费的就把那个入口给他。 #}
+<section class="card">
+  <div class="card-head"><h1>还没有可用的席位</h1></div>
+  <p class="muted">
+    ChatShare 是 ChatGPT 拼车：几个人合用一个 Plus 账号，
+    <strong>每个人只看得到自己的对话</strong>，额度也是分开的。
+  </p>
+  <div class="btn-row" style="margin-top:var(--s5)">
+    <a class="btn" href="/store">查看套餐</a>
+    {% if free_left > 0 %}
+      {% if user.verified %}
+      <form method="post" action="/free/claim">
+        <button class="btn btn--quiet" type="submit">领一个免费席位</button>
+      </form>
+      {% else %}
+      <span class="faint" style="align-self:center">验证邮箱之后可以领一个免费席位</span>
+      {% endif %}
+    {% endif %}
+  </div>
+  {% if free_left > 0 and user.verified %}
+  <p class="hint">
+    免费车队是同一个产品、同一套隔离，只是一辆车坐的人多一些。
+    一人一个，领了就一直在（除非这个号下线）。
+  </p>
+  {% endif %}
+</section>
+{% endif %}
+
+{# ---------------------------------------------------------------- 快捷入口 #}
+
+<section class="card">
+  <div class="card-head"><h3>其他</h3></div>
+  <div class="btn-row">
+    <a class="btn btn--quiet" href="/orders">我的订单</a>
+    <a class="btn btn--quiet" href="/usage">用量</a>
+    {# 换过号的人要在这里找得到旧对话：聊天页的侧栏只显示现在这个号上的。 #}
+    <a class="btn btn--quiet" href="/history">我的历史</a>
+    <a class="btn btn--quiet" href="/account">账户设置</a>
+    <a class="btn btn--quiet" href="/store">套餐与价格</a>
+  </div>
+  {% if joined_days %}
+  <p class="faint" style="margin-top:var(--s4)">已经用了 {{ joined_days }} 天。</p>
+  {% endif %}
+</section>
+
+</div>
+{% endblock %}

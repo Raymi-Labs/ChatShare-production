@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}套餐与价格 · ChatShare{% endblock %}
+{% block page_class %} page--focus{% endblock %}
+
+{#
+  商品页。
+
+  用户选的是**档位 → 车型 → 时长**，所以页面就是这个顺序：一个档位一节，
+  一节里每个车型一行，30 天是那一行的主价，7/90 折在行内。
+
+  **默认只展示 30 天**（PRD Q47）：并排三个价格会让人开始比单价、算哪个划算，
+  然后犹豫；一个推荐价加一个「其他时长」，大部分人直接买推荐的那个。
+
+  **混车对用户不可见**（已确认决定）：他买的是「3 人拼车」这个车型，
+  至于那辆车现在坐着几个买 5 人车的人，和他无关，页面上一个字都不提。
+  合同上他只需要一句话成立：和我共用这个号的人，不会超过我买的车型。
+
+  行里的每个数字都来自 `Plan`，模板不做判断——「还剩几个」如果在这里现算，
+  它就有了第二个定义，而两个定义迟早会不一致。
+#}
+
+{% block body %}
+<div class="stack">
+
+<section class="card">
+  <div class="card-head"><h1>套餐与价格</h1></div>
+  <p class="muted">
+    和官方一样的 ChatGPT，按席位分开：对话、历史和上传的文件都只有你自己看得到。
+  </p>
+</section>
+
+{% for title, blurb, rows in sections %}
+<section class="stack-tight">
+  <div class="card-head">
+    <h2>{{ title }}</h2>
+    <span class="faint">{{ blurb }}</span>
+  </div>
+
+  <div class="grid">
+  {% for plan in rows %}
+    <section class="card ent ent--{{ plan.offer.tier }}" id="{{ plan.offer.offer_id }}">
+      <div class="card-head">
+        <h3>{{ plan.offer.label.split(' · ')[1] }}</h3>
+        {% if plan.left > 0 %}
+          <span class="tag tag--good">还剩 {{ plan.left }} 个席位</span>
+        {% elif plan.owned %}
+          <span class="tag">已购买</span>
+        {% else %}
+          <span class="tag tag--warn">暂时售罄</span>
+        {% endif %}
+      </div>
+      <p class="ent-when num">{{ plan.offer.yuan }}</p>
+      <p class="faint">
+        {{ plan.offer.days }} 天 · 每天约
+        {{ '%.1f' | format(plan.offer.price_minor / 100 / plan.offer.days) }} 元
+      </p>
+
+      <div class="btn-row" style="margin-top:var(--s5)">
+        {% if not user %}
+          <a class="btn btn--block" href="/register">注册后购买</a>
+        {% elif plan.left <= 0 and not plan.owned %}
+          {# 售罄按钮**灰着留在原位**，不隐藏：用户要看得到「这里有个东西，
+             只是现在不能点」，而不是以为我们下架了。 #}
+          <button class="btn btn--block" aria-disabled="true" disabled>暂时售罄</button>
+          {# **售罄时要指路。** 判据那句是「售罄标『暂时售罄』并列出同档有空位的
+             车型」——他想要的是「5 人拼车」，不是「什么都买不到」，而那是同一档
+             里就有的东西。只列同档：跨档引过去是在卖另一个价位的商品。 #}
+          {% if plan.siblings %}
+          <p class="faint" style="margin-top:var(--s3)">
+            同档还有位子：
+            {% for other in plan.siblings %}<a href="#{{ other.offer_id }}">{{ other.label.split(' · ')[-1] }}</a>{% if not loop.last %} · {% endif %}{% endfor %}
+          </p>
+          {% endif %}
+        {% else %}
+          <form method="post" action="/order" style="width:100%">
+            <input type="hidden" name="offer_id" value="{{ plan.offer.offer_id }}">
+            <button class="btn btn--block" type="submit">{{ '续费' if plan.owned else '购买' }}</button>
+          </form>
+        {% endif %}
+      </div>
+
+      {% if plan.others %}
+      <details class="menu" style="margin-top:var(--s3)">
+        <summary>其他时长</summary>
+        <div class="body menu-panel stack-tight">
+          {% for offer in plan.others %}
+          <div class="row" style="display:flex;align-items:center;justify-content:space-between;gap:var(--s4)">
+            <span>{{ offer.days }} 天 · <span class="num">{{ offer.yuan }}</span>
+              <span class="faint">（每天 {{ '%.1f' | format(offer.price_minor / 100 / offer.days) }} 元）</span></span>
+            {% if not user %}
+              <a class="btn btn--quiet" href="/register">注册后购买</a>
+            {% elif plan.left <= 0 and not plan.owned %}
+              <button class="btn btn--quiet" aria-disabled="true" disabled>售罄</button>
+            {% else %}
+              <form method="post" action="/order">
+                <input type="hidden" name="offer_id" value="{{ offer.offer_id }}">
+                <button class="btn btn--quiet" type="submit">{{ '续费' if plan.owned else '购买' }}</button>
+              </form>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+      </details>
+      {% endif %}
+    </section>
+  {% endfor %}
+  </div>
+</section>
+{% endfor %}
+
+<section class="card">
+  <div class="card-head"><h3>几件要知道的事</h3></div>
+  <div class="stack-tight muted">
+    <p>· 一个号上的座位按<strong>你买的车型</strong>来算：买 3 人拼车，和你共用这个号的人不会超过 2 个。</p>
+    <p>· 到期后立刻停止使用，<strong>席位按你买的时长保留</strong>：7 天卡留 1 天、
+       30 天留 3 天、90 天留 6 天。保留期内续费回原席位，对话都还在。</p>
+    <p>· 续费从<strong>付款那一刻</strong>起算。没到期就续费，天数接在原到期日后面，不吃亏。</p>
+    <p>· 订单 15 分钟内付款有效，过时自动关闭，位子放回去。</p>
+  </div>
+</section>
+
+</div>
+{% endblock %}

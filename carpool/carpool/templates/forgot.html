@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}找回密码 · ChatShare{% endblock %}
+{% block page_class %} page--narrow{% endblock %}
+
+{#
+  注意这一页的措辞：提交之后无论邮箱存不存在，说的都是同一句
+  「邮件已发出」。页面上也就不能写「如果这个邮箱已注册…」之类的话——
+  那等于把我们刻意不说的事情说出来了。
+#}
+
+{% block body %}
+<section class="card stack">
+  <div class="card-head"><h1>找回密码</h1></div>
+  <p class="muted">填注册时用的邮箱，我们发一个重置链接给你。</p>
+
+  <form method="post" action="/forgot" class="stack">
+    <label class="field">
+      <span>邮箱</span>
+      <input type="email" name="email" required autocomplete="email"
+             autofocus inputmode="email">
+    </label>
+    {% include "_turnstile.html" %}
+    <button class="btn btn--block" type="submit">发送重置链接</button>
+  </form>
+
+  <p class="faint">链接 1 小时内有效，只能用一次。<a href="/login">回到登录</a></p>
+</section>
+{% endblock %}

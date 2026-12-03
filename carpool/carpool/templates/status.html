@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}服务状态 · ChatShare{% endblock %}
+{% block page_class %} page--narrow{% endblock %}
+
+{#
+  服务状态。
+
+  四行都是我们自己能测的事实（见 `routes_pages.status_page`）。特别是
+  **不探上游**：一个公开页面每次刷新都打一次上游，等于给爬虫提供了一个
+  消耗额度的方法，而真出问题时答案也不会更准。
+
+  措辞上避免「全部正常」这种总结句：一行一行说清楚是什么、怎么测的，
+  用户才能判断「现在进不去」是不是这一页说的那件事。
+#}
+
+{% block body %}
+<div class="stack">
+
+<section class="card">
+  <div class="card-head">
+    <h1>服务状态</h1>
+    <span class="faint num">{{ now | moment }}</span>
+  </div>
+
+  <table>
+    <tbody>
+      <tr>
+        <td>网站</td>
+        <td><span class="tag tag--good">正常</span></td>
+        <td class="faint">你正在看的这一页就是它。</td>
+      </tr>
+      <tr>
+        <td>聊天服务</td>
+        <td>
+          {% if chat_ok %}
+            <span class="tag tag--good">正常</span>
+          {% else %}
+            <span class="tag tag--warn">维护中</span>
+          {% endif %}
+        </td>
+        <td class="faint">
+          {% if chat_ok %}可以进入聊天。{% else %}暂时进不去，正在处理。{% endif %}
+        </td>
+      </tr>
+      <tr>
+        <td>库</td>
+        <td>
+          {% if users_n %}
+            <span class="tag tag--good">正常</span>
+          {% else %}
+            <span class="tag tag--warn">空的</span>
+          {% endif %}
+        </td>
+        <td class="faint">
+          {% if users_n %}{{ users_n }} 位用户 · {{ orders_n }} 张订单（这一次查询刚刚读到）。{% else %}库里还没有用户，可能刚初始化过。{% endif %}
+        </td>
+      </tr>
+      <tr>
+        <td>对账任务</td>
+        <td>
+          {% if beat_stale %}
+            <span class="tag tag--warn">可能卡住</span>
+          {% else %}
+            <span class="tag tag--good">在跑</span>
+          {% endif %}
+        </td>
+        <td class="faint">
+          {% if beat_at %}
+            {% if beat_stale %}
+              最近一次是 {{ beat_at | ago(now) }}，超过三分钟没动了。
+            {% else %}
+              每 60 秒一轮，最近一次 {{ beat_at | ago(now) }}。
+            {% endif %}
+            {% if beat_note %}那一轮：{{ beat_note }}。{% endif %}
+          {% else %}
+            还没跑过。刚启动的机器要等一分钟。
+          {% endif %}
+        </td>
+      </tr>
+      {# 号池体检是另一条心跳：它停了不会影响关单和结算，但「号坏了没人知道」
+         正是这一块要解决的问题，而进程还在不能证明它还在探。 #}
+      <tr>
+        <td>号池体检</td>
+        <td>
+          {% if health_stale %}
+            <span class="tag tag--warn">可能卡住</span>
+          {% else %}
+            <span class="tag tag--good">在跑</span>
+          {% endif %}
+        </td>
+        <td class="faint">
+          {% if health_at %}
+            最近一轮 {{ health_at | ago(now) }}{% if health_note %}：{{ health_note }}{% endif %}。
+          {% else %}
+            还没跑过。白天每 2 小时一趟，夜里 6 小时。
+          {% endif %}
+        </td>
+      </tr>
+      <tr>
+        <td>席位</td>
+        <td>
+          {% if seats_left > 0 %}
+            <span class="tag tag--good">有位子</span>
+          {% else %}
+            <span class="tag tag--warn">暂时售罄</span>
+          {% endif %}
+        </td>
+        <td class="faint">
+          {% if seats_left > 0 %}现在可以下单。{% else %}卖满了，待付款的占位也算在内。{% endif %}
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="card stack-tight faint">
+  <p>这一页不显示上游（ChatGPT）的状态：我们只答得了「点了能不能进去」。</p>
+  <p>进不去时先看聊天服务这一行；这一行是正常的而你还是进不去，那多半是本地网络的问题。</p>
+</section>
+
+</div>
+{% endblock %}

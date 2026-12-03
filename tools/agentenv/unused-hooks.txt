@@ -1,0 +1,15 @@
+agent-notify.sh
+bark-notify.py
+wechat-send.mjs
+claude-notify.py
+bash-audit.sh
+session-init.sh
+citation-check.sh
+pre-bash-research-guard.sh
+post-edit-research-format.sh
+git-research-reminder.sh
+kimi-review-gate.sh
+stop-evidence-gate.sh
+context-guard.sh
+session-summary.js
+emoji-remover.py

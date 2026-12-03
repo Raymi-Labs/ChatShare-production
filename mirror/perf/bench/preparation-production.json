@@ -1,0 +1,149 @@
+{
+  "release": "v1.8.8-beta78",
+  "sha": "1b88c22177263385388cfc5941ae9473de276d25",
+  "e2e": {
+    "passed": true,
+    "checks": [
+      {
+        "name": "password-login",
+        "actor": "A"
+      },
+      {
+        "name": "password-login",
+        "actor": "B"
+      },
+      {
+        "name": "real-reply-reload-history",
+        "tier": "plus",
+        "actor": "A"
+      },
+      {
+        "name": "real-reply-reload-history",
+        "tier": "plus",
+        "actor": "B"
+      },
+      {
+        "name": "bidirectional-isolation",
+        "tier": "plus",
+        "actor": "A"
+      },
+      {
+        "name": "bidirectional-isolation",
+        "tier": "plus",
+        "actor": "B"
+      },
+      {
+        "name": "real-reply-reload-history",
+        "tier": "pro",
+        "actor": "A"
+      },
+      {
+        "name": "real-reply-reload-history",
+        "tier": "pro",
+        "actor": "B"
+      },
+      {
+        "name": "bidirectional-isolation",
+        "tier": "pro",
+        "actor": "A"
+      },
+      {
+        "name": "bidirectional-isolation",
+        "tier": "pro",
+        "actor": "B"
+      },
+      {
+        "name": "real-reply-reload-history",
+        "tier": "free",
+        "actor": "A"
+      },
+      {
+        "name": "real-reply-reload-history",
+        "tier": "free",
+        "actor": "B"
+      },
+      {
+        "name": "bidirectional-isolation",
+        "tier": "free",
+        "actor": "A"
+      },
+      {
+        "name": "bidirectional-isolation",
+        "tier": "free",
+        "actor": "B"
+      },
+      {
+        "name": "same-browser-account-switch",
+        "tier": "plus"
+      },
+      {
+        "name": "same-browser-account-switch",
+        "tier": "pro"
+      },
+      {
+        "name": "same-browser-account-switch",
+        "tier": "free"
+      },
+      {
+        "name": "logout",
+        "actor": "A"
+      },
+      {
+        "name": "logout",
+        "actor": "B"
+      }
+    ],
+    "startedAt": "2026-09-26T10:38:40.132Z",
+    "completedAt": "2026-09-26T10:44:18.417Z"
+  },
+  "runtime": {
+    "health": "healthy",
+    "image": "sha256:78270f101596838b1d68b19eb2226aa3287c54d9335035dfa7c8437d35d14f7f",
+    "directory": "/opt/chat-mirror/releases/v1.8.8-beta78",
+    "integrity": "ok",
+    "counts": {
+      "accounts": 32,
+      "proxies": 18,
+      "orders": 20,
+      "user_entitlements": 4,
+      "entitlement_seats": 4
+    },
+    "tracebacks": 0,
+    "http500": 0,
+    "prewarmFailures": 0,
+    "schedulerOverlaps": 1
+  },
+  "ownerEntryMeasurement": "One cold browser context per entry, 390x844, no added throttling; existing owner test entitlements. Not a p75 or causal whole-site comparison.",
+  "entries": [
+    {
+      "kind": "paid-pro",
+      "ok": true,
+      "composerSeenMs": 9475,
+      "readyMs": 9569,
+      "totalMs": 15910,
+      "modelsRequests": 1,
+      "initRequests": 1,
+      "pageErrorCount": 1
+    },
+    {
+      "kind": "benefits-plus",
+      "ok": true,
+      "composerSeenMs": 15208,
+      "readyMs": 15271,
+      "totalMs": 22183,
+      "modelsRequests": 1,
+      "initRequests": 1,
+      "pageErrorCount": 1
+    },
+    {
+      "kind": "free",
+      "ok": true,
+      "composerSeenMs": 9142,
+      "readyMs": 9194,
+      "totalMs": 9220,
+      "modelsRequests": 1,
+      "initRequests": 1,
+      "pageErrorCount": 1
+    }
+  ]
+}

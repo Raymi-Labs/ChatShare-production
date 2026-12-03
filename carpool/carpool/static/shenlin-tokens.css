@@ -1,0 +1,60 @@
+/*
+ * ChatShare 中性系统设计 token（取代原方案 A「深林」配色）。
+ * Light theme only.
+ */
+:root {
+  /* 主色调 */
+  --sl-forest:        #111111;      /* 主色：按钮、标题 */
+  --sl-glade:         #333333;      /* 悬浮/选中 */
+  --sl-on-forest:     #FAFAF9;      /* 深色面板上的文字 */
+  --sl-ivory:         #FAFAF9;      /* 页面背景 */
+  --sl-surface:       #FFFFFF;      /* 卡片面 */
+  --sl-sand:          #F4F4F5;      /* 区块背景 */
+  --sl-ink:           #111111;      /* 正文 */
+  --sl-text-2:        #374151;      /* 次要文字 */
+  --sl-text-3:        #60697A;      /* 说明文字 (AA≥4.5:1 on ivory/sand/surface) */
+  --sl-text-4:        #636d79;      /* 淡色文字 (AA≥4.5:1 on ivory/sand/surface) */
+  --sl-line:          #E4E4E7;      /* 分隔线 */
+  --sl-nav-line:      #F4F4F5;      /* 导航底线 */
+  --sl-border:        #D1D5DB;      /* 卡片/次按钮边框 */
+  --sl-admin-bg:      #111111;      /* 管理后台导航 */
+  --sl-admin-active:  #333333;
+  --sl-admin-label:   #9CA3AF;
+
+  /* 按钮 */
+  --sl-disabled-bg:   #F4F4F5;
+  --sl-disabled-fg:   #9CA3AF;
+
+  /* 状态色（保留有彩） */
+  --sl-ok-bg: #E3EFE8;   --sl-ok-fg: #0B4A33;
+  --sl-wait-bg: #F6E9C8; --sl-wait-fg: #5B3B00;
+  --sl-fail-bg: #F6DCDC; --sl-fail-fg: #7A1F1F;
+  --sl-neutral-bg: #F4F4F5; --sl-neutral-fg: #374151;
+
+  /* 形状与尺寸 */
+  --sl-radius-card: 18px;
+  --sl-radius-card-lg: 20px;
+  --sl-radius-item: 10px;
+  --sl-radius-pill: 999px;
+  --sl-hit: 44px;
+  --sl-content-max: 1280px;
+
+  /* 字体 */
+  --sl-font-heading: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --sl-font-body:    -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+
+  /* cs-* 公益站深林主题 token */
+  --cs-bg:           #FAF9F6;
+  --cs-bg-raised:    #F3F2EE;
+  --cs-border:       #D8D5CF;
+  --cs-text:         #1A1917;
+  --cs-text-muted:   #6B6861;
+  --cs-accent:       #0F3D2E;
+  --cs-accent-hover: #0A2D22;
+  --cs-accent-fg:    #FFFFFF;
+  --cs-font-body:    Georgia, 'Times New Roman', serif;
+  --cs-font-ui:      system-ui, -apple-system, sans-serif;
+  --cs-font-mono:    'Courier New', monospace;
+
+  color-scheme: light;
+}
