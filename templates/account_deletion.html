@@ -1,0 +1,75 @@
+{% extends "base_auth.html" %}
+{% block title %}账号注销 · Chat-Share{% endblock %}
+{% block content %}
+<div class="brand"><span class="mark"></span>Chat-Share</div>
+
+{% if mode == 'submitted' %}
+  <h1>注销申请已受理</h1>
+  <p class="sub">
+    <b>{{ email }}</b> 的登录状态已经全部失效。账号数据将于
+    <b>{{ due_text }}</b> 删除（保留 {{ retention_days }} 天）。
+  </p>
+  {% if sent %}
+  <p class="sub">
+    我们已向该邮箱发送了一封确认邮件，里面有撤销链接。保留期内点击它即可恢复账号；
+    不做任何操作的话，到期后数据会被删除，且无法找回。
+  </p>
+  {% else %}
+  <p class="sub">
+    确认邮件未能发出（当前环境未配置邮件服务）。如果这次注销不是你本人的操作，
+    请立刻联系客服撤销。
+  </p>
+  {% endif %}
+  {% if dev_link %}
+  <div class="error">开发环境：<a href="{{ dev_link }}" style="color:#000">点此撤销注销</a></div>
+  {% endif %}
+  <p class="sub">
+    订单与支付记录按财务留存要求保留；席位按既有的到期生命周期释放。
+  </p>
+  <a class="btn btn-block btn-ghost" href="/">返回首页</a>
+
+{% elif mode == 'ok' %}
+  <h1>撤销注销</h1>
+  <p class="sub">
+    确认撤销 <b>{{ email }}</b> 的注销申请吗？撤销后账号恢复到正常状态，可以继续登录使用。
+  </p>
+  <form method="post" action="/cancel-deletion">
+    {{ csrf_field() }}
+    <input type="hidden" name="token" value="{{ token }}">
+    <button class="btn btn-block" type="submit">确认撤销注销</button>
+  </form>
+  <a class="btn btn-block btn-ghost" href="/signin" style="margin-top:12px">暂不撤销，返回登录</a>
+
+{% elif mode == 'cancelled' %}
+  <h1>注销已撤销</h1>
+  <p class="sub">
+    <b>{{ email }}</b> 已恢复正常，注销申请不再生效，现在可以正常登录使用。
+  </p>
+  <a class="btn btn-block" href="/signin">去登录</a>
+
+{% elif mode == 'gone' %}
+  <h1>账号已不存在</h1>
+  <p class="sub">
+    该注销申请对应的账号数据已被删除（或已经撤销过），这条链接不能再执行撤销。
+    如果需要重新使用，请重新注册。
+  </p>
+  <a class="btn btn-block btn-ghost" href="/register">重新注册</a>
+
+{% elif mode == 'used' %}
+  <h1>链接已使用</h1>
+  <p class="sub">这枚撤销链接已经用过一次，不能重复撤销。</p>
+  <a class="btn btn-block btn-ghost" href="/signin">返回登录</a>
+
+{% elif mode == 'expired' %}
+  <h1>链接已过期</h1>
+  <p class="sub">
+    撤销链接只在保留期内有效。如果账号数据还在、又确实需要保留这个账号，请联系客服。
+  </p>
+  <a class="btn btn-block btn-ghost" href="/signin">返回登录</a>
+
+{% else %}
+  <h1>链接无效</h1>
+  <p class="sub">请确认你点击的是邮件里的完整链接。</p>
+  <a class="btn btn-block btn-ghost" href="/signin">返回登录</a>
+{% endif %}
+{% endblock %}

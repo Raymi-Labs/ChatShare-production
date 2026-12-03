@@ -1,0 +1,74 @@
+# v2 部署：主站与聊天域两个进程。
+#
+# **为什么是两个进程而不是一个**：生产上它们是两台机器、两个域名
+#（方案 6.3 实测：入口在洛杉矶、聊天页在 Buffalo）。在这个业务机上它们住在
+# 同一台机器里，但**域名与安全边界仍然是两条**——聊天域有自己的登录态 cookie
+#（宿主专属，不共享到父域）、自己的放行名单、自己的登录入口。合成一个进程会让我们
+# 以为它们在一起，等到真要分机器时才发现分不开。
+#
+# **为什么只有一个进程开后台任务**：闸口的在途计数与调度器都是进程内的。
+# 两边都开会让每一轮任务执行两次——「重复换号」「重复补时」的来源。
+# 站点进程开，聊天域进程关。
+
+x-app: &app
+  image: chatshare-v2:local
+  restart: unless-stopped
+  env_file: .env
+  environment:
+    CHATSHARE_DATA_DIR: /app/data
+    LOG_DIR: /app/logs
+  volumes:
+    - ./data:/app/data          # 业务库与静态资源缓存
+    - ./logs:/app/logs          # 诊断日志（7 天，一天一个文件）
+  ulimits:
+    # 一次聊天页要下几百个静态文件，连接数比用户数高一个量级。
+    nofile:
+      soft: 65536
+      hard: 524288
+  logging:
+    driver: json-file
+    options:
+      max-size: "20m"
+      max-file: "5"
+
+services:
+  # ---------------------------------------------------------------- 主站
+  #
+  # 宿主端口 60403：**这个端口不能换。** `chatshare.tv` 的 A 记录指向转发层
+  #（64.83.9.190），那台机器的 nginx 是 `proxy_pass http://198.12.92.210:60403`；
+  # 本机的 `plus/pro/free` 三个 server block 历史上也指这里。换端口要同时改那边。
+  site:
+    <<: *app
+    command: ["scripts/run.sh", "site"]
+    environment:
+      CHATSHARE_DATA_DIR: /app/data
+      LOG_DIR: /app/logs
+      RUN_SCHEDULER: "1"
+    ports:
+      - "0.0.0.0:60403:8000"
+    healthcheck:
+      # 只看本进程能不能读库（`/healthz` 的口径），不探上游——
+      # 官方一次抖动不该触发全站容器重启。
+      test: ["CMD", "python", "-c",
+             "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=5).status==200 else 1)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # ---------------------------------------------------------------- 聊天域
+  #
+  # 宿主端口 60404：本机 nginx 的 `chatshare-mirrors` 与 `chatshare-free` 两个
+  # server block 会改成指这里（它们是本机反代，不经转发层）。
+  # **只发布在回环上**：外部只能经 nginx 进来，不能直连这个进程绕过 HTTPS。
+  chat:
+    <<: *app
+    command: ["scripts/run.sh", "chat"]
+    environment:
+      CHATSHARE_DATA_DIR: /app/data
+      LOG_DIR: /app/logs
+      RUN_SCHEDULER: "0"
+    ports:
+      - "127.0.0.1:60404:8001"
+    depends_on:
+      - site

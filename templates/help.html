@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}使用帮助与 QQ 群支持｜ChatShare{% endblock %}
+{% block extra_css %}
+.help-intro { max-width:720px; }.help-layout { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:56px; align-items:start; }
+.help-item { padding:22px 0; border-top:1px solid var(--line); }.help-item h2 { font-size:18px; }.help-item p { font-size:14px; color:var(--gray); margin:10px 0 0; }
+.help-contact { background:var(--white); border:1px solid var(--line); border-radius:2px; padding:24px; }.help-contact h2 { font-size:20px; }.help-contact p,.help-contact li { font-size:14px; color:var(--gray); }.help-contact ul { padding-left:18px; }.help-contact li { margin:10px 0; }
+.support-preview { display:block; width:100%; box-sizing:border-box; min-height:220px; resize:vertical; font:13px/1.6 var(--mono); padding:12px; color:var(--ink); background:var(--white); border:1px solid var(--line); overflow-wrap:anywhere; }
+.support-actions { display:flex; flex-wrap:wrap; gap:12px; margin:16px 0; }.support-actions .btn { min-height:44px; }
+@media(max-width:760px){.help-layout{grid-template-columns:1fr;gap:24px}.help-contact{grid-row:1}}
+{% endblock %}
+{% block content %}
+<div class="help-intro"><h1>帮助与客服</h1><p class="lede">常见问题与人工支持。</p></div>
+<nav aria-label="帮助目录" class="support-actions"><a class="btn btn-ghost" href="/help#community">入群联系管理员</a><a class="btn btn-ghost" href="/help#faq">常见问题</a></nav>
+<div class="help-layout"><div id="faq" style="scroll-margin-top:24px"><h2>常见问题</h2><section class="help-item"><h2>第一次使用</h2><p>选择体验或套餐，从概览的对应入口进入，然后发送问题。</p><a class="btn btn-ghost" href="/dashboard#first-run-guide" data-onboarding-reopen>重新打开引导</a></section>
+<section class="help-item"><h2>功能示例</h2><p>普通聊天示例：帮我整理一份会议纪要。</p><p>深度研究示例：查找近期公开资料并附上来源。</p></section>
+
+<details class="help-item" data-faq="enter"><summary>从哪里开始聊天？</summary><p>进入 <a href="/dashboard">概览</a>，点击相应 Plus 或 Pro 套餐的入口。从本站使用即可，无需登录官网账号。两档套餐分别展示有效期；已付款待开通的套餐请联系客服。</p></details>
+<details class="help-item" data-faq="trial"><summary>如何免费体验？</summary><p>新用户首次点击开始试用后可连续体验一小时 Plus，包括聊天和深度研究，不按消息次数扣减。已使用过旧计次试用的账号保留原剩余次数。</p></details>
+<details class="help-item" data-faq="features"><summary>套餐可以使用哪些功能？</summary><p>支持 Chat 中的常见聊天、Web Search、Deep Search 和图片生成。Work / Codex 不在套餐内。共享环境关闭记忆功能，避免不同用户互相影响。</p></details>
+<details class="help-item" data-faq="payment"><summary>已经付款，订单还没更新</summary><p>先查看<a href="/wallet">套餐与订单</a>中的付款状态。待支付订单可从订单详情继续支付；如果渠道已扣款，请勿重复付款，记录订单号与扣款时间后联系客服核对。</p></details>
+<details class="help-item" data-faq="expiry"><summary>使用时间、续费与保留期</summary><p>从成功付款起算，一天是连续 24 小时，到期不自动扣费。同档位、同使用方式和人数，有效期内续费从原到期日顺延；已到期从本次成功付款起算。Plus 与 Pro 各自独立。</p><p>到期立即停止访问。7／30／90 天套餐分别保留席位 1／3／6 天，期间续费可恢复；保留结束后释放席位，历史内容可能清理。具体时间以<a href="/subscriptions">套餐有效期</a>为准。</p></details>
+<details class="help-item" data-faq="refund"><summary>普通购买不退款</summary><p>套餐为虚拟服务，普通购买暂不提供退款。付款前请确认档位、人数与使用时长。重复扣款、支付异常或其他订单问题，请联系客服核实。</p></details>
+<details class="help-item" data-faq="unavailable"><summary>聊天暂不可用怎么办？</summary><p>先查看页面提示与<a href="/status">服务状态</a>。等待时间是最早可重试时间，不是保证恢复时间。持续失败时，提供发生时间与提示原文给客服；需要换号时优先恢复聊天，不保证原历史继续可读。</p></details>
+<details class="help-item" data-faq="security"><summary>账号与设备安全</summary><p>在<a href="/settings">账户设置</a>修改密码、查看登录设备或注销账号。不要向他人提供密码、验证码或聊天入口，也不要在联系客服时发送这些内容。</p></details>
+</div><aside class="help-contact" data-support><section id="community" aria-label="ChatShare 交流群" style="scroll-margin-top:24px">
+<h2>ChatShare 交流群</h2><p>客服就在群里。使用答疑、故障通知和活动消息都能在这里找到。使用或订单有问题，请联系群内管理员。</p>
+<p><a class="btn" data-community-open href="{{ community_join_url }}" target="_blank" rel="noopener noreferrer">打开入群方式</a></p>
+<p>QQ 群号：<strong style="user-select:all">1126584370</strong></p>
+<a href="{{ community_qr_url }}" target="_blank" rel="noopener" aria-label="查看完整入群二维码"><img src="{{ community_qr_url }}" alt="ChatShare QQ 交流群二维码，群号 1126584370" width="1084" height="1500" style="display:block;width:100%;height:auto" loading="lazy"></a>
+<p>用 QQ 扫码加入；手机可保存图片后在 QQ 中识别，或搜索群号。</p>
+<a href="{{ community_qr_url }}" download="ChatShare-QQ群.png" style="display:inline-block;min-height:44px;padding:10px 0">保存二维码</a>
+<p>排查时请准备相关订单号、问题发生时间与页面提示原文。</p></section></aside></div>
+<section class="help-item" aria-labelledby="support-heading">
+  <h2 id="support-heading">准备排查信息</h2>
+  <p>登录后可生成本站用户编号、生成时间和最近各 5 条订单、请求记录。不包含邮箱、密码、上游账号或聊天内容。套餐到期后仍可使用。</p>
+  <p><a href="/signin?next=%2Fhelp">登录后生成排查信息</a>。请先检查预览，再决定是否复制私聊发给群内管理员；本站不会自动发送。</p>
+  <div class="support-actions"><button class="btn btn-ghost" type="button" id="support-generate">生成排查信息</button><button class="btn" type="button" id="support-copy" disabled>复制已预览的信息</button></div>
+  <label for="support-preview">排查信息预览</label>
+  <textarea class="support-preview" id="support-preview" aria-label="排查信息预览" readonly placeholder="点击生成后，在这里查看准备分享的信息。"></textarea>
+  <p id="support-feedback" role="status" aria-live="polite">尚未生成，也未复制或发送任何信息。</p>
+</section>
+<script>
+(function () {
+  const generate = document.getElementById('support-generate');
+  const copy = document.getElementById('support-copy');
+  const preview = document.getElementById('support-preview');
+  const feedback = document.getElementById('support-feedback');
+  const statuses = {pending:'待支付',paid:'已支付',failed:'失败',expired:'已过期',refunding:'退款处理中',refunded:'已退款',processing:'进行中',success:'成功',cancelled:'已取消',unknown:'未知'};
+  const stamp = value => new Date(value * 1000).toLocaleString();
+  generate.addEventListener('click', async () => {
+    generate.disabled = true; copy.disabled = true; preview.value = '';
+    feedback.textContent = '正在读取你的排查信息…';
+    try {
+      const response = await fetch('/api/user/support-context', {credentials:'same-origin',cache:'no-store'});
+      if (response.status === 401 || response.status === 403) {
+        feedback.textContent = '请先登录，再生成本人的排查信息。'; return;
+      }
+      if (!response.ok) throw new Error('unavailable');
+      const value = await response.json();
+      const lines = ['Chat-Share 排查信息', '本站用户编号：' + value.user_id,
+        '生成时间：' + stamp(value.generated_at), '', '最近订单（最多 5 条）：'];
+      lines.push(...(value.orders.length ? value.orders.map(row => row.order_id+' · '+stamp(row.created_at)+' · '+(statuses[row.status] || '未知')) : ['暂无订单记录']));
+      lines.push('', '最近请求（最多 5 条）：');
+      lines.push(...(value.requests.length ? value.requests.map(row => row.request_id+' · '+stamp(row.occurred_at)+' · '+(statuses[row.outcome] || '未知')) : ['暂无请求记录']));
+      preview.value = lines.join('\n'); copy.disabled = false;
+      feedback.textContent = '已生成。请检查预览，确认后点击复制；尚未发送给客服。';
+    } catch (_) {
+      preview.value = ''; copy.disabled = true;
+      feedback.textContent = '排查信息暂时无法读取，请稍后重试。这不代表没有订单或请求。';
+    } finally { generate.disabled = false; }
+  });
+  copy.addEventListener('click', async () => {
+    if (!preview.value || copy.disabled) return;
+    try {
+      await navigator.clipboard.writeText(preview.value);
+      feedback.textContent = '已复制。你可以自行私聊发给群内管理员；本站没有发送这份信息。';
+    } catch (_) {
+      preview.focus(); preview.select();
+      feedback.textContent = '浏览器未允许复制。请手动选择上方预览中的文字并复制；本站没有发送这份信息。';
+    }
+  });
+})();
+document.querySelector('[data-onboarding-reopen]').addEventListener('click', () => {
+  try { localStorage.removeItem('chatshare:onboarding-skipped'); } catch (_) { /* Navigation remains available. */ }
+});
+</script>
+{% endblock %}

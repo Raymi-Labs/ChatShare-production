@@ -1,0 +1,29 @@
+{% extends "admin_base.html" %}
+{% block title %}代理管理 · Chat-Share{% endblock %}
+{% block extra_css %}{{super()}}<style>{% include '_admin_proxy_style.css' %}</style>{% endblock %}
+{% block admin_body %}
+<div id="proxy-workspace">
+  <header class="px-heading"><div><h1>代理管理</h1><p>出口健康与账号关联 · 全池概览</p></div><div class="px-actions"><button class="btn btn-sm btn-ghost" data-action="refresh">刷新</button><button class="btn btn-sm btn-ghost" data-action="tasks">任务中心</button><button class="btn btn-sm" data-action="import">＋ 导入节点</button></div></header>
+  <p id="px-message" role="status" aria-live="polite">正在读取代理池…</p>
+  <div id="px-summary" class="px-summary" aria-label="全池概览"></div>
+  <div class="px-charts"><section><h2>检测健康</h2><div id="px-composition"></div><p class="px-note">网络可达性检测，不代表账号已通过聊天验证。</p></section><section><h2>账号绑定分布 <small>全池 · 唯一上游账号</small></h2><div id="px-distribution"></div></section></div>
+  <div class="px-toolbar"><input id="px-search" type="search" aria-label="搜索代理或账号" placeholder="搜索节点、地址、备注、绑定账号邮箱"><button class="btn btn-sm btn-ghost" data-action="reset">清空筛选</button><button class="btn btn-sm btn-ghost" id="px-view" data-action="view">表格视图</button><button class="btn btn-sm btn-ghost" data-action="advanced">更多工具</button></div>
+  <div class="px-filters">
+    <label>健康<select id="px-health"><option value="">全部健康状态</option></select></label>
+    <label>新增分配<select id="px-admission"><option value="">全部</option><option value="yes">可接新</option><option value="withheld">系统暂缓</option><option value="paused">人工暂停</option></select></label>
+    <label>账号绑定<select id="px-binding"><option value="">全部</option><option value="some">有绑定</option><option value="none">未绑定</option></select></label>
+    <label>关联档位<details id="px-tier"><summary>全部档位</summary><div></div></details></label>
+    <label>地区<select id="px-country"><option value="">全部地区</option></select></label>
+    <label>协议<select id="px-scheme"><option value="">全部协议</option></select></label>
+  </div>
+  <details class="px-more"><summary>更多条件</summary><div class="px-filters"><label>供应商<input id="px-provider"></label><label>分组<input id="px-group"></label><label>标签<input id="px-tag"></label><label>节点类型<input id="px-type"></label><label>最后检测<select id="px-age"><option value="">不限</option><option value="stale">超过24小时 / 未检测</option><option value="recent">24小时内</option></select></label><label>最低绑定数<input id="px-min" type="number" min="0"></label></div></details>
+  <div class="px-toolbar"><span id="px-count"></span><label><input id="px-select-page" type="checkbox"> 当前页</label><button class="btn btn-sm btn-ghost" data-action="select-all">选择全部筛选结果</button><label>排序 <select id="px-sort"><option value="attention">优先待处理</option><option value="load">绑定数从多到少</option><option value="latency">延迟从低到高</option><option value="recent">最近检测</option></select></label></div>
+  <div id="px-list" aria-live="polite"></div>
+  <footer class="px-toolbar"><button class="btn btn-sm btn-ghost" data-action="prev">上一页</button><span id="px-page"></span><button class="btn btn-sm btn-ghost" data-action="next">下一页</button><label>每页 <select id="px-size"><option>20</option><option>50</option><option>100</option></select></label><span id="px-updated" class="px-note"></span></footer>
+  <div id="px-selection" class="px-selection" hidden><strong></strong><button class="btn btn-sm" data-action="test-selected">检测</button><button class="btn btn-sm btn-ghost" data-action="pause">暂停新增</button><button class="btn btn-sm btn-ghost" data-action="enable">启用</button><button class="btn btn-sm btn-ghost" data-action="migrate-selected">迁移</button><button class="btn btn-sm btn-ghost" data-action="export">导出所选</button><button class="btn btn-sm btn-ghost" data-action="cleanup">清理预览</button><button class="btn btn-sm btn-ghost" data-action="clear">取消选择</button></div>
+</div>
+<dialog id="px-dialog" aria-labelledby="px-dialog-title"><header><h2 id="px-dialog-title"></h2><button class="btn btn-sm btn-ghost" data-close aria-label="关闭详情">关闭</button></header><div id="px-dialog-body"></div><p id="px-dialog-message" role="status" aria-live="polite"></p></dialog>
+<div hidden id="px-csrf">{{csrf_field()}}</div>
+<script id="px-config" type="application/json">{{{'root':admin_root, 'path':nodes_path, 'tasks':admin_root ~ '/tasks/', 'interval':probe_interval_s}|tojson}}</script>
+{% endblock %}
+{% block admin_scripts %}<script>{% include '_admin_proxy_script.js' %}</script>{% endblock %}

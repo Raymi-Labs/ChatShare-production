@@ -1,0 +1,295 @@
+{
+  "provenance": "Sanitized observed search SSE field structure from local browser experiment, 2026-09-18. All text and identifiers synthetic. Repeated citation entries reduced; delta envelope/operation order retained. Final DONE is a literal SSE sentinel.",
+  "frames": [
+    {
+      "v": {
+        "message": {
+          "id": "synthetic",
+          "author": {
+            "role": "assistant",
+            "name": null,
+            "metadata": {
+              "real_author": "synthetic"
+            }
+          },
+          "create_time": 1800000000,
+          "update_time": null,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              ""
+            ]
+          },
+          "status": "in_progress",
+          "end_turn": null,
+          "weight": 1.0,
+          "metadata": {
+            "citations": [],
+            "content_references": [],
+            "story_events": [],
+            "cot_version": "synthetic",
+            "conversation_followup_suggestions_eligible": true,
+            "request_id": "synthetic",
+            "message_type": "synthetic",
+            "turn_exchange_id": "synthetic",
+            "working_turn_id": "synthetic",
+            "model_slug": "synthetic",
+            "default_model_slug": "synthetic",
+            "thinking_effort": "synthetic",
+            "parent_id": "synthetic",
+            "turn_id": "synthetic",
+            "model_switcher_deny": []
+          },
+          "recipient": "all",
+          "channel": "final"
+        },
+        "conversation_id": "synthetic",
+        "error": null,
+        "error_code": null
+      },
+      "c": 14
+    },
+    {
+      "p": "/message/content/parts/0",
+      "o": "append",
+      "v": "synthetic"
+    },
+    {
+      "v": "synthetic"
+    },
+    {
+      "v": "synthetic"
+    },
+    {
+      "v": "synthetic"
+    },
+    {
+      "p": "",
+      "o": "patch",
+      "v": [
+        {
+          "p": "/message/content/parts/0",
+          "o": "append",
+          "v": "synthetic"
+        },
+        {
+          "p": "/message/metadata/content_references",
+          "o": "append",
+          "v": [
+            {
+              "matched_text": "synthetic",
+              "prefix": null,
+              "start_idx": 96,
+              "end_idx": 120,
+              "safe_urls": [],
+              "refs": [],
+              "alt": null,
+              "prompt_text": null,
+              "type": "hidden",
+              "invalid": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "v": [
+        {
+          "p": "/message/content/parts/0",
+          "o": "append",
+          "v": "synthetic"
+        },
+        {
+          "p": "/message/status",
+          "o": "replace",
+          "v": "finished_successfully"
+        },
+        {
+          "p": "/message/end_turn",
+          "o": "replace",
+          "v": true
+        },
+        {
+          "p": "/message/metadata/content_references/0/matched_text",
+          "o": "append",
+          "v": "synthetic"
+        },
+        {
+          "p": "/message/metadata/content_references/0/end_idx",
+          "o": "replace",
+          "v": 128
+        },
+        {
+          "p": "/message/metadata/content_references/0/safe_urls",
+          "o": "append",
+          "v": [
+            "synthetic",
+            "synthetic",
+            "synthetic",
+            "synthetic"
+          ]
+        },
+        {
+          "p": "/message/metadata/content_references/0/alt",
+          "o": "replace",
+          "v": "synthetic"
+        },
+        {
+          "p": "/message/metadata/content_references/0/type",
+          "o": "replace",
+          "v": "synthetic"
+        },
+        {
+          "p": "/message/metadata/content_references/0/invalid",
+          "o": "remove"
+        },
+        {
+          "p": "/message/metadata/content_references/0",
+          "o": "append",
+          "v": {
+            "style": null,
+            "status": "done",
+            "fallback_items": null,
+            "error": null,
+            "items": [
+              {
+                "title": "synthetic",
+                "url": "synthetic",
+                "attribution": "synthetic",
+                "pub_date": null,
+                "snippet": "synthetic",
+                "attribution_segments": null,
+                "supporting_websites": [
+                  {
+                    "title": "synthetic",
+                    "url": "synthetic",
+                    "pub_date": null,
+                    "snippet": "synthetic",
+                    "attribution": "synthetic"
+                  }
+                ],
+                "refs": [
+                  {
+                    "turn_index": 0,
+                    "ref_type": "synthetic",
+                    "ref_index": 0
+                  }
+                ],
+                "hue": null,
+                "attributions": null
+              }
+            ]
+          }
+        },
+        {
+          "p": "/message/metadata/content_references",
+          "o": "append",
+          "v": [
+            {
+              "matched_text": "synthetic",
+              "prefix": null,
+              "start_idx": 139,
+              "end_idx": 189,
+              "safe_urls": [
+                "synthetic"
+              ],
+              "refs": [
+                {
+                  "turn_index": 0,
+                  "ref_type": "synthetic",
+                  "ref_index": 5
+                }
+              ],
+              "alt": "synthetic",
+              "prompt_text": null,
+              "type": "url",
+              "title": "synthetic",
+              "item": {
+                "title": "synthetic",
+                "url": "synthetic",
+                "attribution": "synthetic",
+                "pub_date": null,
+                "snippet": "synthetic",
+                "attribution_segments": null,
+                "supporting_websites": [],
+                "refs": [
+                  {
+                    "turn_index": 0,
+                    "ref_type": "synthetic",
+                    "ref_index": 5
+                  }
+                ],
+                "hue": null,
+                "attributions": null
+              },
+              "layout": null,
+              "logo": null
+            },
+            {
+              "matched_text": "synthetic",
+              "prefix": null,
+              "start_idx": 189,
+              "end_idx": 189,
+              "safe_urls": [],
+              "refs": [],
+              "alt": "",
+              "prompt_text": null,
+              "type": "sources_footnote",
+              "sources": [
+                {
+                  "title": "synthetic",
+                  "url": "synthetic",
+                  "attribution": "synthetic"
+                }
+              ],
+              "has_images": false
+            }
+          ]
+        },
+        {
+          "p": "/message/metadata",
+          "o": "append",
+          "v": {
+            "safe_urls": [
+              "synthetic"
+            ],
+            "finish_details": {
+              "type": "stop",
+              "stop_tokens": [
+                200002
+              ]
+            },
+            "can_save": true,
+            "is_complete": true,
+            "search_result_groups": [
+              {
+                "type": "search_result_group",
+                "domain": "synthetic",
+                "entries": [
+                  {
+                    "type": "search_result",
+                    "url": "synthetic",
+                    "title": "synthetic",
+                    "snippet": "synthetic",
+                    "ref_id": {
+                      "turn_index": 0,
+                      "ref_type": "synthetic",
+                      "ref_index": 1
+                    },
+                    "pub_date": null,
+                    "attribution": "synthetic"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "type": "message_stream_complete",
+      "conversation_id": "synthetic"
+    },
+    "[DONE]"
+  ]
+}

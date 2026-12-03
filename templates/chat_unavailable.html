@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{# 付费用户走到死路时的页面。它取代了两个旧出口：运营者的 token 输入页（只有三个
+   输入框、没有一个站内链接）和一行没有出口的裸 HTML。两者的问题都不是「文案不好」，
+   而是**页面上没有下一步** —— 用户只能按浏览器后退猜自己该去哪。
+   所以这一页的两条硬要求：说清发生了什么、给出可点的站内出口。
+
+   W4-D：无差别页改成按原因分流（§3.10 的五种）。服务端只知道「哪一步失败的」，
+   而用户看到的原因来自算法状态——所以分流由本页向 /api/user/health 取一次读数后
+   按 detail_code 落地；**读不到就保持服务端渲染的那一份**，不编造原因。 #}
+{% block title %}{{ title }} · Chat-Share{% endblock %}
+{% block extra_css %}
+.branch-actions { display: flex; flex-wrap: wrap; gap: 0; margin-top: 36px; }
+.branch-actions .btn { border-right: none; }
+.branch-actions .btn:last-child { border-right: 1px solid var(--black); }
+.branch-count { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.branch-note { color: var(--gray); font-size: 13px; line-height: 1.7; margin-top: 22px; max-width: 560px; }
+{% endblock %}
+{% block content %}
+<div class="mono-label">ChatGPT 入口</div>
+<div data-branch
+     data-health-endpoint="/api/user/health"
+     data-retry-url="{{ retry_url }}">
+  <h1 data-branch-title>{{ title }}</h1>
+  <p class="lede" data-branch-body>{{ body }}</p>
+
+  <div class="branch-actions" data-branch-actions>
+    <a class="btn btn-ghost" href="/dashboard">返回概览</a>
+    <a class="btn btn-ghost" href="{{ retry_url }}">重试</a>
+  </div>
+</div>
+
+<p class="branch-note">
+  多次重试仍然进不去，请联系客服并说明遇到的时间与你的注册邮箱，我们会核对这个入口的分配状态。
+</p>
+
+{# §3.10 的五个分叉。文案逐字取自设计文档的那张表：标题 / 正文 / 操作三者一起换，
+   不能只换标题——否则「账号休息中」会配上一句「请稍后重试」，用户不知道等多久。
+   倒计时显示的是**最早可重试时间**（账号冷却的下界），不是保证恢复的时刻。
+   页面不显示原始错误码、token、账号标识：这一整段只认 detail_code 这一个有界枚举。 #}
+<script>
+(function () {
+  var root = document.querySelector('[data-branch]');
+  if (!root || !window.fetch) { return; }
+  var endpoint = root.getAttribute('data-health-endpoint');
+  var retryUrl = root.getAttribute('data-retry-url') || '/dashboard';
+  var title = root.querySelector('[data-branch-title]');
+  var body = root.querySelector('[data-branch-body]');
+  var actions = root.querySelector('[data-branch-actions]');
+  var timer = null;
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function mmss(seconds) {
+    var s = Math.max(0, Math.floor(seconds || 0));
+    return pad(Math.floor(s / 60)) + ':' + pad(s % 60);
+  }
+  function hours(seconds) { return Math.max(1, Math.ceil((seconds || 0) / 3600)); }
+  function ymd(ts) {
+    var d = new Date((ts || 0) * 1000);
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+
+  function dashboard() {
+    return '<a class="btn btn-ghost" href="/dashboard">返回概览</a>';
+  }
+
+  // detail_code → 标题 / 正文 / 操作（§3.10 的五种分流）。
+  // 表外的码（half_open / busy / account_dead / pending / released / 正常）在本轮
+  // 设计里没有对应的错误页分叉，保持服务端渲染的那一份，不猜一个出来。
+  var BRANCHES = {
+    'account_open': {
+      title: '账号休息中',
+      body: function (s) { return '预计 <span class="branch-count">' + mmss(s.retry_after_s) + '</span> 后恢复，无需操作。'; },
+      actions: function () { return dashboard(); },
+      tick: true
+    },
+    'challenge': {
+      title: '账号安全验证中',
+      body: function (s) { return '预计 ' + hours(s.retry_after_s) + ' 小时后恢复，如需帮助请联系客服。'; },
+      actions: function () { return '<a class="btn" href="/help">联系客服</a>'; }
+    },
+    'node_degraded': {
+      title: '线路维护中',
+      body: function () { return '已为你切换线路，请稍后重试。'; },
+      actions: function () { return '<a class="btn" href="' + retryUrl + '">重试</a>' + dashboard(); }
+    },
+    'node_unavailable': {
+      title: '服务维护中',
+      body: function () { return '当前请求较多，请稍后再试。'; },
+      actions: function () { return dashboard(); }
+    },
+    'holding': {
+      title: '服务已到期',
+      body: function (s) { return '数据保留至 ' + ymd(s.hold_until) + '，续费即可继续使用。'; },
+      actions: function (s) {
+        return '<a class="btn" href="/checkout?plan=' + encodeURIComponent(s.plan_id || '') + '">续费</a>' + dashboard();
+      }
+    }
+  };
+  // 迁移中的账号与降级是同一件事的两个阶段，用户侧的出口也一样（§1.2 #4 / #5）。
+  BRANCHES['migrating'] = BRANCHES['node_degraded'];
+
+  function paint(seat) {
+    var branch = BRANCHES[seat.detail_code];
+    if (!branch) { return false; }
+    title.textContent = branch.title;
+    body.innerHTML = branch.body(seat);
+    actions.innerHTML = branch.actions(seat);
+    if (branch.tick && timer === null) {
+      var remaining = seat.retry_after_s || 0;
+      timer = window.setInterval(function () {
+        remaining = Math.max(0, remaining - 1);
+        body.innerHTML = branch.body({ retry_after_s: remaining });
+        if (remaining <= 0) {
+          window.clearInterval(timer);
+          timer = null;
+          // 归零即重拉：这时账号通常已经进入「检测中」。读数不再落在五种分叉里
+          // 就整页重载，让服务端重新说它那一份，而不是把「00:00」留在屏幕上。
+          load(function () { window.location.reload(); });
+        }
+      }, 1000);
+    }
+    return true;
+  }
+
+  function load(fallback) {
+    fetch(endpoint, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (data) {
+        var seats = (data && data.seats) || [];
+        for (var i = 0; i < seats.length; i++) {
+          if (paint(seats[i])) { return; }
+        }
+        // 没有一条落在五种分叉里：保持服务端渲染的原因，不覆盖成猜出来的状态
+        if (fallback) { fallback(); }
+      })
+      .catch(function () { /* 读不到读数不是错误：服务端已经给了一份可读的说明 */ });
+  }
+
+  load();
+})();
+</script>
+{% endblock %}

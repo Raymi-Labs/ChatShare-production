@@ -1,0 +1,91 @@
+# ChatShare v2 生产编排。
+#
+# 两个服务、一个镜像、三个卷。
+#
+# 为什么是两个服务：主站和聊天域是两个 ASGI 应用（create_app / create_chat_app），
+# 各自需要一个 uvicorn 进程。**每个进程都必须是单 worker** —— 理由见
+# deploy/README.md「为什么单 worker」，那是一条规定，不是调优建议。
+# 也正因为如此，这里固定 container_name：不给「再起一个副本」留方便。
+#
+# 为什么卷用 bind mount 而不是 named volume：nginx 要直接从宿主机的同一个目录
+# 读静态资源缓存（方案 6.4 的 X-Accel-Redirect 由 nginx 发字节），路径必须是
+# 一个说得清、看得见的绝对路径；named volume 藏在 /var/lib/docker/volumes 下，
+# 每次都要 sudo 才看得见。因此约定部署目录是 /opt/chatshare。
+#
+# 三个卷各管一件事，分开是为了能单独清理：静态资源缓存可以随时删（会重新拉），
+# 数据库不能，日志按天轮转。见 deploy/README.md 第 1 节。
+
+# 两个服务共用的环境变量。
+x-env: &env
+  # 容器内的绝对路径，与下面的卷一一对应。写在这里（而不是 .env 里）是因为
+  # 它们必须和卷一起改；放在 .env 里就会出现「改了 .env 没改卷」的静默错位。
+  CHATSHARE_DATA_DIR: /app/data
+  LOG_DIR: /app/logs
+  # 不设 TZ：容器一律 UTC，界面上的北京时间由 chatshare/site/templates.py 转。
+  # 在容器里改时区会让日志时间、库里的时间戳和代码假设三者对不上。
+
+x-app: &app
+  image: chatshare:local
+  build: .
+  restart: unless-stopped
+  env_file:
+    - .env
+  volumes:
+    - ./data:/app/data                  # 业务库 chatshare.db
+    - ./data/assets:/app/data/assets    # 官方静态资源缓存（nginx 直发那一份）
+    - ./logs:/app/logs                  # 诊断日志
+  ulimits:
+    # 一次聊天页要下几百个静态文件，连接数比用户数高一个量级。
+    nofile:
+      soft: 65536
+      hard: 524288
+  # 优雅退出的窗口。uvicorn 收到 SIGTERM 后不再接新请求、等的连接结束，而一次
+  # 研究回合的流可以跑很久；默认 10 秒会被 SIGKILL 掐断，流的结局就丢了。
+  stop_grace_period: 30s
+
+services:
+  site:
+    <<: *app
+    container_name: chatshare-site
+    # 主站：落地页、登录注册、Dashboard、商店、账户、后台，以及 /chat/enter。
+    command: ["scripts/run.sh", "site"]
+    environment:
+      <<: *env
+      # 后台任务在这个进程里跑：调度循环由 create_app 的 lifespan 拉起
+      # （chatshare/ops/scheduler.py 的 start）。**只在这里开**，聊天域那份是 0 ——
+      # 两边都跑会让每一轮任务执行两次，那是重复换号、重复补时的来源。
+      RUN_SCHEDULER: '1'
+    ports:
+      # 只发布在宿主机回环上：对外只有 nginx 的 443。
+      # 若主站由另一台机器终止 TLS（入口机），把这里改成应用机的内网地址，
+      # 并把防火墙限制到入口机 IP —— 别无脑开成 0.0.0.0。
+      - '127.0.0.1:8000:8000'
+    healthcheck:
+      # 用 python 不用 curl：python:3.11-slim 里没有 curl，用 curl 会让容器
+      # 永远停在 unhealthy（老项目实测过：日志 "curl: not found"，FailingStreak 一直涨）。
+      # 探 /healthz：它只验「这个进程能不能读库」，不验上游 —— 上游抖动不该触发容器重启。
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/healthz', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  chat:
+    <<: *app
+    container_name: chatshare-chat
+    # 聊天域：plus./pro.（以及可选的 free.）三个主机名共用一个应用，
+    # 官方页面、静态资源、backend-api 转发、WebSocket 都在这里。
+    command: ["scripts/run.sh", "chat"]
+    environment:
+      <<: *env
+      # 聊天域**不跑后台任务**：调度器只在主站那个进程里开（见上面 site 的说明）。
+      # 这里的 0 不是「省一点资源」，是为了让那一处成为唯一的一处。
+      RUN_SCHEDULER: '0'
+    ports:
+      - '127.0.0.1:8001:8001'
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8001/healthz', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s

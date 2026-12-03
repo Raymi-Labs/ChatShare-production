@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>我的账号 · ChatGPT 镜像</title>
+  <style>{% include "_theme.css" %}
+    :root { --fg:#0a0a0a; --muted:#666; --border:#e3e3e3; --accent:#0a0a0a; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+           color:var(--fg); background:#fafafa; -webkit-font-smoothing:antialiased; }
+    .wrap { max-width:640px; margin:0 auto; padding:40px 20px; }
+    h1 { font-size:22px; letter-spacing:-0.02em; margin:0 0 24px; }
+    .card { background:#fff; border:1px solid var(--border); border-radius:2px; padding:24px; margin-bottom:20px; }
+    .row { display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--border); font-size:14px; }
+    .row:last-child { border-bottom:none; }
+    .row .k { color:var(--muted); }
+    .row .v { font-weight:500; text-align:right; word-break:break-all; }
+    .tag { display:inline-block; padding:2px 10px; border-radius:2px; font-size:12px; font-weight:600;
+           background:#f2f2f2; color:var(--accent); }
+    .cta { display:inline-block; padding:11px 18px; background:var(--accent); color:#fff; border-radius:2px;
+           text-decoration:none; font-weight:600; font-size:14px; }
+    .cta:hover { filter:brightness(1.05); }
+    .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; }
+    .chip { font-size:12px; color:var(--muted); border:1px solid var(--border); border-radius:2px; padding:3px 10px; }
+    .muted { color:var(--muted); font-size:13px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>我的账号</h1>
+    <div class="card">
+      <div class="row"><span class="k">邮箱</span><span class="v">{{ email }}</span></div>
+      <div class="row"><span class="k">档位</span><span class="v"><span class="tag">{{ tier_label }}</span></span></div>
+      <div class="row"><span class="k">状态</span><span class="v">{{ status }}</span></div>
+      <div class="row">
+        <span class="k">额度</span>
+        <span class="v">{{ quota_text }}</span>
+      </div>
+      <div class="row">
+        <span class="k">可用模型</span>
+        <span class="v">
+          {% if models %}
+          <div class="chips">{% for m in models %}<span class="chip">{{ m }}</span>{% endfor %}</div>
+          {% else %}
+          <span class="muted">—</span>
+          {% endif %}
+        </span>
+      </div>
+      <div class="row"><span class="k">访问链接</span><span class="v muted">/?token={{ seed }}</span></div>
+    </div>
+{% include '_benefits_invite.html' %}
+    <a class="cta" href="/?token={{ seed }}">进入聊天</a>
+    <form method="post" action="/signout" style="display:inline;margin-left:8px;">
+      {{ csrf_field() }}
+      <button type="submit" style="background:none;border:none;color:var(--muted);font-size:14px;cursor:pointer;text-decoration:underline;">退出登录</button>
+    </form>
+  </div>
+  <script>
+    // 从 bfcache 恢复的页面不会重新请求服务端，登出后按后退键就会看到这一页
+    // （邮箱 + seed 链接）原样回来。浏览器对 Cache-Control: no-store 的遵守程度
+    // 不一（Chrome 116+ 允许 no-store 页进 bfcache），所以这里再兜一层：一旦本页
+    // 是被「恢复」而不是重新加载的，就强制重新加载，让服务端重新决定给不给看。
+    // 与 base.html 里的同一段保持同步。
+    window.addEventListener('pageshow', function (event) {
+      if (event.persisted) { window.location.reload(); }
+    });
+  </script>
+</body>
+</html>

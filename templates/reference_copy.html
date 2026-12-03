@@ -1,0 +1,46 @@
+{% macro reference_copy(value, label) -%}
+<div class="reference-copy">
+  <span data-copy-value>{{ value }}</span>
+  <button type="button" class="btn btn-ghost" data-copy-reference>{{ label }}</button>
+  <span data-copy-status role="status" aria-live="polite"></span>
+</div>
+{%- endmacro %}
+
+{% macro reference_copy_style() -%}
+.reference-copy { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; }
+.reference-copy [data-copy-value] { overflow-wrap:anywhere; min-width:0; }
+.reference-copy button { min-height:44px; flex-shrink:0; font-size:12px; padding:8px 12px; }
+.reference-copy [data-copy-status] { width:100%; font-size:12px; color:var(--gray); }
+.reference-copy [data-copy-status]:empty { display:none; }
+@media print { .reference-copy button, .reference-copy [data-copy-status] { display:none; } }
+{%- endmacro %}
+
+{% macro reference_copy_script() -%}
+<script>
+(document.getElementById('website-content') || document).querySelectorAll('[data-copy-reference]').forEach(button => {
+  if (button.dataset.copyBound) return;
+  button.dataset.copyBound = '1';
+  button.addEventListener('click', async () => {
+    const wrapper = button.closest('.reference-copy');
+    const value = wrapper.querySelector('[data-copy-value]');
+    const status = wrapper.querySelector('[data-copy-status]');
+    button.disabled = true;
+    status.textContent = '';
+    try {
+      await navigator.clipboard.writeText(value.textContent);
+      status.textContent = '编号已复制，可粘贴给客服。';
+    } catch (_) {
+      const range = document.createRange();
+      range.selectNodeContents(value);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      status.textContent = '浏览器未允许复制。已选中编号，请手动复制。';
+    } finally {
+      button.disabled = false;
+      button.focus({preventScroll:true});
+    }
+  });
+});
+</script>
+{%- endmacro %}

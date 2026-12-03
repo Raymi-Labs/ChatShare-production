@@ -1,0 +1,66 @@
+{# 全站骨架：导航、页脚、消息区。
+
+   导航按登录状态分两套：匿名看到的是「了解产品」那三个入口，登录后看到的才是
+   站内导航（PRD 03：一级导航只保留 Dashboard、福利、帮助）。两条都渲染的话，
+   匿名用户会看到一个点进去就跳登录页的 Dashboard。
+
+   头像菜单用 <details> 而不是 JavaScript：站上没有别的交互需要脚本，
+   为它引一个 JS 文件会让首屏多一次请求（方案 6.6）。
+#}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ SITE_NAME }}{% endblock %}</title>
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap">
+    <a class="logo" href="{{ '/dashboard' if user else '/' }}">{{ SITE_NAME }}</a>
+    {% if user %}
+    <nav class="nav" aria-label="主导航">
+      <a href="/dashboard" {% if here == '/dashboard' %}aria-current="page"{% endif %}>概览</a>
+      <a href="/benefits" {% if here == '/benefits' %}aria-current="page"{% endif %}>福利{% if benefit_dot %}<span class="nav-dot" title="有可领取的奖励"></span>{% endif %}</a>
+      <a href="/help" {% if here == '/help' %}aria-current="page"{% endif %}>帮助</a>
+    </nav>
+    <div class="nav-right">
+      <details class="menu">
+        <summary>{{ user.email }}</summary>
+        <div class="menu-panel">
+          <a href="/account">账户设置</a>
+          <a href="/orders">我的订单</a>
+          <a href="/usage">使用记录</a>
+          <form method="post" action="/logout"><button type="submit">退出登录</button></form>
+        </div>
+      </details>
+    </div>
+    {% else %}
+    <nav class="nav" aria-label="主导航">
+      <a href="/store" {% if here == '/store' %}aria-current="page"{% endif %}>套餐与价格</a>
+      <a href="/help" {% if here == '/help' %}aria-current="page"{% endif %}>帮助</a>
+    </nav>
+    <div class="nav-right">
+      <a class="btn btn-ghost" href="/login">登录</a>
+      <a class="btn" href="/register">注册</a>
+    </div>
+    {% endif %}
+  </div>
+</header>
+
+<main class="page">
+  <div class="wrap">
+    {% block content %}{% endblock %}
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>{{ SITE_NAME }} 独立运营，并非 OpenAI 官方网站。ChatGPT 是 OpenAI 的产品名称。</p>
+    <p>本站提供 Chat 使用权限，不包含 Work / Codex。服务受上游功能、额度与可用性影响，不承诺无限使用。
+       重要内容请自己另存一份。</p>
+  </div>
+</footer>
+</body>
+</html>

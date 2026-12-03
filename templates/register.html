@@ -1,0 +1,76 @@
+{% extends "base_auth.html" %}
+{% block title %}注册 · Chat-Share{% endblock %}
+{% block content %}
+<div class="brand"><span class="mark"></span>Chat-Share</div>
+<p class="sub">注册后领取体验，准备好再开启。</p>
+
+{% if error %}<div class="error">{{ error }}</div>{% endif %}
+<div class="error" id="pw-error" style="display:none">两次输入的密码不一致</div>
+
+<form method="post" action="/register" onsubmit="return checkPw(this)">
+  <div class="field">
+    <label for="email">邮箱</label>
+    <input id="email" name="email" type="email" autocomplete="email" value="{{ email or '' }}" required>
+  </div>
+  <div class="field">
+    <label for="password">密码</label>
+    <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" required>
+    <div class="hint">至少 8 位</div>
+  </div>
+  <div class="field">
+    <label for="confirm">确认密码</label>
+    <input id="confirm" name="confirm" type="password" autocomplete="new-password" minlength="8" required>
+  </div>
+  <details class="registration-codes" {% if ref or code %}open{% endif %}>
+    <summary>有好友邀请码或活动码？<span class="hint">选填</span></summary>
+    <div id="registration-offer" role="status" aria-live="polite"><strong>可体验 {{ offer.label }}</strong><p class="hint">同档新人体验不叠加，好友关系保留。验证邮箱后领取，开启后计时。</p></div>
+    <details {% if ref and not offer.friend.valid %}open{% endif %}><summary>{{ '好友邀请已识别 · 修改' if ref and offer.friend.valid else '填写好友邀请码' }}</summary>
+      <div class="field"><label for="friend-code">好友邀请码</label><input id="friend-code" name="ref" value="{{ ref | default('') }}" maxlength="80" autocomplete="off"><div class="hint">仅注册时绑定，注册后不可补填或更换。清空即可不绑定。</div></div>
+    </details>
+    <p class="hint" id="friend-feedback">{% if offer.friend and not offer.friend.valid %}{{ offer.friend.message }}{% endif %}</p>
+    <details {% if code and not offer.campaign.valid %}open{% endif %}><summary>{{ offer.campaign.name ~ ' · 修改' if code and offer.campaign.valid else '还有活动码？' }}</summary>
+      <div class="field"><label for="campaign-code">活动码</label><input id="campaign-code" name="code" value="{{ code | default('') }}" maxlength="80" autocomplete="off"><div class="hint">用于领取运营活动福利，也可以注册后补填。</div></div>
+    </details>
+    <p class="hint" id="campaign-feedback">{% if offer.campaign and not offer.campaign.valid %}{{ offer.campaign.message }}{% endif %}</p>
+    <button class="btn btn-ghost" type="button" id="preview-codes">核对福利</button>
+  </details>
+  {{ csrf_field() }}
+  {% if turnstile_site_key %}
+  <div class="field"><div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}"></div></div>
+  {% endif %}
+  <button class="btn btn-block" type="submit">注册</button>
+</form>
+
+<div class="auth-foot">已有账号？<a href="/signin">登录</a></div>
+
+<style>#friend-feedback:empty,#campaign-feedback:empty{display:none}.registration-codes{margin:24px 0;border-top:1px solid var(--line);padding-top:16px}.registration-codes summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px}.registration-codes details .field{margin:8px 0}#registration-offer{padding:16px;background:#edf7f1;margin:8px 0 16px;border-radius:12px;color:#164e3f}.registration-codes button{min-height:44px}</style>
+<script>
+  const previewButton = document.getElementById('preview-codes');
+  let previewVersion = 0;
+  async function previewCodes() {
+    const version = ++previewVersion;
+    const params = new URLSearchParams({ref:document.getElementById('friend-code').value,code:document.getElementById('campaign-code').value});
+    previewButton.disabled = true;
+    try {
+      const response = await fetch('/referrals/preview?' + params, {cache:'no-store'});
+      if (!response.ok) throw new Error('preview');
+      const offer = await response.json();
+      if (version !== previewVersion) return;
+      document.querySelector('#registration-offer strong').textContent = '可体验 ' + offer.label;
+      document.getElementById('friend-feedback').textContent = offer.friend ? (offer.friend.valid ? '✓ 已识别好友邀请' : offer.friend.message) : '';
+      document.getElementById('campaign-feedback').textContent = offer.campaign ? (offer.campaign.valid ? offer.campaign.name : offer.campaign.message) : '';
+    } catch (_) { document.getElementById('friend-feedback').textContent = '暂时无法核对，可继续注册；福利以验证后实际领取结果为准。'; }
+    finally { if (version === previewVersion) previewButton.disabled = false; }
+  }
+  previewButton.addEventListener('click', previewCodes);
+  document.querySelectorAll('[name=ref],[name=code]').forEach(input => input.addEventListener('change', previewCodes));
+  function checkPw(form) {
+    var ok = form.password.value === form.confirm.value;
+    document.getElementById("pw-error").style.display = ok ? "none" : "block";
+    return ok;
+  }
+</script>
+{% if turnstile_site_key %}
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+{% endif %}
+{% endblock %}

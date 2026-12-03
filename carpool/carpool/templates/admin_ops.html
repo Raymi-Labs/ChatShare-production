@@ -1,0 +1,57 @@
+{% extends "admin_base.html" %}
+{% block admin_title %}待办{% endblock %}
+
+{#
+  待办：**必须有人看的那些事**。
+
+  它们共同的特点是在日志里写一行就够了——日志会被轮转、会被淹。
+  所以它们进库，而这一页就是那张表。
+
+  **同一件事出现很多条不是错。** 回调会重投，重投 40 次说明渠道一直在试，
+  那和「出现了一次」是两个不同的故事，所以这里不去重。
+#}
+
+{% block admin %}
+<div class="stack">
+
+<section class="card">
+  <div class="card-head"><h1>待办</h1>
+    <span class="faint">{{ rows | length }} 件未处理</span></div>
+  <p class="muted">
+    这些是**钱和座位对不上**的地方：回调金额不符、渠道流水被重复使用、
+    关单之后钱才到而没有空位、回调里的订单号不存在。
+    处理方式是去渠道后台核实，然后在这里补单或退款。
+  </p>
+</section>
+
+{% for row in rows %}
+<section class="card">
+  <div class="card-head">
+    <h3>{{ row.label }}</h3>
+    <span class="faint num">{{ row.entry.created_at | moment }}</span>
+  </div>
+  <p class="mono faint">{{ row.entry.detail }}</p>
+  <p class="faint">
+    关联：<a class="mono" href="/admin/orders/{{ row.entry.ref }}">{{ row.entry.ref }}</a>
+  </p>
+  <div class="btn-row" style="margin-top:var(--s4)">
+    <form method="post" action="/admin/ops/{{ row.entry.id }}/close"><input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+      <input type="hidden" name="state" value="done">
+      <button class="btn btn--quiet" type="submit">已处理</button>
+    </form>
+    <form method="post" action="/admin/ops/{{ row.entry.id }}/close"><input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+      <input type="hidden" name="state" value="ignored">
+      <button class="btn btn--quiet" type="submit">不用管</button>
+    </form>
+  </div>
+</section>
+{% endfor %}
+
+{% if not rows %}
+<section class="card">
+  <p class="muted">没有待办。这个状态挺好——它的意思是**没有哪一笔钱说不清**。</p>
+</section>
+{% endif %}
+
+</div>
+{% endblock %}

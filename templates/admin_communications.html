@@ -1,0 +1,27 @@
+{% extends "admin_base.html" %}
+{% block title %}公告管理 · Chat-Share{% endblock %}
+{% block extra_css %}{{ super() }}
+.comm-layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(240px,1fr);gap:36px}.comm-layout>*{min-width:0}.comm-editor label{display:block;margin:16px 0 6px;font-size:13px;font-weight:600}.comm-editor input:not([type=checkbox]),.comm-editor textarea{display:block;width:100%;box-sizing:border-box;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:2px;background:var(--white);color:var(--ink);font:inherit}.comm-editor textarea{min-height:230px;resize:vertical}.comm-editor input:focus-visible,.comm-editor textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.comm-actions{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}.comm-actions .btn,.comm-list a{min-height:44px}.comm-list{margin:0;padding:0;list-style:none}.comm-list li{border-top:1px solid var(--line);padding:16px 0;overflow-wrap:anywhere}.comm-list a{display:flex;align-items:center;font-weight:600}.comm-status{font-size:12px;color:var(--gray);margin-top:6px}.comm-preview{padding:24px;background:var(--white);border-left:3px solid var(--ink);margin:24px 0;overflow-wrap:anywhere}.comm-body{white-space:pre-wrap;line-height:1.8}.comm-support{border-top:1px solid var(--line-strong);padding-top:24px;margin-top:36px}.comm-editor .comm-pin{display:flex;align-items:center;gap:8px;min-height:44px}.comm-pin input{width:18px;height:18px}@media(max-width:900px){.comm-layout{grid-template-columns:1fr;gap:24px}}
+{% endblock %}
+{% block admin_body %}
+<div class="mono-label">内容管理</div><h1>公告管理</h1><p class="lede">先保存并预览，确认后再发布。修改已发布公告会重新转为草稿。</p>
+{% if community_stats %}<section class="comm-preview" aria-label="QQ 入群引导统计"><h2>QQ 入群引导</h2><p>发出自动提醒 {{ community_stats.reminded_users }} 人（{{ community_stats.auto_shows }} 次） · 主动打开 {{ community_stats.manual }} 人 · 复制群号 {{ community_stats.copy }} 人 · 点击加群 {{ community_stats.open }} 人 · 保存二维码 {{ community_stats.download }} 人 · 自报已加入 {{ community_stats.joined }} 人</p><p>自功能上线累计，人数按账号去重。提醒为服务端发放次数；点击与自报不代表 QQ 实际入群人数，请结合群内新增成员核对。</p></section>{% endif %}
+{% if preview %}<section class="comm-preview" aria-label="公告预览"><div class="mono-label">预览 · 尚未发布</div><h2>{{ preview.title }}</h2><p class="comm-body">{{ preview.body }}</p></section>{% endif %}
+<div class="comm-layout"><section>
+<h2>{{ '编辑公告' if selected.announcement_id else '新建公告' }}</h2>
+<form id="announcement-editor" class="comm-editor" method="post" action="{{ communications_root }}/save">
+{{ csrf_field() }}<input type="hidden" name="announcement_id" value="{{ selected.announcement_id | default('') }}">
+<label for="announcement-title">标题</label><input id="announcement-title" name="title" maxlength="160" required value="{{ selected.title | default('') }}">
+<label for="announcement-body">正文</label><textarea id="announcement-body" name="body" maxlength="20000" required>{{ selected.body | default('') }}</textarea>
+
+<div class="comm-actions"><button class="btn" type="submit">保存草稿</button><button class="btn btn-ghost" type="submit" form="announcement-preview">预览</button><a class="btn btn-ghost" href="{{ communications_root }}">新建公告</a></div></form>
+<form id="announcement-preview" method="post" action="{{ communications_root }}/preview">{{ csrf_field() }}<input type="hidden" name="announcement_id" value="{{ selected.announcement_id | default('') }}"><input type="hidden" name="title"><input type="hidden" name="body"></form>
+{% if selected.announcement_id and not preview %}<p class="comm-status">当前状态：{{ {'draft':'草稿','published':'已发布','withdrawn':'已撤下'}.get(selected.status,'预览') }}</p><div class="comm-actions">
+<form method="post" action="{{ communications_root }}/publish">{{ csrf_field() }}<input type="hidden" name="announcement_id" value="{{ selected.announcement_id }}"><button class="btn" type="submit">发布公告</button></form>
+<form method="post" action="{{ communications_root }}/withdraw">{{ csrf_field() }}<input type="hidden" name="announcement_id" value="{{ selected.announcement_id }}"><button class="btn btn-ghost" type="submit">撤下公告</button></form></div>{% endif %}
+</section><aside><h2>全部公告</h2><ul class="comm-list">{% for item in announcements %}<li><a href="{{ communications_root }}?announcement_id={{ item.announcement_id }}">{{ item.title }}</a><div class="comm-status">{{ {'draft':'草稿','published':'已发布','withdrawn':'已撤下'}[item.status] }}</div></li>{% else %}<li class="muted">还没有公告。保存第一篇草稿后，会出现在这里。</li>{% endfor %}</ul></aside></div>
+<p class="muted" style="margin-top:32px">客服统一通过 QQ 交流群提供，无需单独配置。<a href="/help#community">查看入群信息 →</a></p>
+{% endblock %}
+{% block admin_scripts %}<script>
+document.getElementById('announcement-preview').addEventListener('submit',function(event){const editor=document.getElementById('announcement-editor');if(!editor.reportValidity()){event.preventDefault();return;}const values=new FormData(editor);for(const key of ['title','body'])this.elements[key].value=values.get(key)||'0';});
+</script>{% endblock %}

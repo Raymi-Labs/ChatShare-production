@@ -1,0 +1,34 @@
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const {launchBackgroundBrowser}=require('/Users/Zhuanz/.codex/skills/playwright-skill/lib/background-browser.cjs');
+const base=process.env.POOL_TEST_URL||'http://127.0.0.1:8843',out=process.env.POOL_TEST_OUTPUT||'/Users/Zhuanz/chat-mirror/work/pool-health-analysis/browser';
+fs.mkdirSync(out,{recursive:true});
+(async()=>{const browser=await launchBackgroundBrowser();let page;const checks=[];try{
+ const context=await browser.newContext({viewport:{width:1440,height:1000}});page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(base+'/admin/login');await page.locator('#admin-password').fill('test-admin-password');await page.getByRole('button',{name:'登录后台',exact:true}).click();
+ await page.goto(base+'/admin/pool');await page.locator('.fleet-card').first().waitFor();
+ await page.locator('.fleet-card [data-action=test]').first().click();
+ await page.locator('#pool-tasks-dialog[open]').waitFor();
+ const id=await page.evaluate(()=>localStorage.getItem('pool-active-task'));assert(id);
+ await page.locator('#pool-tasks-dialog [data-pool-close]').click();
+ await page.reload();
+ await page.waitForFunction(()=>document.querySelector('#pool-task-status').textContent.includes('已完成'));
+ await page.getByRole('button',{name:'任务中心',exact:true}).click();
+ await page.locator('#pool-task-history').selectOption(id);
+ await page.waitForFunction(()=>document.querySelector('#pool-task-results').textContent.includes('已完成'));
+ await page.waitForFunction(()=>document.querySelector('#pool-task-history').selectedOptions[0].textContent.includes('1/1 已完成'));
+ checks.push('single task survives close and reload; history reads durable result and final state');
+ await page.locator('#pool-tasks-dialog [data-pool-close]').click();
+ // Abort only result polling, never the submission or the actual server job.
+ let fail=true,blocked=0;await page.route('**/admin/tasks/pt-*',async route=>{if(fail){blocked++;await route.abort('failed');}else await route.continue();});
+ await page.locator('.fleet-card [data-action=test]').first().click();
+ await page.waitForFunction(()=>document.querySelector('#pool-task-status').textContent.includes('连接中断'));
+ assert(blocked>0);fail=false;
+ await page.locator('#pool-task-reconnect').click();
+ await page.waitForFunction(()=>document.querySelector('#pool-task-status').textContent.includes('已完成'));
+ checks.push('interrupted polling reconnects without duplicate submission');
+ await page.screenshot({path:out+'/desktop.png'});
+ await page.setViewportSize({width:390,height:844});await page.screenshot({path:out+'/mobile.png'});
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+ assert.deepEqual(errors,[]);checks.push('desktop/mobile no overflow or JS errors');
+ fs.writeFileSync(out+'/results.json',JSON.stringify({passed:true,checks},null,2));console.log(JSON.stringify({passed:true,checks}));
+}catch(e){if(page)await page.screenshot({path:out+'/failure.png'}).catch(()=>{});throw e;}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1});

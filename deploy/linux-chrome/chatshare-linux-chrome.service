@@ -1,0 +1,25 @@
+[Unit]
+Description=Private isolated Linux Chrome import runtime
+After=network-online.target
+
+[Service]
+Type=simple
+User=chatshare-chrome
+Group=chatshare-chrome
+WorkingDirectory=/opt/chatshare-linux-chrome
+ExecStart=/opt/chatshare-linux-chrome/.venv/bin/python service.py --config /etc/chatshare-linux-chrome/runtime.json --apply
+UMask=0077
+Restart=on-failure
+RestartSec=5
+KillMode=control-group
+TimeoutStopSec=45
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/chatshare-linux-chrome
+# Do not set NoNewPrivileges: Chrome's packaged sandbox needs its normal path.
+StandardOutput=null
+StandardError=null
+
+[Install]
+WantedBy=multi-user.target

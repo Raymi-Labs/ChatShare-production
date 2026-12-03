@@ -1,0 +1,16 @@
+{
+  "spec": "docs/TEST_PLAN.md",
+  "groups": {
+    "ENT": {"driver": "core.cjs", "cases": ["ENT-01", "ENT-02", "ENT-03", "ENT-04", "ENT-05", "ENT-06", "ENT-07", "ENT-08", "ENT-09", "ENT-10"]},
+    "LIFE": {"driver": "core.cjs", "proof": "per-actor checks; prior-release baseline is mandatory"},
+    "STATE": {"driver": "run.py PRE + local.py", "proof": "isolated domain tests and rendered fixtures; production grants are not provider payment"},
+    "FILES": {"driver": "features.cjs", "materials": ["../fixtures/acceptance.csv", "../fixtures/acceptance.png", "private sentinels/file-<tier>.json"]},
+    "RESEARCH": {"driver": "features.cjs", "materials": ["../fixtures/research.txt"], "proof": "explicit start, canonical reload, observed export options and bytes"},
+    "ADMIN": {"driver": "../admin.cjs + ../pool.cjs + ../proxies.cjs + local.py", "proof": "live reads and isolated destructive operations"},
+    "PERF": {"driver": "core.cjs entryOnly", "proof": "cold and warm samples, desktop/mobile, normal/throttled; 30+ for quantiles"},
+    "DEVICE": {"driver": "device_evidence.py", "materials": ["private <run>/device-evidence/REAL-MOBILE.json", "private <run>/device-evidence/MOBILE-WEBKIT.json"], "proof": "manual real device artifacts; NOT_RUN templates never count"},
+    "OBS": {"driver": "resources_remote.py logs", "proof": "test user ID and time window, request/account/entitlement/reason/outcome"}
+  },
+  "unproven_by_zero_money_grants": ["real provider charge", "real external registration email delivery", "Turnstile on mainland cellular"],
+  "specialized_production_proof_still_required": ["research stop control", "cross-user file and research-resource denial", "normal entitlement model switching", "cross-release history on ephemeral trial identities"]
+}

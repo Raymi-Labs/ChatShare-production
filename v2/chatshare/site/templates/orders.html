@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}我的订单 · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<h1>我的订单</h1>
+<p class="muted">按时间倒序。订单号可以复制，报障时用它最快。</p>
+
+{% if just_paid %}
+<div class="alert good" role="status">
+  已开通，可以直接使用。<a href="/dashboard">回到概览</a>
+</div>
+{% endif %}
+
+{% set status_label = {'pending': '待支付', 'paid': '已付款', 'closed': '已关闭',
+                       'refunding': '退款中', 'refunded': '已退款', 'failed': '支付失败'} %}
+{% set kind_label = {'purchase': '购买', 'renewal': '续费', 'upgrade': '升级'} %}
+
+<div class="card flush">
+  <ul class="rows">
+    {% for order in orders %}
+    <li class="{{ 'focused' if order.focused }}">
+      <div class="what">
+        <strong>
+          {{ order.tier|tier }} · {{ order.vehicle|vehicle }} · {{ order.days }} 天
+          <span class="badge {{ 'good' if order.status == 'paid' else 'warn' if order.status == 'pending' else '' }}">
+            {{ status_label.get(order.status, order.status) }}</span>
+          {% if order.kind != 'purchase' %}<span class="badge">{{ kind_label.get(order.kind, order.kind) }}</span>{% endif %}
+        </strong>
+        <span class="faint">
+          {{ order.amount_minor|money }} · 下单 {{ order.created_at|moment }}
+          {% if order.paid_at %} · 付款 {{ order.paid_at|moment }}{% endif %}
+          {% if order.entitlement_ends %} · 有效期到 {{ order.entitlement_ends|day }}{% endif %}
+        </span>
+        <span style="display:block;margin-top:6px">
+          <input type="text" readonly value="{{ order.order_id }}" aria-label="订单号"
+                 style="max-width:260px;font-size:13px" onfocus="this.select()">
+        </span>
+      </div>
+      {% if order.status == 'pending' %}
+      {# 不给「继续付款」按钮：下单会占一个座位，从订单页重新下单等于占两个。
+         付款页面的地址由渠道那一次跳转给出，用户回到那边继续即可。 #}
+      <div class="ent-actions">
+        <span class="faint">15 分钟内未付款会自动关闭。</span>
+      </div>
+      {% endif %}
+    </li>
+    {% else %}
+    <li><span class="muted">还没有订单。<a href="/store">看看套餐与价格</a>。</span></li>
+    {% endfor %}
+  </ul>
+</div>
+
+<p class="faint">
+  待支付订单 15 分钟未付款会自动关闭。关闭后如果钱仍然到账，有空位会重新开通，
+  没有空位我们会联系你退款。不提供无理由退款。
+</p>
+{% endblock %}

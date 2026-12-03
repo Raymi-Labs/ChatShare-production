@@ -1,0 +1,681 @@
+{# 号池管理（``INTERFACE_DESIGN.md`` §4.2.2 列表 + §4.2.8 详情抽屉）。
+
+   页面完全服务端渲染，且**首屏与自动刷新共用同一份行结构**：每行的单元格
+   （含 ``mm:ss``、相对时间、「不可用」文案）在 ``gateway/admin_pool.py`` 的
+   ``row_cells()`` 里算好，模板与页内脚本只是两种拼装方式。两边各写一套渲染逻辑
+   必然漂移，而漂移出来的第二套口径没有任何东西能保证它和第一套一致。
+
+   三条硬约束在模板里的落地：
+     1. 不回显凭据：单元格文本全部来自服务端的 ``anon_id`` 摘要；模板自己不认识
+        token 与代理 URL 这两个概念。
+     2. 取不到就写「不可用」：来源不可用时不渲染空表，渲染原因。
+     3. 无外部依赖：没有 CDN、没有图表库、没有字体外链（§2.2 的关键路径要求）。
+#}
+{% extends "admin_base.html" %}
+
+{% macro presence_label(value) -%}
+{{ '已保存' if value is sameas true else '未提供' if value is sameas false else '未确认' }}
+{%- endmacro %}
+
+{% macro sort_link(key, label) -%}
+  {%- if key in sort_hrefs -%}
+    <a class="pool-sort {% if query.sort == key %}is-active{% endif %}"
+       href="{{ sort_hrefs[key] }}">{{ label }}
+      {%- if query.sort == key %} {% if query.dir == 'asc' %}↑{% else %}↓{% endif %}{% endif -%}
+    </a>
+  {%- else -%}
+    {{ label }}
+  {%- endif -%}
+{%- endmacro %}
+
+{% block extra_css %}
+{{ super() }}
+/* 号池列宽与密度：格子窄、单行不折行，靠横向滚动看全（密集列表的扫视效率优先）。 */
+.pool-workspace.no-detail { display:block; }
+.pool-workspace.no-detail > aside { display:none; }
+.pool-workspace, .pool-workspace > *, .pool-detail, .pool-scroll { min-width: 0; max-width: 100%; }
+.pool-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius:2px; background: var(--white); padding: 0 14px; }
+.pool-table { min-width: 720px; font-size: 13px; }
+.pool-table th { white-space: nowrap; font-size: 11px; }
+.pool-table td { padding: 10px 12px 10px 0; white-space: nowrap; }
+.pool-table td.wrap { white-space: normal; overflow-wrap: anywhere; max-width: 240px; }
+@media (min-width: 601px) {
+  .pool-table .col-group { min-width: 76px; }
+  .pool-table .col-note { min-width: 120px; }
+}
+.pool-table .col-select { width: 44px; padding-right: 6px; }
+.pool-pick-target { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; cursor: pointer; }
+.pool-sort { color: inherit; text-decoration: none; border-bottom: 1px solid transparent; }
+.pool-sort:hover { border-bottom-color: var(--black); }
+.pool-sort.is-active { font-weight: 700; }
+.pool-table tr.is-open td { background: var(--paper); }
+.pool-table .muted { color: var(--gray-2); }
+.pool-table .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+/* 需要立即处理的行：§2.3 允许密集列表用一个信号色，本主题没有彩色变量，
+   所以用**形状**（熔断格左侧的实心竖条）而不是色相。 */
+.pool-flag { box-shadow: inset 2px 0 0 var(--black); }
+.pool-detail .admin-detail { margin-bottom: 12px; }
+.pool-detail dt { white-space: nowrap; }
+.pool-detail dd { min-width: 0; text-align: left; overflow-wrap: anywhere; }
+.pool-detail .admin-detail dl { grid-template-columns: auto minmax(0, 1fr); }
+.pool-detail-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.pool-detail-heading .admin-panel-title { margin: 0; border: 0; padding: 0; overflow-wrap: anywhere; }
+.pool-seat { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px;
+  padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 12px; }
+.pool-seat:last-child { border-bottom: none; }
+.pool-actions { display: flex; gap: 6px; }
+.pool-actions .btn { padding: 4px 8px; font-size: 12px; border-color: var(--line-strong); }
+.pool-actions .btn[disabled] { border-color: var(--line); color: var(--gray-3); cursor: not-allowed; }
+.pool-options { border-top: 1px solid var(--line); margin-bottom: 16px; }
+.pool-options > summary { min-height: 44px; padding: 12px 0; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--gray); }
+.pool-options[open] > summary { margin-bottom: 8px; }
+#pool-filters > * { max-width: 100%; }
+.pool-cols { border: 1px solid var(--line); border-radius:2px; padding: 0 10px; }
+.pool-cols summary { min-height: 44px; padding: 12px 0; cursor: pointer; font-size: 12px; }
+.pool-cols label { display: inline-flex; align-items: center; gap: 5px; font-size: 12px;
+  color: var(--gray); margin: 8px 14px 0 0; }
+.pool-pager { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 18px; font-size: 13px; }
+.pool-pager a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); }
+.pool-pager a[aria-disabled="true"] { color: var(--gray-3); pointer-events: none; }
+.pool-scroll:focus-visible, .pool-options summary:focus-visible, .pool-cols summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 600px) {
+  .pool-scroll { padding: 0; border: 0; background: transparent; }
+  .pool-table { min-width: 0; display: block; }
+  .pool-table thead { display: none; }
+  .pool-table tbody { display: grid; gap: 16px; }
+  .pool-table tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; padding: 14px; border: 1px solid var(--line); border-radius:2px; background: var(--white); }
+  .pool-table td { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 0; border: 0; white-space: normal; min-width: 0; overflow-wrap: anywhere; }
+  .pool-table td::before { content: attr(data-label); font-size: 11px; color: var(--gray); font-family: var(--sans); }
+  .pool-table td[hidden] { display: none; }
+  .pool-table .col-select { width: auto; min-height: 44px; justify-content: center; }
+  .pool-table .col-select::before, .pool-table .col-actions::before { display: none; }
+  .pool-table .col-account { grid-column: span 2; }
+  .pool-table .col-plan { grid-column: span 1; }
+  .pool-table .col-circuit { grid-column: span 2; }
+  .pool-table .col-credential, .pool-table .col-actions, .pool-table td[colspan] { grid-column: 1 / -1; }
+  .pool-table .col-seats { font-size: 11px; }
+  .pool-table .pool-actions { flex-wrap: wrap; width: 100%; }
+  .pool-table .pool-actions .btn { flex: 1; justify-content: center; min-height: 44px; }
+  .pool-detail { order: -1; }
+}
+{% endblock %}
+
+{% block admin_body %}
+<div class="admin-title">
+  <div>
+    <h1>号池管理</h1>
+    <p class="sub">
+      正式席位与试用分开查看；凭据只显示保存状态。
+    </p>
+  </div>
+  <div class="meta">
+    采集于 {{ generated_at }}<br>
+    {{ payload.total }} / {{ payload.pool_total }} 条 · 第 {{ payload.page }}/{{ payload.page_count }} 页
+  </div>
+</div>
+
+{% if not payload.available %}
+<div class="admin-alerts">
+  <div class="admin-alert"><span class="shape">■</span>
+    <span>账号列表不可用：{{ payload.reason }}。请刷新重试。</span>
+  </div>
+</div>
+{% endif %}
+
+{% include '_admin_pool_ops.html' %}
+
+{# ---------------------------------------------------------------- 筛选 / 搜索 #}
+<details class="pool-options">
+<summary>筛选与列表设置{% if query.plan or query.circuit or query.backoff or query.group or query.tag or query.status or query.bound or query.q %} · 已启用筛选{% endif %}</summary>
+<form class="admin-toolbar" id="pool-filters" method="get" action="{{ pool_root }}">
+  <select name="plan" aria-label="档位">
+    <option value="">档位：全部</option>
+    {% for value in payload.facets.plans %}
+    <option value="{{ value }}" {% if query.plan == value %}selected{% endif %}>{{ value }}</option>
+    {% endfor %}
+  </select>
+  <select name="circuit" aria-label="熔断状态">
+    <option value="">熔断状态：全部</option>
+    {% for value in circuit_states %}
+    <option value="{{ value }}" {% if query.circuit == value %}selected{% endif %}>{{ value }}</option>
+    {% endfor %}
+  </select>
+  <select name="backoff" aria-label="退避级别">
+    <option value="">退避级别：全部</option>
+    {% for value in backoff_levels %}
+    <option value="{{ value }}" {% if query.backoff == value|string %}selected{% endif %}>L{{ value }}</option>
+    {% endfor %}
+  </select>
+  <select name="group" aria-label="分组">
+    <option value="">分组：全部</option>
+    {% for value in payload.facets.groups %}
+    <option value="{{ value }}" {% if query.group == value %}selected{% endif %}>{{ value }}</option>
+    {% endfor %}
+  </select>
+  <select name="tag" aria-label="标签" {% if not payload.sources.tags.available %}disabled{% endif %}>
+    <option value="">标签：{{ "全部" if payload.sources.tags.available else "不可用" }}</option>
+    {% for value in payload.facets.tags %}
+    <option value="{{ value }}" {% if query.tag == value %}selected{% endif %}>{{ value }}</option>
+    {% endfor %}
+  </select>
+  <select name="status" aria-label="启用状态">
+    <option value="">启用状态：全部</option>
+    <option value="enabled" {% if query.status == 'enabled' %}selected{% endif %}>已启用</option>
+    <option value="disabled" {% if query.status == 'disabled' %}selected{% endif %}>已停用</option>
+  </select>
+  <select name="bound" aria-label="是否绑定席位">
+    <option value="">绑定席位：全部</option>
+    <option value="bound" {% if query.bound == 'bound' %}selected{% endif %}>有绑定席位</option>
+    <option value="unbound" {% if query.bound == 'unbound' %}selected{% endif %}>无绑定席位</option>
+  </select>
+  <input type="search" name="q" value="{{ query.q }}" placeholder="搜索：备注 / 分组 / 账号摘要 / 档位"
+         aria-label="搜索" size="34">
+  <select name="size" aria-label="每页行数">
+    {% for value in page_sizes %}
+    <option value="{{ value }}" {% if payload.page_size == value %}selected{% endif %}>每页 {{ value }}</option>
+    {% endfor %}
+  </select>
+  <input type="hidden" name="sort" value="{{ query.sort }}">
+  <input type="hidden" name="dir" value="{{ query.dir }}">
+  <button class="btn btn-sm" type="submit">筛选</button>
+  <a class="btn btn-sm btn-ghost" href="{{ pool_root }}">清空</a>
+</form>
+
+{# ------------------------------------------------------------ 列显隐 / 选择 / 刷新 #}
+<div class="admin-toolbar">
+  <details class="pool-cols">
+    <summary>列显隐</summary>
+    {% for column in columns %}
+    <label><input type="checkbox" data-col-toggle="{{ column.key }}"
+                  {% if not column.hidden %}checked{% endif %}>{{ column.label }}</label>
+    {% endfor %}
+  </details>
+  <label style="font-size:12px;color:var(--gray)">
+    <input type="checkbox" id="pool-select-page"> 本页全选
+  </label>
+  <button type="button" class="btn btn-sm btn-ghost" id="pool-select-all">
+    全选筛选结果（{{ payload.total }}）
+  </button>
+  <label style="font-size:12px;color:var(--gray)">自动刷新
+    <select id="pool-refresh" aria-label="自动刷新间隔">
+      <option value="0">关闭</option>
+      {% for value in refresh_options %}
+      <option value="{{ value }}" {% if value == default_refresh_s %}selected{% endif %}>{{ value }}s</option>
+      {% endfor %}
+    </select>
+  </label>
+  <span class="admin-note">
+    席位：■ 占用 · ◧ 保留中 · □ 空置。
+    已选 <b id="pool-selected">0</b> 条 · 行内操作后 {{ quiet_window_s }} 秒内不自动刷新（避免与刷新打架）
+  </span>
+</div>
+</details>
+
+<div class="admin-split pool-workspace{% if not detail %} no-detail{% endif %}">
+  {# ------------------------------------------------------------------ 列表 #}
+  <section>
+    <div class="pool-scroll" tabindex="0" role="region" aria-label="账号列表">
+      <table class="table pool-table" id="pool-table">
+        <thead>
+          <tr>
+            <th class="col-select" data-col="select"><span class="admin-note">选</span></th>
+            {% for column in columns %}
+            <th data-col="{{ column.key }}" {% if column.hidden %}hidden{% endif %}>
+              {{ sort_link(column.key, column.label) }}
+            </th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody id="pool-tbody">
+          {% for row in payload.rows %}
+          {% set red = row.circuit == 'OPEN' or row.circuit == 'HALF_OPEN' %}
+          <tr data-anon="{{ row.anon_id }}" class="{% if red %}is-open{% endif %}">
+            <td class="col-select" data-col="select">
+              <label class="pool-pick-target">
+              <input type="checkbox" class="pool-pick" data-anon="{{ row.anon_id }}"
+                     aria-label="选择 {{ row.anon_id }}">
+              </label>
+            </td>
+            {% for cell in row.cells %}
+            <td data-col="{{ cell.key }}"
+                data-label="{{ columns|selectattr('key', 'equalto', cell.key)|map(attribute='label')|first }}"
+                class="col-{{ cell.key }}{% if cell.cls %} {{ cell.cls }}{% endif %}{% if cell.key in ('group', 'note') %} wrap{% endif %}{% if red and cell.key == 'circuit' %} pool-flag{% endif %}"
+                {% if cell.title %}title="{{ cell.title }}"{% endif %}
+                {% if cell.key in hidden_keys %}hidden{% endif %}>
+              {% if cell.buttons %}
+                <span class="pool-actions">
+                  {% for button in cell.buttons %}
+                    {% if button.href %}<a class="btn btn-sm btn-ghost" href="{{ button.href }}"
+                       {% if button.title %}title="{{ button.title }}"{% endif %}>{{ button.label }}</a>
+                    {% else %}<button type="button" class="btn btn-sm btn-ghost" data-action="{{ button.action }}"{% if button.title %} title="{{ button.title }}"{% endif %}>{{ button.label }}</button>{% endif %}
+                  {% endfor %}
+                </span>
+              {% elif cell.state %}
+                <span class="st"><span class="shape">{{ circuit_shapes.get(cell.state, '○') }}</span><span>{{ cell.state }}</span></span>
+              {% else %}{{ cell.text }}{% endif %}
+            </td>
+            {% endfor %}
+          </tr>
+          {% endfor %}
+          {% if not payload.rows %}
+          <tr>
+            <td colspan="{{ columns|length + 1 }}">
+              {% if payload.available %}
+                <span class="admin-empty">
+                  {% if payload.pool_total %}当前筛选没有命中任何账号（共 {{ payload.pool_total }} 条在册）。
+                  {% else %}号池是空的：还没有导入任何账号。{% endif %}
+                </span>
+              {% else %}
+                <span class="admin-empty">不可用（{{ payload.reason }}）</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pool-pager">
+      <a href="{{ prev_href }}" {% if payload.page <= 1 %}aria-disabled="true"{% endif %}>上一页</a>
+      <span class="num">{{ payload.page }} / {{ payload.page_count }}</span>
+      <a href="{{ next_href }}" {% if payload.page >= payload.page_count %}aria-disabled="true"{% endif %}>下一页</a>
+      <span class="admin-note">共 {{ payload.total }} 条（在册 {{ payload.pool_total }}）</span>
+    </div>
+  </section>
+
+  {# -------------------------------------------------------------- 详情抽屉 #}
+  <aside class="pool-detail" id="pool-detail">
+    {% if detail %}
+    <div class="pool-detail-heading">
+      <div class="admin-panel-title">账号详情 · {{ detail.identity.anon_id }}</div>
+      <div class="pool-actions">
+        <button class="btn btn-sm btn-ghost" type="button"
+                data-pool-detail-test="{{ detail.identity.anon_id }}">检测账号</button>
+        <button class="btn btn-sm" type="button"
+                data-pool-detail-update="{{ detail.identity.anon_id }}">更新凭据</button>
+        <a class="btn btn-sm btn-ghost" href="{{ close_detail_href }}">收起</a>
+      </div>
+    </div>
+
+    <div class="admin-detail">
+      <div class="admin-sub" style="margin-top:0">身份</div>
+      <dl>
+        <dt>档位</dt><dd>{{ detail.identity.plan }}</dd>
+        {% for key, label in [('access_token', 'AT'), ('session_token', 'ST'), ('refresh_token', 'RT')] %}
+        <dt>{{ label }}</dt><dd>{{ presence_label(detail.identity.credential_presence.get(key)) }}</dd>
+        {% endfor %}
+        <dt>加入时间</dt><dd>{{ detail.identity.created }}</dd>
+        <dt>最后更新</dt><dd>{{ detail.identity.updated }}</dd>
+        <dt>分组</dt><dd>{{ detail.identity.group }}</dd>
+        <dt>昵称</dt><dd>{{ detail.identity.nickname }}</dd>
+        <dt>启用状态</dt><dd>{{ detail.identity.status }}</dd>
+      </dl>
+    </div>
+
+    <div class="admin-detail">
+      <div class="admin-sub" style="margin-top:0">席位与试用</div>
+      <dl>
+        <dt>正式席位</dt><dd>{{ detail.usage.seats_used if detail.usage.seats_used is not none else '不可用' }} / {{ detail.usage.seats_capacity or '未配置' }}</dd>
+        <dt>试用挂载</dt><dd>{{ detail.usage.trial_bound if detail.usage.trial_bound is not none else '不可用' }} 人</dd>
+        <dt>试用在途</dt><dd>{{ detail.usage.trial_inflight if detail.usage.trial_inflight is not none else '不可用' }} 次请求</dd>
+      </dl>
+      <p class="admin-note">试用临时挂载不占正式席位。在途请求完成或失败退回后，计数随之更新。</p>
+    </div>
+
+    <div class="admin-detail">
+      <div class="admin-sub" style="margin-top:0">验证状态</div>
+      {% if detail.verification.available %}
+      <dl>
+        <dt>最近判定</dt><dd>{{ detail.verification.status }}{% if detail.verification.reason %} · {{ detail.verification.reason }}{% endif %}</dd>
+        <dt>判定时间</dt><dd>{{ detail.verification.checked_at }}</dd>
+        <dt>最后验证</dt><dd>{{ detail.verification.relative }}</dd>
+      </dl>
+      {% if detail.verification.dimensions %}
+      <dl>
+        {% for dim in detail.verification.dimensions %}
+        <dt>{{ dim.name }}</dt><dd>{{ dim.status }}{% if dim.reason %} · {{ dim.reason }}{% endif %}</dd>
+        {% endfor %}
+      </dl>
+      {% else %}
+      <p class="admin-empty">逐维结论不可用（尚未探测过，或探针未记录）</p>
+      {% endif %}
+      {% else %}
+      <p class="admin-empty">验证状态不可用（该账号还没有探针判定记录）</p>
+      {% endif %}
+    </div>
+
+    <div class="admin-detail">
+      <div class="admin-sub" style="margin-top:0">健康</div>
+      <dl>
+        <dt>熔断状态</dt><dd>{{ detail.health.circuit }}</dd>
+        <dt>退避级别</dt><dd>L{{ detail.health.backoff_level }}</dd>
+        <dt>退避剩余</dt><dd>{{ detail.health.backoff_mmss }}</dd>
+        <dt>最近错误</dt><dd>{{ detail.health.last_error or '—' }}</dd>
+        <dt>死号登记</dt><dd>{{ '是' if detail.health.dead else '否' }}</dd>
+      </dl>
+    </div>
+
+    <div class="admin-detail">
+      <div class="admin-sub" style="margin-top:0">席位清单</div>
+      {% if detail.seats %}
+        {% for seat in detail.seats %}
+        <div class="pool-seat">
+          <span>{{ seat.user }}</span>
+          <span class="num">{{ seat.plan }} · {% if seat.state == "holding" %}◧ 保留中{% elif seat.state == "active" %}■ 占用{% else %}{{ seat.state }}{% endif %}</span>
+          <span class="admin-note">有效期 {{ seat.expires_at }}</span>
+        </div>
+        {% endfor %}
+      {% else %}
+        <p class="admin-empty">
+          {% if detail.seats_available %}该账号上没有正式绑定席位
+          {% else %}席位清单不可用（{{ detail.seats_reason }}）{% endif %}
+        </p>
+      {% endif %}
+    </div>
+
+    <div class="admin-detail">
+      <div class="admin-sub" style="margin-top:0">绑定代理</div>
+      <dl>
+        <dt>节点摘要</dt><dd>{{ detail.node.anon_id or '未绑定' }}</dd>
+        <dt>节点状态</dt><dd>{{ detail.node.state }}</dd>
+      </dl>
+      <p class="admin-note">{{ detail.node.note }}</p>
+    </div>
+
+    <div class="admin-detail">
+      <div class="admin-sub" style="margin-top:0">变更历史</div>
+      {% if detail.history.available %}
+      <p class="admin-empty">—</p>
+      {% else %}
+      <p class="admin-empty">不可用（{{ detail.history.reason }}）</p>
+      {% endif %}
+      <dl>
+        {% for item in detail.history.known %}
+        <dt>{{ item.label }}</dt><dd>{{ item.value }}</dd>
+        {% endfor %}
+      </dl>
+    </div>
+
+    {# 编辑：只改元数据。凭据本体不在写路径上（§4.2.5）。 #}
+    <form class="admin-detail" method="post"
+          action="{{ pool_root }}/accounts/{{ detail.identity.anon_id }}/edit">
+      {{ csrf_field() }}
+      <div class="admin-sub" style="margin-top:0">编辑</div>
+      <input type="hidden" name="return_to" value="{{ return_to }}">
+      <div class="field">
+        <label for="pool-edit-note">备注</label>
+        <input id="pool-edit-note" name="note" type="text" maxlength="200"
+               value="{{ detail.identity.note_raw }}">
+      </div>
+      <div class="field">
+        <label for="pool-edit-group">分组</label>
+        <input id="pool-edit-group" name="group_name" type="text" maxlength="200"
+               value="{{ detail.identity.group_raw }}">
+      </div>
+      <div class="field">
+        <label for="pool-edit-tags">标签</label>
+        <input id="pool-edit-tags" name="tags" type="text" maxlength="1000"
+               value="{{ detail.identity.tags_raw }}" aria-describedby="pool-tags-help"
+               {% if not detail.sources.tags.available %}disabled{% endif %}>
+        <p id="pool-tags-help" class="admin-note">{{ "逗号分隔，最多 10 个，每个最多 32 字；清空即移除。标签独立于分组。" if detail.sources.tags.available else "标签元数据不可用，请稍后重试。" }}</p>
+      </div>
+      <button class="btn btn-sm" type="submit">保存</button>
+      <p class="admin-note">凭据本体通过详情顶部的「更新凭据」轮换；账号身份、席位和会话绑定会保留。保存写入审计。</p>
+    </form>
+    {% else %}
+    <div class="admin-panel-title">账号详情</div>
+    <p class="admin-empty">从左侧列表点任一行的「编辑」打开单条详情（六块：身份 / 验证状态 / 健康 / 席位清单 / 绑定代理 / 变更历史）。</p>
+    {% endif %}
+  </aside>
+</div>
+
+{# 页面脚本只做四件事：列显隐持久化、两级全选、自动刷新（含静默窗）、筛选变化清空选择。
+   全部用原生 DOM API，不引第三方脚本（§2.2：关键路径零外网依赖）。 #}
+<script>
+(function () {
+  var POOL_ROOT = {{ pool_root|tojson }};
+  var DATA_PATH = {{ pool_data_path|tojson }};
+  var COLUMN_VERSION = {{ column_version|tojson }};
+  var HIDDEN_KEY = {{ hidden_storage_key|tojson }};
+  var VERSION_KEY = {{ hidden_version_key|tojson }};
+  var QUIET_MS = {{ (quiet_window_s * 1000)|int }};
+  var COLUMN_LABELS = {};
+  {{ columns|tojson }}.forEach(function (column) { COLUMN_LABELS[column.key] = column.label; });
+  var state = {
+    hidden: new Set(),
+    selected: new Set(),
+    allFiltered: false,
+    etag: "",
+    quietUntil: 0
+  };
+
+  function queryString(overrides) {
+    var params = new URLSearchParams(window.location.search);
+    Object.keys(overrides || {}).forEach(function (key) {
+      params.set(key, overrides[key]);
+    });
+    return params.toString();
+  }
+
+  // ---------------------------------------------------------------- 列显隐
+  // 默认值只有一份：服务端渲染出来的 hidden 属性。脚本不做第二套默认值 ——
+  // 「首次访问返回空集合」会让默认隐藏的列全部冒出来，而那正是「重列默认隐藏」失效。
+  function serverDefaults() {
+    var out = new Set();
+    document.querySelectorAll("thead th[data-col][hidden]").forEach(function (th) {
+      out.add(th.getAttribute("data-col"));
+    });
+    return out;
+  }
+
+  function loadHidden() {
+    var version = window.localStorage.getItem(VERSION_KEY);
+    if (version !== COLUMN_VERSION) {
+      // 默认值变更时强制老用户迁移到新默认，否则「默认值」对老用户永远不生效。
+      window.localStorage.setItem(VERSION_KEY, COLUMN_VERSION);
+      return serverDefaults();
+    }
+    try {
+      return new Set(JSON.parse(window.localStorage.getItem(HIDDEN_KEY) || "[]"));
+    } catch (error) {
+      return serverDefaults();
+    }
+  }
+
+  function applyHidden() {
+    document.querySelectorAll("[data-col]").forEach(function (node) {
+      if (node.getAttribute("data-col") === "select") { return; }
+      node.hidden = state.hidden.has(node.getAttribute("data-col"));
+    });
+  }
+
+  function saveHidden() {
+    window.localStorage.setItem(HIDDEN_KEY, JSON.stringify(Array.from(state.hidden)));
+    window.localStorage.setItem(VERSION_KEY, COLUMN_VERSION);
+  }
+
+  state.hidden = loadHidden();
+  applyHidden();
+
+  document.querySelectorAll("[data-col-toggle]").forEach(function (box) {
+    box.checked = !state.hidden.has(box.getAttribute("data-col-toggle"));
+    box.addEventListener("change", function () {
+      var key = box.getAttribute("data-col-toggle");
+      if (box.checked) { state.hidden.delete(key); } else { state.hidden.add(key); }
+      saveHidden();
+      applyHidden();
+    });
+  });
+
+  // ---------------------------------------------------------------- 两级全选
+  function refreshSelected() {
+    document.getElementById("pool-selected").textContent = String(state.allFiltered ? {{ payload.total }} : state.selected.size);
+  }
+
+  function clearSelection() {
+    state.selected.clear();
+    state.allFiltered = false;
+    document.querySelectorAll(".pool-pick").forEach(function (box) { box.checked = false; });
+    var all = document.getElementById("pool-select-page");
+    if (all) { all.checked = false; }
+    refreshSelected();
+  }
+
+  document.addEventListener("change", function (event) {
+    if (!event.target.classList.contains("pool-pick")) { return; }
+    if (state.allFiltered) { state.allFiltered = false; state.selected = new Set(Array.from(document.querySelectorAll(".pool-pick:checked")).map(function(b){return b.dataset.anon;})); }
+    var anon = event.target.getAttribute("data-anon");
+    if (event.target.checked) { state.selected.add(anon); } else { state.selected.delete(anon); }
+    refreshSelected();
+  });
+
+  var selectPage = document.getElementById("pool-select-page");
+  if (selectPage) {
+    selectPage.addEventListener("change", function () {
+      state.allFiltered = false;
+      document.querySelectorAll(".pool-pick").forEach(function (box) {
+        box.checked = selectPage.checked;
+        var anon = box.getAttribute("data-anon");
+        if (selectPage.checked) { state.selected.add(anon); } else { state.selected.delete(anon); }
+      });
+      refreshSelected();
+    });
+  }
+
+  var selectAll = document.getElementById("pool-select-all");
+  if (selectAll) {
+    selectAll.addEventListener("click", function () {
+      // 「全选筛选结果」= 当前筛选分页抓到的全部 ID，不是本页。
+      state.allFiltered = true;
+      state.selected = new Set();
+      document.querySelectorAll(".pool-pick").forEach(function (box) {
+        box.checked = state.allFiltered || state.selected.has(box.getAttribute("data-anon"));
+      });
+      refreshSelected();
+    });
+  }
+
+  // 筛选或搜索一变即清空选择：不清空必然导致错选（跨条件的选择项是错的）。
+  var filterForm = document.getElementById("pool-filters");
+  if (filterForm) {
+    filterForm.addEventListener("change", clearSelection);
+    filterForm.addEventListener("submit", clearSelection);
+    filterForm.addEventListener("input", clearSelection);
+  }
+
+  // ---------------------------------------------------------------- 自动刷新
+  var refreshSelect = document.getElementById("pool-refresh");
+  var refreshTimer = null;
+
+  function cellNode(cell) {
+    var td = document.createElement("td");
+    td.className = "col-" + cell.key + (cell.cls ? " " + cell.cls : "");
+    td.setAttribute("data-col", cell.key);
+    td.setAttribute("data-label", COLUMN_LABELS[cell.key] || cell.key);
+    if (state.hidden.has(cell.key)) { td.hidden = true; }
+    if (cell.title) { td.title = cell.title; }
+    if (cell.buttons) {
+      var box = document.createElement("span");
+      box.className = "pool-actions";
+      cell.buttons.forEach(function (button) {
+        var el = document.createElement(button.href ? "a" : "button");
+        el.className = "btn btn-sm btn-ghost";
+        el.textContent = button.label;
+        if (button.href) { el.href = button.href; } else { el.type = "button"; if(button.action) el.dataset.action = button.action; }
+        if (button.disabled) { el.disabled = true; el.setAttribute("aria-disabled", "true"); }
+        if (button.title) { el.title = button.title; }
+        box.appendChild(el);
+      });
+      td.appendChild(box);
+    } else if (cell.state) {
+      var wrap = document.createElement("span");
+      wrap.className = "st";
+      var shape = document.createElement("span");
+      shape.className = "shape";
+      shape.textContent = {{ circuit_shapes|tojson }}[cell.state] || "○";
+      var text = document.createElement("span");
+      text.textContent = cell.state;
+      wrap.appendChild(shape);
+      wrap.appendChild(text);
+      td.appendChild(wrap);
+    } else {
+      td.textContent = cell.text;
+    }
+    return td;
+  }
+
+  function rowNode(row, cells) {
+    var tr = document.createElement("tr");
+    tr.setAttribute("data-anon", row.anon_id);
+    if (row.circuit === "OPEN" || row.circuit === "HALF_OPEN") { tr.className = "is-open"; }
+    var pick = document.createElement("td");
+    pick.className = "col-select";
+    pick.setAttribute("data-col", "select");
+    var box = document.createElement("input");
+    box.type = "checkbox";
+    box.className = "pool-pick";
+    box.setAttribute("data-anon", row.anon_id);
+    box.setAttribute("aria-label", "选择 " + row.anon_id);
+    box.checked = state.allFiltered || state.selected.has(row.anon_id);
+    var label = document.createElement("label");
+    label.className = "pool-pick-target";
+    label.appendChild(box);
+    pick.appendChild(label);
+    tr.appendChild(pick);
+    cells.forEach(function (cell) { tr.appendChild(cellNode(cell)); });
+    return tr;
+  }
+
+  function renderRows(payload) {
+    var tbody = document.getElementById("pool-tbody");
+    if (!tbody || !payload || !payload.rows) { return; }
+    tbody.textContent = "";
+    payload.rows.forEach(function (row) {
+      tbody.appendChild(rowNode(row, row.cells || []));
+    });
+    document.getElementById("pool-selected").textContent = String(state.allFiltered ? {{ payload.total }} : state.selected.size);
+  }
+
+  function tick(force) {
+    if (document.hidden && !force) { return Promise.resolve(); }
+    if (!force && Date.now() < state.quietUntil) { return Promise.resolve(); }
+    var headers = {};
+    if (state.etag) { headers["If-None-Match"] = state.etag; }
+    return fetch(DATA_PATH + "?" + queryString({}), { headers: headers, credentials: "same-origin" })
+      .then(function (response) {
+        if (response.status === 304) { return null; }  // 只合并变化行：无变化就不重绘
+        var tag = response.headers.get("ETag");
+        if (tag) { state.etag = tag; }
+        return response.json();
+      })
+      .then(function (payload) { if (payload) { renderRows(payload); } })
+      .catch(function () { /* 刷新失败不打断运营：下一轮再试 */ });
+  }
+
+  window.poolSelection = function () {
+    if (state.allFiltered) { var values = {}; new FormData(filterForm).forEach(function(v,k){values[k]=v;}); return {filters:values}; }
+    return {ids:Array.from(state.selected)};
+  };
+  window.poolSelectIds = function(ids) { clearSelection(); state.selected = new Set(ids); document.querySelectorAll(".pool-pick").forEach(function(b){b.checked=state.selected.has(b.dataset.anon);}); refreshSelected(); };
+  window.poolReload = function () { state.etag = ""; state.quietUntil = 0; return tick(true); };
+
+  function schedule() {
+    if (refreshTimer) { window.clearInterval(refreshTimer); }
+    var seconds = refreshSelect ? parseInt(refreshSelect.value, 10) : 0;
+    if (!seconds) { return; }
+    refreshTimer = window.setInterval(tick, seconds * 1000);
+  }
+
+  if (refreshSelect) {
+    refreshSelect.addEventListener("change", schedule);
+    schedule();
+  }
+
+  // 行内操作后的静默窗：操作还没落库就被自动刷新覆盖，会让人以为点了没反应。
+  document.addEventListener("click", function (event) {
+    var button = event.target.closest ? event.target.closest(".pool-actions .btn") : null;
+    if (button) { state.quietUntil = Date.now() + QUIET_MS; }
+  });
+})();
+</script>
+{% endblock %}

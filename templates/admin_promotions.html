@@ -1,0 +1,51 @@
+{% extends "admin_base.html" %}
+{% block title %}活动与福利池 · Chat-Share{% endblock %}
+{% block extra_css %}{{ super() }}
+.promo-admin-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;max-width:800px;margin:24px 0}.promo-admin-form .field{margin:0;min-width:0}.promo-admin-form select{width:100%;min-width:0;min-height:44px;font:inherit;background:var(--white);border:1px solid var(--line)}.promo-admin-form small{display:block;margin-top:8px;line-height:1.6}.promo-admin-form input{max-width:100%;min-width:0}.promo-admin-form .full{grid-column:1/-1}.promo-admin-section{margin-top:40px}.promo-campaign{padding:24px 0;border-bottom:1px solid var(--line)}.promo-campaign-head{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}.promo-campaign-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px}.promo-campaign code{font-size:20px;overflow-wrap:anywhere}.promo-campaign p{font-size:13px;color:var(--gray);line-height:1.7}.promo-pool-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.promo-pool-actions select{min-height:44px;max-width:100%;font:inherit;background:var(--white);border:1px solid var(--line);padding:8px}.promo-admin-section td{overflow-wrap:anywhere}.promo-admin-stats{display:flex;gap:18px;flex-wrap:wrap;margin:14px 0;font-size:13px}.promo-admin-stats strong{font-size:20px;display:block}@media(max-width:600px){.promo-admin-form{grid-template-columns:1fr}.promo-campaign-actions .btn{width:100%}}
+{% endblock %}
+{% block admin_body %}
+<p><a class="btn btn-ghost" href="{{ admin_root }}/referrals">好友邀请规则与记录 →</a></p>
+<div class="mono-label">运营</div><h1>活动与福利池</h1><p class="lede">创建活动与共享码，查看领取记录，明确划分福利与正式供给。</p>
+{% if error %}<div class="error" role="alert">{{ error }}</div>{% endif %}{% if message %}<div class="notice" role="status">{{ message }}</div>{% endif %}
+<details open><summary>创建活动</summary>
+<form class="promo-admin-form" method="post" action="{{ promotions_root }}/create">{{ csrf_field() }}
+<div class="field"><label for="campaign-name">活动名称</label><input id="campaign-name" name="name" required maxlength="120" placeholder="填写本期活动名称"></div>
+<div class="field"><label for="custom-code">共享活动码（选填）</label><input id="custom-code" name="code" maxlength="80" placeholder="留空自动生成" autocomplete="off"></div>
+<div class="field"><label for="campaign-start">兑换开始（北京时间）</label><input id="campaign-start" type="datetime-local" name="starts_at" required></div>
+<div class="field"><label for="campaign-end">兑换结束（北京时间）</label><input id="campaign-end" type="datetime-local" name="ends_at" required></div>
+<div class="field"><label for="campaign-cap">领取上限（选填）</label><input id="campaign-cap" type="number" name="max_claims" min="1" step="1" placeholder="留空不限量"></div>
+<div class="field"><label for="welcome-tier">欢迎礼包档位</label><select id="welcome-tier" name="welcome_tier"><option value="plus">Plus</option><option value="pro">Pro</option></select></div>
+<div class="field"><label for="welcome-hours">欢迎礼包（小时）</label><input id="welcome-hours" name="welcome_hours" type="number" min="1" max="8760" value="168" required></div>
+<div class="field"><label for="activation-days">领取后开启期限（天）</label><input id="activation-days" name="activation_days" type="number" min="1" max="365" value="7" required></div>
+<div class="field"><label for="eligibility-group">领取资格组</label><input id="eligibility-group" name="eligibility_group" value="newcomer" maxlength="80" required><small>同组跨渠道限领一次。独立新福利请使用新组名。</small></div>
+<div class="field"><label for="audience">受众</label><select id="audience" name="audience"><option value="never_paid">从未真实付费的账号</option><option value="all">所有正常账号（含已付费）</option></select></div>
+<div class="field"><label for="public">公开展示</label><select id="public" name="public"><option value="true">在福利中心公开展示</option><option value="false">仅持有码的用户可查看</option></select></div>
+<div class="field"><label for="checkin-enabled">签到奖励</label><select id="checkin-enabled" name="checkin_enabled"><option value="true">开启（14天内7次，每次Plus 2小时，第3/7次Pro 6/24小时）</option><option value="false">关闭</option></select></div>
+<div class="field"><label for="purchase-enabled">首购加赠</label><select id="purchase-enabled" name="first_purchase_enabled"><option value="true">开启（30天内首次30/90天拼车赠3/9天）</option><option value="false">关闭</option></select></div>
+<div class="field"><label for="source-label">投放渠道 / 领取说明</label><input id="source-label" name="source_label" maxlength="200" placeholder="例如：合作社区领取说明"></div>
+<div class="field"><label for="source-url">领取说明链接（选填）</label><input id="source-url" name="source_url" type="url" placeholder="https://"></div>
+<div class="full muted">新建规则只作用于本活动的新领取。已发布活动不直接改写规则；需要更换奖励或资格时新建活动。暂停仅停止新兑换，不撤销旧奖励、签到或首购承诺。</div>
+<div class="full"><button class="btn" type="submit">创建草稿并生成活动码</button></div></form></details>
+<section class="promo-admin-section"><h2>活动码</h2>
+{% for campaign in campaigns %}<article class="promo-campaign"><div class="promo-campaign-head"><div><h3>{{ campaign.name }}</h3><code>{{ campaign.code }}</code></div><span>{{ {'draft':'草稿','active':'已发布','paused':'已暂停'}.get(campaign.status,campaign.status) }}</span></div>
+<p>兑换：{{ date_text(campaign.starts_at) }} — {{ date_text(campaign.ends_at) }}（北京时间） · 上限 {{ campaign.max_claims or '不限' }}</p>
+<p>资格组：{{ campaign.eligibility_group }} · {{ '全部正常账号' if campaign.audience == 'all' else '从未真实付费' }} · {{ '公开活动' if campaign.public else '私域活动' }}</p>
+{% if campaign.rules %}<p>礼包：{{ campaign.rules.welcome_tier|capitalize }} {{ campaign.rules.welcome_hours }}小时 · {{ campaign.rules.activation_days }}天内开启 · 签到{{ '开启' if campaign.rules.checkin_enabled else '关闭' }} · 首购{{ '开启' if campaign.rules.first_purchase_enabled else '关闭' }}</p>{% endif %}<p>领取说明：{{ campaign.source_label or '未提供' }}{% if campaign.source_url %} · <a href="{{ campaign.source_url }}" rel="noopener noreferrer">查看来源</a>{% endif %}</p>
+<div class="promo-admin-stats">{% for key,label in [('claims','领取'),('activations','开启'),('signins','签到'),('first_purchases','首购')] %}<span>{{ label }}<strong>{{ campaign.get(key,0) }}</strong></span>{% endfor %}</div>
+<div class="promo-campaign-actions"><button class="btn btn-ghost" type="button" data-copy-code="{{ campaign.code }}">复制活动码</button><button class="btn btn-ghost" type="button" data-copy-link="/register?code={{ campaign.code|urlencode }}">复制注册链接</button><a class="btn btn-ghost" href="{{ promotions_root }}?campaign_id={{ campaign.id }}#records">领取记录</a>
+<form method="post" action="{{ promotions_root }}/status">{{ csrf_field() }}<input type="hidden" name="campaign_id" value="{{ campaign.id }}"><input type="hidden" name="status" value="{{ 'paused' if campaign.status == 'active' else 'active' }}"><button class="btn" type="submit">{{ '暂停新兑换' if campaign.status == 'active' else '发布活动' }}</button></form></div><p>暂停仅停止新兑换，已领取承诺继续有效。</p></article>{% else %}<p class="muted">暂无活动。创建草稿后核对兑换窗口，再发布。</p>{% endfor %}
+<p id="promo-copy-status" role="status" aria-live="polite"></p></section>
+{% if selected %}<section class="promo-admin-section" id="records"><h2>领取与使用记录</h2><p class="muted">{{ records|length }} 人领取 · {{ records|selectattr('started_at')|list|length }} 人开启 · {{ records|sum(attribute='signin_count') }} 次签到 · {{ records|selectattr('first_purchase')|list|length }} 人首购</p><div class="table-scroll"><table class="table"><thead><tr><th>用户</th><th>兑换 / 开启</th><th>签到次数</th><th>首购奖励</th></tr></thead><tbody>{% for record in records %}<tr><td>{{ record.email }}</td><td>{{ date_text(record.redeemed_at) }}<br>{{ date_text(record.started_at) }}</td><td>{{ record.signin_count }}</td><td>{{ date_text(record.first_purchase) }}</td></tr>{% else %}<tr><td colspan="4">暂无领取记录</td></tr>{% endfor %}</tbody></table></div></section>{% endif %}
+<section class="promo-admin-section" id="pool"><h2>福利与正式号池</h2><p class="muted">福利号服务活动体验和普通1小时试用，按活跃人数最少分配，不占正式席位。Free 公益池保持独立。比例不会自动扩大。</p>
+<div class="promo-admin-stats">{% for tier in ['plus','pro'] %}{% set tier_accounts = accounts|selectattr('tier','equalto',tier)|list %}<span>{{ tier|capitalize }} 福利<strong>{{ tier_accounts|selectattr('purpose','equalto','benefits')|list|length }}</strong></span><span>{{ tier|capitalize }} 正式<strong>{{ tier_accounts|selectattr('purpose','equalto','paid')|list|length }}</strong></span>{% endfor %}</div>
+<p class="muted">转入福利前须无正式活跃、保留、待付款占位及不兼容任务。退出福利请先暂停新增，待福利权益与任务结束；用途修改会校验占用，不迁移会话。</p>
+<div class="table-scroll"><table class="table"><thead><tr><th>账号</th><th>档位 / 状态</th><th>用途</th><th>福利活跃人数</th><th>调整用途</th></tr></thead><tbody>{% for account in accounts %}<tr><td>{{ account.account_id }}</td><td>{{ account.tier|capitalize }}<br>{{ account.status }}</td><td>{{ '福利' if account.purpose == 'benefits' else '正式' }}</td><td>{{ account.active_users }}</td><td>{% if account.tier in ['plus','pro'] %}<form class="promo-pool-actions" method="post" action="{{ promotions_root }}/pool">{{ csrf_field() }}<input type="hidden" name="account_id" value="{{ account.account_id }}"><label class="sr-only" for="purpose-{{ loop.index }}">账号用途</label><select id="purpose-{{ loop.index }}" name="purpose"><option value="paid"{% if account.purpose == 'paid' %} selected{% endif %}>正式</option><option value="benefits"{% if account.purpose == 'benefits' %} selected{% endif %}>福利</option></select><button class="btn btn-ghost" type="submit">应用</button></form>{% else %}—{% endif %}</td></tr>{% else %}<tr><td colspan="5">暂无账号，请先从号池导入。</td></tr>{% endfor %}</tbody></table></div><p><a href="{{ admin_root }}/pool">前往号池暂停新增与检查健康 →</a></p></section>
+{% endblock %}
+{% block admin_scripts %}<script>
+document.querySelectorAll('[data-copy-code],[data-copy-link]').forEach(button => button.addEventListener('click', async () => {
+  const value = button.dataset.copyCode || new URL(button.dataset.copyLink, location.origin).href;
+  const status = document.getElementById('promo-copy-status');
+  try { await navigator.clipboard.writeText(value); status.textContent = '已复制，可粘贴到群公告。'; }
+  catch (_) { status.textContent = '浏览器未允许复制，请手动复制：' + value; }
+}));
+</script>{% endblock %}

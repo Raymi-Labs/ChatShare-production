@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}我的订单 · ChatShare{% endblock %}
+{% block page_class %} page--focus{% endblock %}
+
+{#
+  订单列表。
+
+  订单号用等宽字体并且**可以整段选中**：用户报障时要把它发给我们，
+  而一个夹在句子里的随机串很难选干净。
+#}
+
+{% block body %}
+<div class="stack">
+<section class="card">
+  <div class="card-head"><h1>我的订单</h1></div>
+
+  {% if orders %}
+  <table>
+    <thead>
+      <tr><th>时间</th><th>商品</th><th>金额</th><th>状态</th><th>订单号</th></tr>
+    </thead>
+    <tbody>
+      {% for order in orders %}
+      <tr>
+        <td class="num faint">{{ order.created_at | moment }}</td>
+        <td>{{ order.days }} 天{% if order.kind == 'renewal' %}（续费）{% endif %}</td>
+        <td class="num">{{ order.amount_minor | money }}</td>
+        <td>
+          {% if order.status == 'paid' %}
+            <span class="tag tag--good">已付款</span>
+          {% elif order.status == 'pending' %}
+            <span class="tag tag--warn">待支付</span>
+          {% else %}
+            <span class="tag">已关闭</span>
+          {% endif %}
+          {# 退款是另一条轴：一笔订单可以既已付款又已退款，所以它**加在**
+             付款状态后面，而不是替掉它。用户来问「我那笔退了吗」时看的
+             就是这一格，所以列表上也必须有——原来只有详情页有。 #}
+          {% if order.refund_state == 'refunded' %}
+            <span class="tag">已退款</span>
+          {% elif order.refund_state == 'claimed' %}
+            <span class="tag tag--warn">退款中</span>
+          {% endif %}
+        </td>
+        {# 订单号是链接，整行也都可点——用户来找客服时第一件事就是打开它。 #}
+        <td><a class="mono faint" href="/orders/{{ order.order_id }}">{{ order.order_id }}</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">还没有订单。</p>
+  <div class="btn-row" style="margin-top:var(--s4)">
+    <a class="btn" href="/store">看套餐</a>
+  </div>
+  {% endif %}
+</section>
+</div>
+{% endblock %}

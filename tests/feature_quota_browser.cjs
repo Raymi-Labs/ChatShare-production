@@ -1,0 +1,11 @@
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const {launchBackgroundBrowser}=require('/Users/Zhuanz/.codex/skills/playwright-skill/lib/background-browser.cjs');
+(async()=>{const b=await launchBackgroundBrowser();try{const p=await b.newPage();let available=0;
+await p.route('http://quota.test/**',r=>r.request().url().endsWith('/feature-quotas')?r.fulfill({json:{status:'measured',available,allocated:2,consumed:2-available,reserved:0}}):r.fulfill({contentType:'text/html',body:fs.readFileSync(process.argv[2],'utf8')}));
+await p.goto('http://quota.test/');await p.locator('#chatshare-personal-quota').waitFor();
+const item=p.locator('[tabindex]');await p.waitForFunction(()=>document.querySelector('[tabindex]').getAttribute('aria-disabled')==='true');
+await item.dispatchEvent('click');assert.equal(await p.evaluate(()=>window.activations),0);assert.match(await p.locator('#chatshare-personal-quota').innerText(),/草稿已保留/);assert.equal(await p.locator('#prompt-textarea').inputValue(),'existing draft');
+await item.dispatchEvent('keydown',{key:'Enter'});assert.equal(await p.evaluate(()=>window.activations),0);
+available=2;await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await p.waitForFunction(()=>!document.querySelector('[tabindex]').hasAttribute('aria-disabled'));
+assert.equal(await item.getAttribute('title'),'native-title');await item.click();assert.equal(await p.evaluate(()=>window.activations),1);
+console.log('QUOTA_UI_PASSED');}finally{await b.close();}})().catch(e=>{console.error(e);process.exitCode=1});

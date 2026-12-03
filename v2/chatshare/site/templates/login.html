@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}登录 · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="narrow" style="margin:0 auto">
+  <div class="card">
+    <h1>登录</h1>
+
+    {% if reset %}
+    <div class="alert good">密码已经改好，用新密码登录。</div>
+    {% endif %}
+    {% if verified %}
+    <div class="alert good">邮箱验证好了，登录后体验次数就在账上。</div>
+    {% endif %}
+    {% if error %}<div class="alert bad" role="alert">{{ error }}</div>{% endif %}
+
+    <form class="form" method="post" action="/login">
+      <input type="hidden" name="next" value="{{ next }}">
+      <div class="field">
+        <label for="email">邮箱</label>
+        <input id="email" name="email" type="email" autocomplete="email" required
+               value="{{ email }}">
+      </div>
+      <div class="field">
+        <label for="password">密码</label>
+        <input id="password" name="password" type="password" autocomplete="current-password"
+               required>
+      </div>
+      <button class="btn btn-block" type="submit">登录</button>
+    </form>
+
+    <p class="faint" style="margin-top:12px">
+      登录状态保持 30 天，有活动会自动续期。
+      <a href="/forgot">忘记密码？</a>
+    </p>
+  </div>
+
+  <p class="muted" style="margin-top:16px">
+    还没有账号？<a href="/register">注册，免费体验</a>
+  </p>
+</div>
+{% endblock %}

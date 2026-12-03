@@ -1,0 +1,11 @@
+# 与老项目同一套版本：这套组合在生产上已经跑通，重建时不引入新变量。
+# 没有 stripe——我们走易支付，老项目里 stripe 是没用上的残留。
+fastapi==0.115.3
+python-multipart==0.0.13
+uvicorn
+curl_cffi==0.16.3
+jinja2
+websockets
+pillow
+pybase64
+APScheduler

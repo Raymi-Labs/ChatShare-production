@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}ChatShare｜ChatGPT Plus、Pro 拼车与独享，支持免费体验{% endblock %}
+{% block navigation %}{% include '_public_nav.html' %}{% endblock %}
+{% block extra_css %}
+.hero{padding:64px 0;max-width:900px}.hero h1{font-size:clamp(38px,6vw,70px);line-height:1.15;letter-spacing:-.045em;margin:16px 0 24px}.hero .lede{max-width:640px}.hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin:24px 0}.public-section{border-top:1px solid var(--line);padding:36px 0}.public-section h2{margin-top:0}.feature-list{display:grid;grid-template-columns:1fr 1fr;gap:28px 48px}.feature-list h3{margin:0 0 8px;font-size:20px}.feature-list p{margin:0;color:var(--gray);max-width:540px}.public-flow{display:flex;flex-wrap:wrap;gap:24px;padding-left:24px}.public-flow li{flex:1;min-width:160px;padding-left:6px}.public-flow strong{display:block}.hero-note{font-size:13px;color:var(--gray)}@media(max-width:600px){.hero{padding:36px 0}.feature-list{grid-template-columns:1fr;gap:24px}.hero-actions .btn{flex:1;text-align:center}.public-flow{display:block}.public-flow li{margin:18px 0}}
+{% endblock %}
+{% block content %}
+<section class="hero"><div class="mono-label">ChatShare · Plus / Pro / Free</div><h1>ChatGPT，<br>按你的需要来用。</h1><p class="lede">聊天、查资料、做深度研究、生成图片。选择 Plus 或 Pro，拼车或独享，从一个网页入口开始。</p><div class="hero-actions"><a class="btn" href="/register">注册，免费体验</a><a class="btn btn-ghost" href="/store">查看套餐与价格 →</a></div><p class="hero-note">新用户可领取一小时 Plus 试用，从首次点击开始计时。另有 Free 公益入口。</p></section>
+<section class="public-section" aria-labelledby="features"><h2 id="features">把问题，变成下一步。</h2><div class="feature-list"><div><h3>日常聊天与写作</h3><p>整理想法、修改文稿、解释代码。连续追问，把问题讲清楚。</p></div><div><h3>联网搜索</h3><p>查找近期信息与来源。涉及重要事实时，再打开原文核对。</p></div><div><h3>深度研究</h3><p>从研究问题和草案开始，获得带来源的报告。<a href="/deep-research">看看完整使用流程 →</a></p></div><div><h3>图片与文件</h3><p>在对话中生成图片或上传材料，辅助阅读、分析和创作。具体能力与额度依套餐账号而定。</p></div></div></section>
+<section class="public-section"><h2>先体验，再决定。</h2><p>注册后进入概览，选择 Free 公益车队，或开始一小时 Plus 试用。需要持续使用时，再选购适合自己的套餐。</p><ol class="public-flow"><li><strong>注册并验证邮箱</strong>建立你自己的本站账号。</li><li><strong>选择对应入口</strong>Free、Plus、Pro 分别进入。</li><li><strong>发送第一条问题</strong>无需使用上游账号登录。</li></ol><a href="/free-trial">了解免费体验</a> · <a href="/guide">阅读新手指南</a></section>
+{% include '_service_comparison.html' %}
+<section class="public-section"><h2>拼车与独享，按需要选择。</h2><p>拼车按商品标注人数共用账号；独享一人使用，不挂载试用。Plus 和 Pro 可同时购买，分别展示有效期与入口。</p><p>本站提供 Chat 使用权限，不包含 Work / Codex。服务受上游功能、额度和可用性影响，不承诺无限使用。</p><div class="hero-actions"><a class="btn" href="/store">比较当前套餐</a><a class="btn btn-ghost" href="/help">在 QQ 群里找我们</a></div><p class="hero-note">ChatShare 独立运营，并非 OpenAI 官方网站。ChatGPT 是 OpenAI 的产品名称。</p></section>
+{% endblock %}

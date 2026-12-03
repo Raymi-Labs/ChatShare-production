@@ -1,0 +1,5 @@
+{% extends "admin_base.html" %}
+{% from "usage.html" import usage_style, usage_content with context %}
+{% block title %}使用记录 · Chat-Share 管理{% endblock %}
+{% block extra_css %}{{ super() }}{{ usage_style() }}{% endblock %}
+{% block admin_body %}{{ usage_content(true) }}{% endblock %}

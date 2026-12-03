@@ -1,0 +1,15 @@
+<section class="referral-share" aria-labelledby="invite-title">
+<h2 id="invite-title">把好用的，分享给朋友。</h2>
+<p>好友验证邮箱即可领体验。首次成功完成一条聊天后，你也获得奖励。</p>
+<div class="referral-exchange"><div><strong>{{ referral.rules.invitee_hours }}小时</strong><span>好友获得 {{ referral.rules.tier|capitalize }}</span></div><div aria-hidden="true">→</div><div><strong>{{ referral.rules.inviter_hours }}小时</strong><span>你获得 {{ referral.rules.tier|capitalize }}</span></div></div>
+{% if referral.enabled and referral_link %}
+<label for="referral-link">你的专属邀请链接</label><input id="referral-link" readonly value="{{ referral_link }}">
+<div class="benefits-actions"><button type="button" class="btn" data-referral-copy="referral-link">复制邀请链接</button><a href="/benefits#reward-history">查看我的奖励 →</a></div>
+<p data-referral-status role="status" aria-live="polite"></p>
+<details><summary>二维码、分享文案与个人码</summary><img class="referral-qr" src="/benefits/referral-qr.svg" width="220" height="220" loading="lazy" alt="你的邀请链接二维码"><label for="referral-copy">分享文案</label><textarea id="referral-copy" rows="4" readonly>{{ referral_copy }}</textarea><button class="btn btn-ghost" type="button" data-referral-copy="referral-copy">复制文案</button><label for="referral-code">好友邀请码</label><input id="referral-code" readonly value="{{ referral.code }}"><button class="btn btn-ghost" type="button" data-referral-copy="referral-code">复制好友码</button></details>
+{% else %}<p>当前暂未开放新的好友邀请。已领取的奖励按原规则保留。</p>{% endif %}
+<p class="muted">奖励到账后 {{ referral.rules.activation_days }} 天内主动开启，成功分配后才计时。同档付费期间保留，不并行消耗。{% if referral.rules.max_rewards_per_user is not none %}每位邀请人最多获得 {{ referral.rules.max_rewards_per_user }} 次奖励。{% endif %}</p>
+</section>
+<dl class="referral-stats"><div><dt>已邀请好友</dt><dd>{{ referral.stats.invited }}</dd></div><div><dt>已完成体验</dt><dd>{{ referral.stats.qualified }}</dd></div><div><dt>累计 Plus 奖励</dt><dd>{{ (referral.stats.plus_seconds/3600)|round(1) }}<small> 小时</small></dd></div>{% if referral.stats.pro_seconds %}<div><dt>累计 Pro 奖励</dt><dd>{{ (referral.stats.pro_seconds/3600)|round(1) }}<small> 小时</small></dd></div>{% endif %}</dl>
+<section class="benefits-section"><h2>邀请记录</h2>{% for row in referral.records %}<article class="referral-record"><div><strong>{{ row.friend_label }}</strong><p>{{ date_text(row.created_at) }}（北京时间）</p></div><div><strong>{{ row.message }}</strong>{% if row.reward_seconds %}<p>{{ row.tier|capitalize }} +{{ (row.reward_seconds/3600)|round(1) }}小时</p>{% endif %}</div></article>{% else %}<p class="muted">还没有邀请记录。复制上方链接，邀请第一位好友。</p>{% endfor %}</section>
+<details class="benefits-section"><summary>好友邀请和活动码有什么区别？</summary><p>好友码用于注册时建立邀请关系；活动码用于领取运营礼包，可在福利中心补填。两者可以同时使用。</p><p>普通试用、好友新人礼包和同档活动新人礼包按总时长补差，不重复叠加。领取活动礼包不会解除好友关系；邀请人奖励与签到奖励独立保留。</p><p>好友邀请本身不开放活动签到或首购加时。失败、取消或没有完整回复的聊天不计入成功体验。每个好友只触发一次邀请人奖励，具体承诺以注册时规则为准。</p></details>

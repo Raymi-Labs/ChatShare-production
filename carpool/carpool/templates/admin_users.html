@@ -1,0 +1,57 @@
+{% extends "admin_base.html" %}
+{% block admin_title %}用户{% endblock %}
+
+{#
+  用户列表。
+
+  搜索框在最上面，而且**接受邮箱和 user_id**：客服手里多半是邮箱，
+  而技术那边的工单上可能是 user_id。两个都能搜就不用先问一次
+  「你说的是邮箱还是 ID」。
+
+  没有任何「批量操作」。批量封号这类东西一旦存在，早晚会有人手滑，
+  而它省下的那几次点击不值得。
+#}
+
+{% block admin %}
+<div class="stack">
+
+<section class="card">
+  <div class="card-head"><h1>用户</h1></div>
+  <form method="get" action="/admin/users" class="btn-row">
+    <label class="field" style="flex:1">
+      <input type="search" name="q" value="{{ q }}" placeholder="邮箱或 user_id"
+             autocomplete="off">
+    </label>
+    <button class="btn" type="submit">搜索</button>
+  </form>
+  <p class="hint">空着就是最近注册的 {{ rows | length }} 个。</p>
+</section>
+
+<section class="card">
+  {% if rows %}
+  <table>
+    <thead>
+      <tr><th>邮箱</th><th>注册</th><th>状态</th><th>user_id</th></tr>
+    </thead>
+    <tbody>
+      {% for user in rows %}
+      <tr>
+        <td><a href="/admin/users/{{ user.user_id }}">{{ user.email }}</a></td>
+        <td class="num faint">{{ user.created_at | day }}</td>
+        <td>
+          {% if user.is_admin %}<span class="tag tag--good">管理员</span>{% endif %}
+          {% if not user.verified_at %}<span class="tag tag--warn">未验证</span>{% endif %}
+          {% if user.status != 'active' %}<span class="tag tag--bad">{{ user.status }}</span>{% endif %}
+        </td>
+        <td class="mono faint">{{ user.user_id }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">没有匹配的用户。</p>
+  {% endif %}
+</section>
+
+</div>
+{% endblock %}

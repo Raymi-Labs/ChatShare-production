@@ -1,0 +1,11 @@
+{% if search_page %}
+<meta name="description" content="{{ search_page.description }}">
+<link rel="canonical" href="{{ search_page.url }}">
+<meta property="og:site_name" content="ChatShare">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:title" content="{{ search_page.title }}">
+<meta property="og:description" content="{{ search_page.description }}">
+<meta property="og:url" content="{{ search_page.url }}">
+{% if search_page.url == search_site_origin + '/' %}<script type="application/ld+json">{{ {'@context':'https://schema.org','@type':'WebSite','name':'ChatShare','alternateName':'Chat-Share','url':search_site_origin+'/','inLanguage':'zh-CN'} | tojson }}</script>{% else %}<script type="application/ld+json">{{ {'@context':'https://schema.org','@type':'BreadcrumbList','itemListElement':[{'@type':'ListItem','position':1,'name':'ChatShare','item':search_site_origin+'/'},{'@type':'ListItem','position':2,'name':search_page.title,'item':search_page.url}]} | tojson }}</script>{% endif %}
+{% endif %}

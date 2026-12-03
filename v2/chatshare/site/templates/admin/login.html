@@ -1,0 +1,19 @@
+{% extends "admin/base.html" %}
+{% block title %}登录{% endblock %}
+{% block body %}
+<div class="card" style="max-width:380px;margin:60px auto">
+  <h2>运营登录</h2>
+  {% if not configured %}
+    <p class="err">管理员凭据未配置：请设置 ADMIN_USER 与 ADMIN_PASSWORD_HASH。</p>
+    <p class="muted">口令摘要这样生成：<br>
+      <code>python -c "from chatshare import ids; print(ids.digest('你的口令', salt='admin-password:你的账号名'))"</code></p>
+  {% else %}
+    {% if error %}<p class="err">{{ error }}</p>{% endif %}
+    <form method="post" action="/admin/login">
+      <p><input name="username" placeholder="账号名" value="{{ username or '' }}" autocomplete="username" required style="width:100%"></p>
+      <p><input name="password" type="password" placeholder="口令" autocomplete="current-password" required style="width:100%"></p>
+      <button style="width:100%">登录</button>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

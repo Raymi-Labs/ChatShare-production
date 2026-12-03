@@ -1,0 +1,91 @@
+{# 落地页。首屏只讲结果，不讲功能列表（PRD 02）。
+
+   社会证明只放真实数据——现在一条都没有，所以这里一条都不放。
+   草案里的「已有 7,234 人选择」是编的数字，已撤回，不能以任何形式回来。
+#}
+{% extends "base.html" %}
+{% block title %}{{ SITE_NAME }}｜ChatGPT Plus、Pro 拼车与独享{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>不用翻墙，不用美元卡，<br>几个人合用一个 ChatGPT。</h1>
+  <p class="lede">
+    Plus 或 Pro，拼车或独享。你打开的是自己的入口，不用登上游账号、不用收验证码。
+    <strong>同一辆车上的人互相看不见对方的对话</strong>——这是拼车最容易出问题的地方，
+    也是这里做得最不一样的地方。
+  </p>
+  <div class="cta">
+    {% if user %}
+    <a class="btn" href="/dashboard">进入我的概览</a>
+    <a class="btn btn-ghost" href="/store">查看套餐与价格</a>
+    {% else %}
+    <a class="btn" href="/register">注册，免费体验</a>
+    <a class="btn btn-ghost" href="/store">查看套餐与价格</a>
+    {% endif %}
+  </div>
+  <p class="faint">
+    新用户验证邮箱后得到 10 次 Plus 体验，7 天内有效，失败不扣次数。
+    另有一条 Free 公益入口，不限人数。
+  </p>
+</section>
+
+<div class="card">
+  <h2>拼车最怕的三件事</h2>
+  <div class="pts">
+    <div>
+      <h3>对话被别人看到</h3>
+      <p>每个人只看到自己的历史列表。同车人的对话不会出现在你的侧栏里，
+         换过号以后，属于自己的历史仍然只属于自己。</p>
+    </div>
+    <div>
+      <h3>额度被别人抢光</h3>
+      <p>深度研究的额度按付费席位分开，不共用一口锅。有人同时开很多窗口时，
+         系统按人限制并发，不让整车一起被上游限流。</p>
+    </div>
+    <div>
+      <h3>账号出问题没人管</h3>
+      <p>每个上游账号有独立的健康检查。发现故障会自动换号，并把影响的时间补回来，
+         不用你自己找客服追。</p>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>三步就能开始用</h2>
+  <ol class="steps">
+    <li><strong>注册并验证邮箱</strong>——只要邮箱和密码，验证后 10 次 Plus 体验自动到账。</li>
+    <li><strong>发出第一条消息</strong>——不用翻墙，不用管背后是哪台机器、哪个账号。</li>
+    <li><strong>需要长期用时再买</strong>——拼车最便宜的一档是 30 天 ¥31，独享是同一个号只给你一个人。</li>
+  </ol>
+  <div class="cta" style="margin-top:20px">
+    <a class="btn" href="/register">注册，免费体验</a>
+  </div>
+</div>
+
+<div class="card">
+  <h2>拼车与独享</h2>
+  <p>
+    拼车按商品标注的人数共用一个上游账号，价格低；独享是同一个号只归你一个人，
+    功能几乎和官方账号一样——设置、个性化、个人空间页都开放，也没有同车额度竞争。
+  </p>
+  <p class="muted">
+    两种档位都要关掉的是：改邮箱、改密码、双重验证、删除账号、账单与支付、公开分享，
+    以及 Work / Codex。后者不在本站的销售范围内。
+  </p>
+  <div class="cta">
+    <a class="btn btn-ghost" href="/store">比较各档价格</a>
+    <a class="btn btn-ghost" href="/help">看看常见问题</a>
+  </div>
+</div>
+
+<div class="card">
+  <h2>需要说清楚的两件事</h2>
+  <p>
+    <strong>历史正文不在本站。</strong>对话留在你自己的那个上游账号上，本站只保存标题和时间。
+    所以：<strong>重要的内容请自己另存一份</strong>——原账号打不开的时候，那条历史也打不开了。
+  </p>
+  <p class="muted">
+    本站提供的是 ChatGPT 的使用入口，不是 OpenAI 官方服务，也不包含 Work / Codex。
+    服务受上游功能、额度与可用性影响，不承诺无限使用。
+  </p>
+</div>
+{% endblock %}

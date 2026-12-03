@@ -1,0 +1,23 @@
+{
+  "run": "REPLACE_WITH_RUN",
+  "version": "REPLACE_WITH_DEPLOYED_VERSION",
+  "case": "REAL-MOBILE",
+  "result": "NOT_RUN",
+  "observed_at": "",
+  "operator": "",
+  "physical_device": true,
+  "device": "",
+  "browser": "",
+  "engine": "",
+  "network": "",
+  "checks": {
+    "free": "NOT_RUN",
+    "trial-plus": "NOT_RUN",
+    "paid-plus": "NOT_RUN",
+    "paid-pro": "NOT_RUN",
+    "history-reload": "NOT_RUN",
+    "download": "NOT_RUN",
+    "logout": "NOT_RUN"
+  },
+  "artifacts": []
+}

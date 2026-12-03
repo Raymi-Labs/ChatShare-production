@@ -1,0 +1,8 @@
+<article data-announcement-id="{{ announcement.announcement_id }}" style="padding:16px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere">
+  <details>
+    <summary style="cursor:pointer;min-height:44px;padding:8px 0;line-height:1.6"><strong>{{ announcement.title }}</strong> <span class="muted" style="font-size:12px">{{ announcement.date }}</span></summary>
+    <div style="white-space:pre-wrap;line-height:1.8;padding:12px 0">{{ announcement.body }}</div>
+    <a href="/announcements/{{ announcement.announcement_id }}" style="display:inline-block;min-height:44px;padding:10px 0">查看详情 →</a>
+  </details>
+  <p class="muted" style="margin:4px 0 0">{{ announcement.summary }}</p>
+</article>

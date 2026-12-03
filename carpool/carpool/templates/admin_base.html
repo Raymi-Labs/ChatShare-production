@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{% block admin_title %}后台{% endblock %} · ChatShare{% endblock %}
+{% block page_class %} page--focus{% endblock %}
+
+{#
+  后台的骨架。
+
+  一级导航就是一张平铺的清单，没有二级菜单、没有折叠：后台的使用者是运营，
+  他一天来几次、每次都要找同一件事。多一层折叠就多一次多余的点击，
+  而且**折叠里的东西会被忘掉**——「待办」这种东西一旦被折叠藏起来，
+  就没人记得还有待办。
+
+  导航**由一张清单生成**（`routes_admin.py::ADMIN_PAGES`），页面模板里没有
+  写死的链接：新加一个后台页面就是加一行 + 一个模板，不存在「做了但导航里
+  找不到」。待办的数字是唯一一条特例——它要跟着那一项走。
+
+  顶栏覆盖了乘客的那一份：后台的人是管理员，不是一个登录着的乘客，
+  而「概览 / 套餐 / 帮助」三个链接对他全是登录墙。
+
+  后台的样式和前台共用一份（同一套 CSS），因为它不是另一个产品：
+  它是同一个站的另一面，而两套样式迟早会长歪。
+#}
+
+{% block header %}
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="/admin"><i></i>ChatShare 后台</a>
+    <nav class="top-nav">
+      <span class="faint">{{ admin.username }}</span>
+      <form method="post" action="/admin/logout"><input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+        <button class="btn btn--quiet" type="submit">退出</button>
+      </form>
+    </nav>
+  </div>
+</header>
+{% endblock %}
+
+{% block body %}
+<nav class="top-nav" style="margin-bottom:var(--s5);flex-wrap:wrap">
+  {% for slug, title, href in pages %}
+  <a href="{{ href }}" {% if here == slug %}aria-current="page"{% endif %}>
+    {{ title }}{% if slug == 'admin_ops' and ops_open %} <span class="tag tag--warn">{{ ops_open }}</span>{% endif %}
+  </a>
+  {% endfor %}
+</nav>
+
+{% block admin %}{% endblock %}
+{% endblock %}

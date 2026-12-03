@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "reference_copy.html" import reference_copy, reference_copy_style, reference_copy_script %}
+{% macro usage_style() %}
+{{ reference_copy_style() }}
+.usage-filter{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:end;padding:22px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:28px 0}.usage-filter label{display:block;font-size:12px;color:var(--gray);margin-bottom:7px}.usage-filter input,.usage-filter select{font:inherit;color:var(--ink);width:100%;min-height:44px;padding:9px 11px;background:var(--white);border:1px solid var(--line);border-radius:4px;box-sizing:border-box}.usage-filter input:focus-visible,.usage-filter select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.usage-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;min-height:44px}.usage-actions .btn{min-height:44px;display:inline-flex;align-items:center}.usage-summary{display:flex;gap:28px;flex-wrap:wrap;padding:8px 0 22px}.usage-summary span{color:var(--gray);font-size:13px}.usage-summary strong{display:block;color:var(--ink);font-size:26px;font-weight:500;margin-bottom:5px}.usage-records{list-style:none;padding:0;margin:0}.usage-record{display:grid;grid-template-columns:minmax(0,1fr) 100px 110px;gap:20px;padding:19px 0;border-top:1px solid var(--line);align-items:center}.usage-record .usage-id{display:block;overflow-wrap:anywhere;font-family:monospace;font-size:11px;color:var(--gray);margin-top:8px}.usage-record time{display:block;color:var(--gray);font-size:12px;margin-top:6px}.usage-status{font-size:13px}.usage-status[data-outcome=failed]{color:var(--danger,#a13a32)}.usage-charge{font-size:12px;color:var(--gray)}.usage-state{padding:28px 0;max-width:650px}.usage-state h2{font-size:20px}.usage-state p{color:var(--gray);line-height:1.8}.usage-legacy{margin-top:40px;border-top:1px solid var(--line);padding-top:22px}.usage-email{display:block;font-size:12px;color:var(--gray);overflow-wrap:anywhere;margin-top:6px}.usage-note{font-size:12px;color:var(--gray);line-height:1.7}@media(max-width:640px){.usage-filter{grid-template-columns:1fr 1fr;gap:12px}.usage-record{grid-template-columns:minmax(0,1fr) 76px;gap:12px}.usage-charge{grid-column:1/-1}.usage-summary{gap:20px}.usage-filter .usage-wide{grid-column:1/-1}}@media(prefers-reduced-motion:reduce){.usage-filter *{transition:none}}
+{% endmacro %}
+{% macro usage_content(is_admin=false) %}
+<div class="mono-label">{{ '运营记录' if is_admin else '你的使用轨迹' }}</div>
+<h1>使用记录</h1>
+<p class="lede">{{ '按请求号定位一次体验，查看结果与试用扣次。' if is_admin else '每次体验的进度与结果，都在这里。' }}</p>
+{% if load_failed %}
+<section class="usage-state" data-empty-state="load-failed"><h2>暂时无法读取使用记录</h2><p>请稍后重试。</p><div class="usage-actions"><a class="btn" href="{{ usage_root ~ '/usage' if is_admin else '/usage' }}">重新加载</a>{% if not is_admin %}<a class="btn btn-ghost" href="/help">联系客服</a>{% endif %}</div></section>
+{% else %}
+<form class="usage-filter" method="get" action="{{ usage_root ~ '/usage' if is_admin else '/usage' }}">
+<div><label for="usage-kind">功能</label><select id="usage-kind" name="generation_kind"><option value="">全部功能</option>{% for key,label in kind_labels.items() %}<option value="{{ key }}" {% if filters.generation_kind==key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+<div><label for="usage-outcome">结果</label><select id="usage-outcome" name="outcome"><option value="">全部结果</option>{% for key,label in outcome_labels.items() %}<option value="{{ key }}" {% if filters.outcome==key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+<div><label for="usage-request">请求号</label><input id="usage-request" name="request_id" maxlength="512" value="{{ filters.request_id }}" placeholder="粘贴完整请求号"></div>
+<div><label for="usage-since">开始日期</label><input id="usage-since" name="since" type="date" value="{{ filter_date(filters.since) }}"></div>
+<div><label for="usage-until">结束日期（不含当天）</label><input id="usage-until" name="until" type="date" value="{{ filter_date(filters.until) }}"></div>
+{% if is_admin %}<div><label for="usage-email">用户邮箱</label><input id="usage-email" name="email" type="email" value="{{ filters.email }}" placeholder="精确查找用户"></div>{% endif %}
+<div class="usage-actions usage-wide"><button class="btn" type="submit">筛选</button><a class="btn btn-ghost" href="{{ usage_root ~ '/usage' if is_admin else '/usage' }}">重置</a><a class="btn btn-ghost" href="{{ usage_root ~ '/api/usage/export.csv' if is_admin else '/usage/export.csv' }}{% if export_query %}?{{ export_query }}{% endif %}">导出 CSV</a></div>
+</form>
+<div class="usage-summary" aria-label="当前筛选汇总"><span><strong>{{ summary.total }}</strong>总体验</span><span><strong>{{ summary.success }}</strong>成功</span><span><strong>{{ summary.processing }}</strong>处理中</span><span><strong>{{ summary.failed }}</strong>失败</span><span><strong>{{ summary.cancelled }}</strong>已取消</span><span><strong>{{ summary.trial_charged }}</strong>试用扣次</span></div>
+{% if records %}
+<ul class="usage-records" aria-label="体验明细">{% for row in records %}<li class="usage-record" data-request-id="{{ row.request_id }}"><div><strong>{{ kind_labels.get(row.generation_kind,'类型未知') }}</strong><time>{{ display_time(row.occurred_at) }}</time>{% if is_admin %}<span class="usage-email">{{ row.user_email }}</span>{% endif %}<div class="usage-id">请求号{{ reference_copy(row.request_id, '复制请求号') }}</div></div><div class="usage-status" data-outcome="{{ row.outcome }}">{{ outcome_labels[row.outcome] }}</div><div class="usage-charge">{{ '试用扣次 · ' ~ row.trial_charge if row.trial_charge else '试用未扣次' }}</div></li>{% endfor %}</ul>
+{% if records|length < summary.total %}<p class="usage-note">当前展示最近 {{ records|length }} 条，共 {{ summary.total }} 条。缩小日期范围以查看其余记录；导出与当前筛选和条数一致。</p>{% endif %}
+{% else %}<section class="usage-state" data-empty-state="no-records"><h2>还没有符合条件的记录</h2><p>开始聊天后会显示记录，也可以调整筛选条件。</p>{% if not is_admin %}<div class="usage-actions"><a class="btn" href="/dashboard">进入聊天</a><a class="btn btn-ghost" href="/help">使用帮助</a></div>{% endif %}</section>{% endif %}
+{% if legacy_summary %}<section class="usage-legacy" id="legacy_summary"><h2>历史汇总</h2><p class="usage-note">以下是最近 30 天的历史计数，没有可靠的单次请求号与结果，因此不计入明细和 CSV。</p><div class="table-scroll"><table class="table"><thead><tr><th>日期</th><th>历史类型</th><th>次数</th></tr></thead><tbody>{% for row in legacy_summary %}<tr><td>{{ row.date }}</td><td>{{ kind_labels.get(row.kind,'类型未知') }}</td><td>{{ row.count }}</td></tr>{% endfor %}</tbody></table></div></section>{% endif %}
+<p class="usage-note">记录不含聊天正文与上游账号信息。遇到问题，请把请求号提供给客服。</p>
+{% endif %}
+{{ reference_copy_script() }}
+{% endmacro %}
+{% block title %}使用记录 · Chat-Share{% endblock %}
+{% block extra_css %}{{ usage_style() }}{% endblock %}
+{% block content %}{{ usage_content() }}{% endblock %}

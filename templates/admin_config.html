@@ -1,0 +1,65 @@
+{# Parameter config (INTERFACE_DESIGN.md section 4.9, B14).
+   Grouped knobs, confirm "current -> new", whitelist, no secrets. #}
+{% extends "admin_base.html" %}
+
+{% set nav_active = 'config' %}
+
+{% block admin_body %}
+<div class="admin-title">
+  <div>
+    <h1>参数配置</h1>
+    <p class="sub">调整运行参数，保存前核对变更。密钥在部署配置中管理。</p>
+  </div>
+</div>
+
+{% for group in groups %}
+<section data-group="{{ group.id }}">
+  <div class="admin-panel-title">{{ group.label }}</div>
+  {% for item in group.params %}
+  <div class="admin-detail"
+       data-key="{{ item.key }}"
+       data-current="{{ item.value }}"
+       data-help="{{ item.help }}"
+       {% if not item.writable %}data-readonly="{{ item.key }}"{% endif %}>
+    <h2 class="admin-sub">{{ item.label }} <code>{{ item.key }}</code></h2>
+    <dl>
+      <dt>当前值</dt><dd class="admin-stat">{{ item.value }}</dd>
+      <dt>说明</dt><dd>{{ item.help }}</dd>
+    </dl>
+    {% if item.writable %}
+    <form method="post" action="{{ save_path }}" class="config-form" data-key="{{ item.key }}">
+      {{ csrf_field() }}
+      <input type="hidden" name="key" value="{{ item.key }}">
+      <input type="hidden" name="confirm" value="" class="js-confirm">
+      <label>新值 <input name="value" value="{{ item.value }}" class="js-new"></label>
+      <button type="submit">保存</button>
+    </form>
+    {% else %}
+    <p class="admin-note">只读常量，不在此页修改。</p>
+    {% endif %}
+  </div>
+  {% endfor %}
+</section>
+{% endfor %}
+{% endblock %}
+
+{% block admin_scripts %}
+<script>
+(function () {
+  document.querySelectorAll("form.config-form").forEach(function (form) {
+    form.addEventListener("submit", function (ev) {
+      var current = (form.closest("[data-current]") || {}).getAttribute
+        ? form.closest("[data-current]").getAttribute("data-current")
+        : "";
+      var box = form.closest(".admin-detail");
+      if (box) current = box.getAttribute("data-current") || "";
+      var next = (form.querySelector(".js-new") || {}).value || "";
+      var ok = window.confirm("当前值 → 新值\n" + current + " → " + next);
+      if (!ok) { ev.preventDefault(); return; }
+      var hidden = form.querySelector(".js-confirm");
+      if (hidden) hidden.value = "1";
+    });
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,177 @@
+{% extends "admin/base.html" %}
+{% block title %}报障查询{% endblock %}
+{% block body %}
+
+<div class="card">
+  <h2>查一个人</h2>
+  <form class="row" method="get" action="/admin/support">
+    <label>邮箱<br><input name="email" value="{{ email or '' }}" placeholder="user@example.com"></label>
+    <label>或请求号<br><input name="request_id" value="{{ request_id or '' }}" placeholder="r_xxxxxxxx"></label>
+    <button>查询</button>
+  </form>
+</div>
+
+{% if compensation_preview %}
+<div class="card">
+  <h2>补时预览</h2>
+  <p>月票 <code>{{ compensation_preview.entitlement_id }}</code></p>
+  <p>到期时间：<strong>{{ compensation_preview.ends_at_before | moment }}</strong>
+     → <strong>{{ compensation_preview.ends_at_after | moment }}</strong>
+     （{{ compensation_preview.seconds // 3600 }} 小时）</p>
+  <p class="muted">改动之前先看一眼会变成什么样。确认之后才写账本。</p>
+  <form class="row" method="post" action="/admin/compensate">
+    <input type="hidden" name="entitlement_id" value="{{ compensation_preview.entitlement_id }}">
+    <input type="hidden" name="hours" value="{{ compensation_preview.seconds / 3600 }}">
+    <input type="hidden" name="email" value="{{ email }}">
+    <input type="hidden" name="detail" value="{{ compensation_preview.detail }}">
+    <input type="hidden" name="confirm" value="1">
+    <button>确认补时</button>
+    <a href="/admin/support?email={{ email }}"><button type="button" class="ghost">取消</button></a>
+  </form>
+</div>
+{% endif %}
+
+{% if support %}
+<div class="card">
+  <h2>{{ support.email }}</h2>
+  <p>账号状态 <span class="pill">{{ support.status }}</span>
+     用户编号 <code>{{ support.user_id }}</code></p>
+
+  <h3>权益</h3>
+  {% if support.entitlements %}
+    <table>
+      <tr><th>档位</th><th>车型</th><th>到期</th><th>状态</th><th>补时</th></tr>
+      {% for ent in support.entitlements %}
+        <tr>
+          <td>{{ ent.tier }}</td>
+          <td>{{ ent.vehicle }}</td>
+          <td>{{ ent.ends_at | moment }}</td>
+          <td>{{ ent.state }}</td>
+          <td>
+            <form class="row" method="post" action="/admin/compensate">
+              <input type="hidden" name="entitlement_id" value="{{ ent.entitlement_id }}">
+              <input type="hidden" name="email" value="{{ support.email }}">
+              <input name="hours" type="number" step="0.5" value="2" style="width:70px"> 小时
+              <input name="detail" placeholder="原因（用户看得到）" style="width:180px">
+              <button class="ghost">预览</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+    </table>
+  {% else %}
+    <p class="empty">没有权益。免费用户走挂载，不在这里。</p>
+  {% endif %}
+
+  <h3>席位</h3>
+  {% if support.seats %}
+    <table>
+      <tr><th>号</th><th>席位状态</th><th>号健康</th><th>原因</th><th>档位</th><th></th></tr>
+      {% for seat in support.seats %}
+        <tr>
+          <td><code>{{ seat.account_id }}</code></td>
+          <td>{{ seat.seat_state }}</td>
+          <td>
+            {% if seat.health == 'normal' %}<span class="pill good">正常</span>
+            {% elif seat.health == 'busy' %}<span class="pill warn">繁忙</span>
+            {% else %}<span class="pill bad">{{ seat.health }}</span>{% endif %}
+          </td>
+          <td class="muted">{{ seat.reason }}</td>
+          <td>{{ seat.plan_type }}</td>
+          <td>
+            <form class="inline" method="post" action="/admin/swap">
+              <input type="hidden" name="account_id" value="{{ seat.account_id }}">
+              <input type="hidden" name="reason" value="用户报障">
+              <button class="ghost">换号</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+    </table>
+  {% else %}
+    <p class="empty">没有席位。</p>
+  {% endif %}
+</div>
+
+{% if accounts %}
+<div class="card">
+  <h2>号的运维视图</h2>
+  {% for a in accounts %}
+    <h3><code>{{ a.account_id }}</code>
+      <span class="pill">档位 {{ a.plan_type }}</span>
+      <span class="pill">生命周期 {{ a.lifecycle }}</span>
+      <span class="pill {% if a.health == 'normal' %}good{% elif a.health == 'busy' %}warn{% else %}bad{% endif %}">{{ a.health }}</span>
+    </h3>
+    <p>原因：{{ a.reason or '—' }}　
+       进入这个状态的时刻：{{ a.since | moment }}　
+       冷却到：{{ a.cooldown_until | moment if a.cooldown_until else '—' }}</p>
+    <p>出口 <code>{{ a.egress_id or '—' }}</code>（{{ a.egress_state or '未知' }}）　
+       车上 {{ a.passengers }} 个付费乘客、{{ a.trials }} 个试用</p>
+    {% if a.evidence %}
+      <table>
+        <tr><th>时间</th><th>证据</th><th>结论</th><th>说明</th></tr>
+        {% for e in a.evidence %}
+          <tr><td class="muted">{{ e.at | moment }}</td><td>{{ e.kind }}</td>
+              <td>{{ e.verdict }}</td><td>{{ e.detail }}</td></tr>
+        {% endfor %}
+      </table>
+    {% else %}
+      <p class="empty">没有证据记录。</p>
+    {% endif %}
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>换号记录</h2>
+  {% if support.swaps %}
+    <table>
+      <tr><th>从</th><th>到</th><th>原因</th><th>时间</th><th>换回</th></tr>
+      {% for s in support.swaps %}
+        <tr>
+          <td><code>{{ s.from_account_id }}</code></td>
+          <td><code>{{ s.to_account_id }}</code></td>
+          <td>{{ s.reason }}</td>
+          <td class="muted">{{ s.swapped_at | moment }}</td>
+          <td class="muted">{{ s.swapped_back_at | moment if s.swapped_back_at else '—' }}</td>
+        </tr>
+      {% endfor %}
+    </table>
+  {% else %}
+    <p class="empty">没有换过号。</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>补时记录</h2>
+  {% if support.compensations %}
+    <table>
+      <tr><th>小时</th><th>原因</th><th>说明</th><th>时间</th></tr>
+      {% for c in support.compensations %}
+        <tr><td>{{ c.seconds // 3600 }}</td><td>{{ c.reason }}</td>
+            <td>{{ c.detail }}</td><td class="muted">{{ c.at | moment }}</td></tr>
+      {% endfor %}
+    </table>
+  {% else %}
+    <p class="empty">没有补过时。</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>最近的请求</h2>
+  <p class="muted">覆盖范围：{{ support.coverage }}</p>
+  {% if support.requests %}
+    <table>
+      <tr><th>时间</th><th>功能</th><th>结局</th><th>原因</th><th>请求号</th></tr>
+      {% for r in support.requests %}
+        <tr><td class="muted">{{ r.at | moment }}</td><td>{{ r.feature }}</td>
+            <td>{{ r.outcome }}</td><td>{{ r.reason }}</td>
+            <td><code>{{ r.request_id }}</code></td></tr>
+      {% endfor %}
+    </table>
+  {% else %}
+    <p class="empty">没有请求记录。</p>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block title %}{{ search_page.title if search_page else 'ChatShare · 产品说明' }}{% endblock %}
+{% block extra_css %}
+.public-article{max-width:820px;padding-top:24px}.public-article h1{font-size:clamp(32px,5vw,52px);line-height:1.2;margin:16px 0 24px}.public-article section{border-top:1px solid var(--line);padding:28px 0}.public-article h2{font-size:24px;margin:0 0 14px}.public-article h3{font-size:18px}.public-article p,.public-article li{line-height:1.9}.public-article li{margin:10px 0}.public-article .lede{font-size:18px;margin-bottom:32px}.public-article blockquote{margin:20px 0;padding:16px 22px;border-left:3px solid var(--accent);background:var(--accent-soft)}.public-actions{display:flex;flex-wrap:wrap;gap:12px;margin:24px 0}.public-article .table th,.public-article .table td{vertical-align:top}.public-article .table-scroll .table{min-width:480px}.public-article figure{margin:24px 0}.public-article figure img{display:block;width:100%;max-width:610px;height:auto;border:1px solid var(--line);border-radius:12px}.public-article figcaption{font-size:13px;color:var(--gray);line-height:1.7;margin-top:10px}.article-meta{font-size:13px;color:var(--gray)}.article-toc{display:flex;flex-wrap:wrap;gap:8px 20px;margin:20px 0}.article-toc a{padding:8px 0}.public-article section[id]{scroll-margin-top:24px}@media(max-width:600px){.public-article{padding-top:12px}.public-actions .btn{width:100%;text-align:center}}
+{% endblock %}
+{% block content %}
+<article class="public-article">
+{% if page_key == 'trial' %}
+<div class="mono-label">免费体验</div><h1>ChatGPT 免费体验：<br>Free 与一小时 Plus 怎么选？</h1><p class="lede">Free 公益入口与 Plus 试用是两种不同的选择。都从你自己的 ChatShare 账号进入。</p>
+<section><h2>Free 公益车队</h2><p>每个注册用户都可以从概览进入 Free。公益账号由用户共享，不设固定拼车人数；我们维护基础可用性，不承诺与付费套餐相同的资源和稳定性。</p><p>Free 不是 Plus 或 Pro。模型、工具和可用额度以实际账号提供的能力为准；繁忙或上游受限时，部分功能可能暂不可用。</p></section>
+<section><h2>一小时 Plus 试用</h2><p>新注册账号可获得一小时 Plus 试用，从首次点击「开始试用」起连续计时，不是从注册时开始，也不是累计在线一小时。</p><p>试用期内可体验聊天、联网搜索和深度研究等可用功能，仍受上游账号额度与当前服务状态限制。试用结束后，可选择付费套餐继续使用。</p><p>旧计次试用已经开始的用户保留原剩余次数，以概览显示为准。</p></section>
+<section><h2>只有一天的临时任务，怎么安排？</h2><p>先整理好问题和材料，再点击开始试用；一小时是连续计时，关掉浏览器不会暂停。用真实任务试出是否合适，比随便问几个问题更有帮助。</p><p>深度研究可能需要较长时间，开始前先查看剩余试用时间和可用额度。试用到期会停止访问，不保证进行中的报告仍能读取；重要结果请在有效期内保存。需要更长时间时，查看<a href="/store#short-term">当前在售的短期套餐</a>，不默认承诺有一天商品。</p></section>
+<section><h2>收到活动码或好友邀请？</h2><p>活动福利按具体活动规则领取，不等同于每个账号永久享有。活动码可在注册时填写，也可登录后到个人中心补填；是否符合资格、可领时长和有效期以页面说明为准。</p><p>好友邀请与活动码分别处理。领取结果、待开启体验和签到等，请在福利中心查看，不需要把邀请码当作登录密码。</p></section>
+<div class="public-actions"><a class="btn" href="/register">注册并体验</a><a class="btn btn-ghost" href="/dashboard">已有账号，进入概览</a></div><p><a href="/store">比较 Plus / Pro 套餐</a> · <a href="/guide">第一次使用指南</a></p>
+{% elif page_key == 'research' %}
+<div class="mono-label">功能指南 · 深度研究</div><h1>ChatGPT 深度研究：<br>从草案到报告下载。</h1><p class="lede">这份指南讲清楚如何开始研究、Plus 和 Pro 的额度怎么分，以及报告完成后怎样核对和保存。</p>
+<p class="article-meta">ChatShare 使用指南 · 核验日期：2026年9月24日 · 功能与按钮以当前界面为准</p>
+<nav class="article-toc" aria-label="本页目录"><a href="#workflow">操作步骤</a><a href="#example">真实测试示例</a><a href="#quota">Plus / Pro 额度</a><a href="#download">下载与核对</a><a href="#troubleshoot">遇到问题</a></nav>
+<section><h2>什么任务值得用深度研究？</h2><p>需要搜集多份材料、比较观点并核对来源时，深度研究比较合适。例如技术方案比较、行业背景梳理、为文章整理参考材料。只查一个事实，普通聊天或联网搜索通常更快。</p><p>先把问题缩小：研究什么、截至哪一天、优先看哪些来源、希望交付什么。任务越明确，越容易判断最终报告是否回答了问题。</p></section>
+<section id="workflow"><h2>从输入问题到正式开始：五个步骤</h2><ol><li><strong>进入 Plus 或 Pro。</strong>在概览点击对应入口，等待聊天页面准备完成。</li><li><strong>选择深度研究。</strong>在输入区域的工具菜单选择该功能。只在提示词里写“深入研究”，不一定会启动深度研究工具。</li><li><strong>发送具体任务。</strong>写清范围、优先来源和报告格式。下方测试问题可以复制使用。</li><li><strong>核对草案，点击 Start／开始。</strong>系统可能先追问或给出研究计划；先补充条件，再确认开始。收到草案不等于研究已经运行。</li><li><strong>观察进度并等待报告。</strong>开始后会出现研究步骤或进度。不要反复提交同一个任务；如需停止，先看是否仍会计次的提示。</li></ol></section>
+<section id="example"><h2>真实测试：研究 SQLite WAL 的适用场景</h2><p>2026年9月24日，我们用测试账号在 Plus、Pro 上运行了同类研究任务。材料只涉及公开技术资料，不含用户文件。下面是测试问题的简化版：</p><blockquote>请使用深度研究工具，先给出研究计划供我确认。研究 SQLite WAL 模式的适用场景与限制，优先参考 SQLite 官方文档；列出三个关键结论及来源链接，并说明不适用的情况。</blockquote>
+<figure><img src="{{ research_progress_image_url }}" width="610" height="355" loading="lazy" decoding="async" alt="Plus 镜像中的实际研究进度：检索 SQLite 官方文档、汇总适用场景并核对结论"><figcaption>本次 Plus 测试的研究进行中截图，仅裁切进度区域，未重绘界面。它展示操作过程，不代表报告已经完成，也不代表固定完成时间。</figcaption></figure>
+<p>这次测试中，Plus 完成一次研究后，账号观测余额由25变为24；Pro 完成一次后由250变为249，另一次开始后主动停止，余额由249变为248。<strong>这些是当时测试账号的观测值，不是购买套餐保证获得的次数，也不是每位拼车用户的额度。</strong></p>
+<p>这个例子说明：需要确认草案后的真实任务状态，停止已开始的任务也可能消耗一次。测试验证了操作与计次；报告里每个技术结论仍要核对原文。可从 <a href="https://sqlite.org/wal.html" rel="noopener" target="_blank">SQLite 官方 WAL 文档</a>和<a href="https://sqlite.org/lockingv3.html" rel="noopener" target="_blank">锁与并发说明</a>开始查证，不能仅凭报告语气肯定就采用结论。</p></section>
+<section id="quota"><h2>Plus 和 Pro 的深度研究额度有什么区别？</h2><p>两档都有受限额度，具体取决于账号与当前周期。本站读取可确认的上游余额，再给正式车位分配；不根据“Pro”名称直接推算固定倍数，也不把未知显示为无限。</p>
+<h3>三人车、五人车怎么分？</h3><p>按商品固定车位数分配，不按当前在线人数。假设某个周期有20次可分配：五人车每位4次；三人车分成7、7、6次，余数跨周期轮转。空位也保留份额，不能因为另外两人离线就使用整车额度。</p><p>这是分配算法示例，不是套餐承诺。中途加入或购买短期套餐，使用对应车位在当前周期的剩余额度；续费不会重置本周期已用次数。故障换号也不因此增发个人上限。</p>
+<h3>购买前后在哪里看？</h3><p>购买前查看结算页给出的额度和时间范围；购买后在<a href="/dashboard">概览</a>的 Plus／Pro 套餐卡展开「深度研究」，查看个人可用次数，必要时点击「同步额度」。待同步或未知不等于0次，也不等于不限次。</p><p>套餐有效期与上游额度恢复周期是两回事，不一定从付款日一起重置。深度研究用尽不会因此停止普通聊天；普通聊天仍受自身的上游限制。Free、普通试用和活动体验不按正式三人车／五人车承诺分配。</p><p>图片生成、上传文件、语音等可能还有各自的限制，不能用深度研究的数字推算。<a href="/store#choose-tier">结合价格选择 Plus 或 Pro →</a></p></section>
+<section id="download"><h2>研究完成后，如何下载和核对报告？</h2><ol><li><strong>先打开完整报告。</strong>确认研究已结束，能看到正文，而不是只有计划或进度。</li><li><strong>检查来源。</strong>查看引用或 Sources／来源，打开关键原文，对照日期、适用范围和结论。来源栏没有内容时，不要把“已生成报告”当成来源核验完成。</li><li><strong>选择下载格式。</strong>使用报告的下载按钮，按当前菜单选择。OpenAI 的说明列有 Markdown、Word 和 PDF；本站实际可选项以当前报告界面为准，不承诺所有报告都有相同菜单。</li><li><strong>打开下载文件再检查。</strong>确认正文、表格与来源链接都保留下来。需要继续编辑可优先考虑 Word 或 Markdown；固定版式阅读可选 PDF。</li></ol><p>及时把重要结果保存到自己的设备。套餐到期会停止访问，故障换号也不保证旧报告仍可读取；拼车不开放公开分享入口，不要把上游分享链接当成长期备份。</p></section>
+<section id="troubleshoot"><h2>常见问题：草案、进度与下载</h2><dl><dt><strong>发出问题后只有计划，没有报告？</strong></dt><dd><p>检查是否还有追问或 Start／开始按钮。明确需求、确认草案后才正式研究。</p></dd><dt><strong>额度显示未知，或已经耗尽？</strong></dt><dd><p>先在概览同步查看状态。已用尽时查看页面给出的恢复信息；不要反复提交或通过换入口尝试重置。</p></dd><dt><strong>开始后一直没有进展？</strong></dt><dd><p>先确认任务状态，不反复新建同一研究。记录发生时间和界面提示，联系 QQ 群管理员排查；不要公开发送私密材料。</p></dd><dt><strong>下载没反应，或者文件不完整？</strong></dt><dd><p>确认任务完成，检查浏览器下载提示。保留报告页面，记录所选格式和错误信息；可先尝试界面提供的其他格式保存，再到<a href="/help">帮助与 QQ 群</a>反馈。</p></dd></dl></section>
+<section><h2>说明来源与适用范围</h2><p>本文由 ChatShare 根据本站测试与现有产品规则整理。上游功能参考 <a href="https://help.openai.com/en/articles/10500283" rel="noopener" target="_blank">OpenAI 深度研究说明</a>（核验于2026年9月24日）。这里只介绍本站提供的 Chat 深度研究，不包含 Work／Codex 权限，也不保证报告结论正确。</p></section>
+<div class="public-actions"><a class="btn" href="/free-trial">了解一小时 Plus 试用</a><a class="btn btn-ghost" href="/store">查看 Plus / Pro 价格</a></div>
+{% elif page_key == 'guide' %}
+<div class="mono-label">新手指南</div><h1>从注册到第一条对话。</h1><p class="lede">用你的本站账号进入，不需要记住上游账号的用户名或密码。</p>
+<section><h2>1. 注册并验证邮箱</h2><p>在<a href="/register">注册页</a>填写常用邮箱并完成页面要求的验证。已有账号可直接<a href="/signin">登录</a>。活动码和好友邀请码按各自字段填写；没有活动码也可以正常注册。</p></section>
+<section><h2>2. 在概览里选择入口</h2><p>登录后进入<a href="/dashboard">概览</a>，查看 Free 公益入口、Plus 试用或已购买套餐。Plus 和 Pro 可以同时持有，各自显示有效期与进入按钮。</p><p>第一次试用 Plus 时，点击开始才起算一小时。Free 公益入口的账号能力与付费档位不同，详见<a href="/free-trial">免费使用说明</a>。</p></section>
+<section><h2>3. 发消息、搜索或上传材料</h2><p>点击对应入口后，等待聊天页面准备完成再发送问题。想查询近期信息，可选择联网搜索并要求提供来源；需要系统梳理资料时，参考<a href="/deep-research">深度研究流程</a>。</p><p>上传文件时遵循界面显示的格式和大小要求，不要上传没有授权或不适合交给第三方处理的资料。文件处理与生图也可能受额度限制。</p></section>
+<section id="quota"><h2>4. 查看额度，再安排研究任务</h2><p>正式 Plus／Pro 套餐卡上有「深度研究」一栏，展开可查看个人额度，点击「同步额度」更新状态。额度按固定车位分配，续费不会重置本周期用量；试用和活动不等同于正式车位。</p><p>如果页面显示待同步，不能把它当成用尽或无限。准备做长任务时，也要检查套餐剩余时长。<a href="/deep-research#quota">查看三人车、五人车的分配示例</a>。</p></section>
+<section><h2>5. 查看自己的历史与保存结果</h2><p>历史会话从当前入口的侧栏打开。本站按用户管理会话可见范围；Plus 和 Pro 入口、不同上游账号之间，不承诺自动搬迁全部历史。</p><p>需要保留重要结果时，及时自行保存。故障换号优先恢复聊天，旧记录可能无法继续读取。</p></section>
+<section><h2>6. 购买、续费与到期</h2><p><a href="/store">套餐页</a>可以先浏览价格，登录后再结算。付费时长从成功付款起算，具体开通状态以概览和订单页为准。</p><p>同档位、同使用方式和人数的有效套餐续费，从原到期日顺延；已到期则按新的付款时间起算。到期停止访问，不自动扣费。详细保留规则见<a href="/terms">服务与购买规则</a>。</p></section>
+<section><h2>遇到问题，在 QQ 群里找我们</h2><p>QQ 群号：<strong>1126584370</strong>。客服就在群里。提供问题发生时间、页面提示和必要的订单号，不要提供密码、验证码或账号凭据。<a href="/help">查看入群二维码与排查说明 →</a></p></section>
+<div class="public-actions"><a class="btn" href="/register">开始注册</a><a class="btn btn-ghost" href="/store">查看套餐</a></div>
+{% elif page_key == 'about' %}
+<div class="mono-label">关于我们</div><h1>ChatShare 是什么？</h1><p class="lede">ChatShare 提供按时长购买的 ChatGPT 网页聊天使用权限，支持 Plus、Pro，以及拼车和独享两种使用方式。</p>
+<section><h2>面向谁</h2><p>适合希望直接从网页开始使用，或想按预算、使用人数和使用时长选择方案的用户。你购买的是本站提供的对应聊天入口使用权限，不是上游账号所有权。</p></section>
+<section><h2>独立运营关系</h2><p>ChatShare 独立运营，并非 OpenAI 官方网站，也不代表 OpenAI 提供服务。ChatGPT 是 OpenAI 的产品名称；相关功能与上游可用性受其实际规则影响。</p><p>本站提供的具体范围以<a href="/store">套餐说明</a>和<a href="/terms">服务规则</a>为准，不承诺无限额度，也不包含 Work / Codex。</p></section>
+<section><h2>如何获得支持</h2><p>支持渠道统一为 QQ 交流群，群号 <strong>1126584370</strong>。在<a href="/help">帮助页</a>可查看二维码、常见问题和排查方式。</p><p>涉及订单或个人资料时，请与群内管理员私聊，不要在群内公开密码、验证码、账号凭据或完整聊天内容。</p></section>
+<div class="public-actions"><a class="btn" href="/store">查看当前套餐</a><a class="btn btn-ghost" href="/help">帮助与 QQ 群</a></div>
+{% elif page_key == 'privacy' %}
+<div class="mono-label">隐私与数据</div><h1>数据使用说明</h1><p class="lede">这份说明介绍本站提供服务所需的数据与共享账号边界。最后更新：2026年9月24日。</p>
+<section><h2>本站处理哪些信息</h2><ul><li><strong>注册与登录信息：</strong>邮箱、密码验证信息、登录会话及设备信息，用于识别账号和保护访问。</li><li><strong>交易与权益：</strong>订单、支付状态、套餐有效期、福利和邀请记录，用于开通、续费与查询。</li><li><strong>使用与排查记录：</strong>请求状态、时间、用量及会话归属，用于展示使用记录、隔离会话和处理故障。</li><li><strong>对话与附件：</strong>使用聊天功能时，消息和附件经服务链路转发至上游进行处理；相关内容也可能保存在上游历史或本站必要的运行记录中。</li></ul></section>
+<section><h2>共享账号不等于私有存储空间</h2><p>本站按用户限制会话可见范围，但拼车的底层账号由多人使用，部分原生个人空间功能因此不开放。不要把拼车账号当作存放敏感资料的私有保险箱，也不要上传未经授权的个人或商业机密。</p><p>账号记忆关闭。本站运营人员在维护、故障排查和履行服务过程中可能接触必要的信息，不承诺运营方无法访问相关数据。</p></section>
+<section><h2>浏览器与第三方服务</h2><p>本站使用登录和安全相关的 Cookie／本地状态保持会话。聊天、支付、邮件等功能会使用相应的第三方服务，其处理规则也适用于实际传输给它们的信息。</p><p>公开产品页面可被搜索引擎抓取；登录后的订单、个人设置和聊天内容不属于本站提交给搜索引擎的公开页面。</p></section>
+<section><h2>保存、清理与联系</h2><p>套餐到期停止访问，保留期结束后可能清理相关会话和文件；故障换号也可能影响历史读取。请自行保存重要结果。订单、风控与必要的运营记录不等于聊天历史，不能以套餐到期推断所有数据立即删除。</p><p>需要询问数据、账号或清理问题，请通过<a href="/help">QQ 群内管理员</a>联系。排查前检查准备分享的信息，避免发送密码、验证码或不必要的聊天内容。</p></section>
+{% elif page_key == 'terms' %}
+<div class="mono-label">服务规则</div><h1>购买前，先了解这些。</h1><p class="lede">下述说明对应本站现有的服务与购买规则。具体商品、价格和权益时间以购买页面及订单记录为准。</p>
+<section><h2>购买的是什么</h2><p>你购买的是指定档位、人数和时长的 Chat 界面使用权限。Plus、Pro 分别进入；拼车按商品人数共用账号，独享为一人使用、不挂载试用。账号所有权、账单与账号安全由平台管理。</p><p>聊天、搜索、研究、生图、文件处理依实际账号能力提供。Work / Codex 不包含在套餐内，功能及额度不保证无限，上游变化可能影响可用范围。</p></section>
+<section><h2>计时与续费</h2><p>时长从成功付款起算，一天为连续24小时。到期不自动扣费。相同档位、使用方式与人数的有效套餐续费，从原到期日顺延；已到期从新的付款时间起算。</p><p>付款与开通可能存在时间差，具体以订单和概览显示为准。已扣款但状态未更新时不要重复支付，请联系群内管理员核对。</p></section>
+<section><h2>到期与保留</h2><p>到期立即停止聊天访问。7／30／90天套餐分别保留席位1／3／6天，保留期间续费可恢复；保留结束后释放席位，相关聊天与文件可能清理。</p><p>故障换号以恢复聊天为优先，不承诺旧账号全部历史可以迁移或继续读取。重要内容请自行保存。</p></section>
+<section><h2>退款与异常订单</h2><p>套餐为虚拟服务，普通购买暂不提供退款。重复扣款、支付异常或其他订单争议，请提供订单号与付款记录，交由群内管理员核实。</p></section>
+<section><h2>合理使用与支持</h2><p>请使用自己的本站账号，不向他人分享密码、验证码或聊天入口；遵守适用法律和上游服务规则，不上传无权处理的内容，不通过异常请求影响其他用户。</p><p>问题处理统一在 QQ 群内，群号 <strong>1126584370</strong>。<a href="/help">查看常见问题与入群方式</a>。</p></section>
+{% endif %}
+</article>
+{% endblock %}

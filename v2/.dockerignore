@@ -1,0 +1,9 @@
+# 运行期数据不进构建上下文。
+# 静态资源缓存会涨到几百 MB，每次构建都传一遍纯属浪费。
+# Dockerfile 是逐个 COPY 的，这两行只影响上传量。
+data/
+logs/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/

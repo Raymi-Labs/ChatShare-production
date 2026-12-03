@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "actors": ["A", "B"],
+  "tiers": ["plus", "pro", "free"],
+  "userPages": ["/dashboard", "/benefits", "/store", "/wallet", "/usage", "/announcements", "/help", "/settings"],
+  "viewports": [{"width":1440,"height":1000},{"width":390,"height":844},{"width":320,"height":740}],
+  "isolation": ["own_reply", "reload", "history_click", "foreign_list_hidden", "foreign_search_hidden", "foreign_api_denied", "foreign_page_hidden", "same_browser_account_switch"]
+}

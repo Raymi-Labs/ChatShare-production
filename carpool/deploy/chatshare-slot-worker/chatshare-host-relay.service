@@ -1,0 +1,21 @@
+[Unit]
+Description=ChatShare bridge to private loopback panel and Chrome APIs
+After=docker.service network-online.target
+Requires=docker.service
+
+[Service]
+Type=simple
+Environment=PYTHONDONTWRITEBYTECODE=1
+User=chatshare-chrome
+ExecStart=/usr/bin/python3 /opt/chatshare-linux-chrome/host_relay.py --bind 172.30.0.1 --subnet 172.30.0.0/24 --apply
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+StandardOutput=null
+StandardError=null
+
+[Install]
+WantedBy=multi-user.target

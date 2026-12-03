@@ -1,0 +1,65 @@
+--- a/carpool/carpool/console/__init__.py
++++ b/carpool/carpool/console/__init__.py
+@@ -1,15 +1,10 @@
+ """Independent admin console; prefix is changed only by the coordinator."""
+ 
+-PREFIX = "/console"
+-PAGES = (
+-    ("admin", "总览", ""),
+-    ("admin_fleet", "车队", "/fleet"),
+-    ("admin_health", "健康", "/health"),
+-    ("admin_jobs", "任务", "/jobs"),
+-    ("admin_trade", "交易与权益", "/trade"),
+-    ("admin_logs", "日志与审计", "/logs"),
+-    ("admin_settings", "设置", "/settings"),
+-)
++PREFIX = "/admin"
++from ..routes_admin import ADMIN_PAGES
++
++PAGES = tuple((slug, label, path.removeprefix(PREFIX))
++              for slug, label, path in ADMIN_PAGES)
+ 
+ 
+ def install(app):
+--- a/carpool/carpool/routes_admin.py
++++ b/carpool/carpool/routes_admin.py
+@@ -53,16 +53,12 @@
+ # slug 是模板判 `aria-current` 用的，也就是 `here`。
+ ADMIN_PAGES = (
+     ("admin", "总览", "/admin"),
+-    ("admin_users", "用户", "/admin/users"),
+-    ("admin_orders", "订单", "/admin/orders"),
+-    ("admin_pool", "号池", "/admin/pool"),
++    ("admin_fleet", "车队", "/admin/fleet"),
+     ("admin_health", "健康", "/admin/health"),
+-    ("admin_egress", "出口", "/admin/egress"),
+-    ("admin_offers", "商品", "/admin/offers"),
+-    ("admin_notices", "公告", "/admin/announcements"),
+-    ("admin_ops", "待办", "/admin/ops"),
+-    ("admin_audit", "审计", "/admin/audit"),
+-    ("admin_logs", "日志", "/admin/logs"),
++    ("admin_jobs", "任务", "/admin/jobs"),
++    ("admin_trade", "交易与权益", "/admin/trade"),
++    ("admin_logs", "日志与审计", "/admin/logs"),
++    ("admin_settings", "设置", "/admin/settings"),
+ )
+ 
+ 
+--- a/carpool/carpool/app.py
++++ b/carpool/carpool/app.py
+@@ -34,6 +34,7 @@
+ from . import entitlements as ents
+ from .config import settings
+ from .db import Db
++from .console import health2 as health
+ from .errors import CarpoolError
+ from .render import render
+ 
+@@ -292,7 +293,6 @@
+     observability.install(app, lambda: db, settings)
+     console.install(app)
+     app.include_router(routes_internal.router)
+-    app.include_router(routes_admin.router)
+     return app
+ 
+ 

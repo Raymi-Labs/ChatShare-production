@@ -1,0 +1,245 @@
+{# Capacity uses the shared allocation predicate. Purchase estimates use recent paid
+   orders, including renewals; denial records come from checkout persistence.
+   Missing inputs stay unavailable. data-* anchors are shared with acceptance tests. #}
+{% extends "admin_base.html" %}
+
+{% set nav_active = 'capacity' %}
+
+{% macro ratio(value) -%}
+{%- if value is none -%}—{%- else -%}{{ '%.1f'|format(value * 100) }}%{%- endif -%}
+{%- endmacro %}
+
+{% set phase_labels = {'active': '使用中', 'trial': '试用', 'holding': '保留期',
+                       'frozen': '已冻结', 'other': '其他'} %}
+
+{% block admin_body %}
+<div class="admin-title">
+  <div>
+    <h1>容量规划</h1>
+    <p class="sub">
+      按档位与使用方式查看可售容量、占用与售罄情况。
+    </p>
+  </div>
+  <div class="meta">
+    采集于 {{ capacity.collected_at }}<br>
+    口径：健康账号数 × 每号共享上限
+  </div>
+</div>
+
+<div id="capacity-meta"
+     data-refresh-ms="{{ capacity.refresh_ms }}"
+     data-collected-at="{{ capacity.collected_at }}"></div>
+
+{% for alert in capacity.alerts %}
+<div class="admin-alert {% if alert.level == 'info' %}admin-alert--info{% endif %}">
+  <span class="shape">{% if alert.level == 'info' %}○{% else %}■{% endif %}</span>
+  <span>{{ alert.text }}</span>
+</div>
+{% endfor %}
+
+{# ------------------------------------------------------- 全局可售容量（真实） #}
+<section style="margin-top:32px">
+  <div class="admin-panel-title">全局可售容量</div>
+  <div class="admin-counters"
+       data-occupied="{{ capacity.occupancy.occupied if capacity.occupancy.available else '' }}"
+       data-capacity="{{ capacity.occupancy.capacity if capacity.occupancy.available else '' }}"
+       data-vacant="{{ capacity.occupancy.vacant if capacity.occupancy.vacant is not none else '' }}"
+       data-healthy-accounts="{{ capacity.occupancy.accounts.healthy if capacity.occupancy.available else '' }}"
+       data-capacity-configured="{{ capacity.configured_attr }}">
+    {% if capacity.occupancy.available %}
+    <div class="admin-counter">
+      <div class="admin-counter-k">席位</div>
+      <div class="admin-counter-v">
+        {% if capacity.occupancy.vacant is not none %}
+          <span class="st"><span class="shape">●</span><span class="num">{{ capacity.occupancy.occupied }}/{{ capacity.occupancy.capacity }}</span>已售</span>
+          <span class="st {% if capacity.occupancy.vacant <= 0 %}st--muted{% endif %}"><span class="shape">○</span><span class="num">{{ capacity.occupancy.vacant }}</span>空置</span>
+        {% else %}
+          <span class="st st--muted"><span class="num">{{ capacity.occupancy.occupied }}</span>已售 · 上限未配置（无法算空置）</span>
+        {% endif %}
+        <span class="st st--muted"><span class="num">{{ capacity.occupancy.shared_capacity_per_account }}</span>每号共享上限</span>
+      </div>
+    </div>
+    <div class="admin-counter">
+      <div class="admin-counter-k">账号</div>
+      <div class="admin-counter-v">
+        <span class="st"><span class="shape">●</span><span class="num">{{ capacity.occupancy.accounts.healthy }}</span>健康</span>
+        <span class="st st--muted"><span class="num">{{ capacity.occupancy.accounts.total }}</span>在册</span>
+      </div>
+    </div>
+    <div class="admin-counter">
+      <div class="admin-counter-k">相位</div>
+      <div class="admin-counter-v">
+        {% for phase, label in phase_labels.items() %}
+        <span class="st {% if phase in ('frozen', 'other') %}st--muted{% endif %}">
+          <span class="num">{{ capacity.occupancy.seats.get(phase, 0) }}</span>{{ label }}
+        </span>
+        {% endfor %}
+        <span class="st st--muted"><span class="num">{{ capacity.occupancy.seats.get('total', 0) }}</span>合计</span>
+      </div>
+    </div>
+    {% else %}
+    <p class="admin-empty">不可用（{{ capacity.occupancy.reason }}）</p>
+    {% endif %}
+  </div>
+  <p class="admin-note">
+    上限为 0 在快照里是 fail-closed 的「未配置」（下单侧同样拒绝），不是「卖光了」。
+    保留期内的席位（holding）**占容量**：漏掉它，本页会报出比真实可售量更大的数。
+  </p>
+</section>
+
+{# --------------------------------------------------- 档位 × 密度矩阵（缺口如实） #}
+<section style="margin-top:40px">
+  <div class="admin-panel-title">档位 × 密度矩阵</div>
+  <div class="table-scroll">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>档位</th>
+          {% for density in capacity.matrix.densities %}<th>{{ density.label }}</th>{% endfor %}
+          <th>该档占用席位</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in capacity.matrix.rows %}
+        <tr data-tier-label="{{ row.label }}">
+          <td>{{ row.label }}</td>
+          {% for cell in row.cells %}
+          <td data-tier="{{ cell.tier }}" data-density="{{ cell.density }}"
+              data-used="{{ cell.used if cell.used is not none else '' }}"
+              data-cell-capacity="{{ cell.capacity if cell.capacity is not none else '' }}"
+              data-sku-ok="{{ 'true' if cell.ok else 'false' }}"
+              data-sku-reason="{{ cell.reason }}">
+            {% if cell.used is none and cell.capacity is none %}
+            <span class="mono">不可用</span> / <span class="mono">不可用</span>
+            {% else %}
+            <span class="mono">{{ cell.used }}</span> / <span class="mono">{{ cell.capacity }}</span>
+            {% if cell.reason == 'unconfigured' %} · 未配置{% elif not cell.ok %} · 暂时售罄{% endif %}
+            {% endif %}
+          </td>
+          {% endfor %}
+          <td class="num">{{ row.seats_total if row.seats_total is not none else '不可用' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="admin-note">
+    每格是「已用 / 容量」，与下单校验共用 <span class="mono">capacity_check</span>。
+    最右列「该档占用席位」仍是相位合计（不按密度拆分）。
+  </p>
+  <div class="admin-sub">档位分布（快照只给这一层）</div>
+  {% if capacity.matrix.available %}
+    {% for row in capacity.matrix.rows %}
+    <div class="admin-bar-row" data-tier-label="{{ row.label }}">
+      <span class="admin-bar-name">
+        {{ row.label }} · 使用中 {{ row.seats.active }} · 试用 {{ row.seats.trial }} ·
+        保留期 {{ row.seats.holding }} · 已冻结 {{ row.seats.frozen }} · 其他 {{ row.seats.other }}
+      </span>
+      <span class="admin-bar-num">{{ row.seats_total }} 席</span>
+    </div>
+    {% endfor %}
+  {% else %}
+    <p class="admin-empty">不可用（{{ capacity.matrix.reason }}）</p>
+  {% endif %}
+  {% if capacity.matrix.other_tiers %}
+  <p class="admin-spark-note">
+    另有不属于 Plus / Pro 的档位值（计入上面的相位合计，但落不进这两行）：
+    {% for row in capacity.matrix.other_tiers %}{{ row.key }} {{ row.total }}{% if not loop.last %} · {% endif %}{% endfor %}
+  </p>
+  {% endif %}
+</section>
+
+<div class="admin-panels" style="grid-template-columns: repeat(3, minmax(0, 1fr))">
+  {# ------------------------------------------------------------ 售罄预警 #}
+  <section>
+    <div class="admin-panel-title">售罄预警</div>
+    <div data-sold-out="{{ capacity.sold_out }}">
+      {% if capacity.sold_out == 'true' %}
+        {% for alert in capacity.alerts %}
+          {% if alert.level == 'warn' %}
+          <div class="admin-alert">
+            <span class="shape">■</span>
+            <span>{{ alert.text }}</span>
+          </div>
+          {% endif %}
+        {% endfor %}
+      {% elif capacity.sold_out == 'false' %}
+      <p class="admin-note">
+        仍有可售 SKU。全局 {{ capacity.occupancy.occupied }}/{{ capacity.occupancy.capacity }}。
+      </p>
+      {% else %}
+      <p class="admin-empty">不可用（{{ capacity.occupancy.reason or '共享容量未配置，算不出售罄与否' }}）</p>
+      {% endif %}
+    </div>
+  </section>
+
+  {# ------------------------------------------------------------ 采购建议 #}
+  <section>
+    <div class="admin-panel-title">采购建议</div>
+    <div data-purchase-advice="{{ 'available' if capacity.purchase_advice.available else 'unavailable' }}">
+      {% if capacity.purchase_advice.available %}
+      {% for row in capacity.purchase_advice.rows %}
+      <p class="admin-note">{{ row.label }}：近 7 日售出 {{ row.sold }} 单，剩余 {{ row.vacant }} 席。
+        {% if row.vacant == 0 %}已无空位，请补充账号。{% elif row.days is not none %}按当前速率约 {{ row.days }} 天后缺货。{% else %}暂无近期销量，不预测缺货时间。{% endif %}</p>
+      {% endfor %}
+      {% else %}
+      <p class="admin-empty">不可用（{{ capacity.purchase_advice.reason }}）</p>
+      {% endif %}
+    </div>
+    <p class="admin-note">
+      按近 7 日创建且已支付订单估算，包含续费。预测仅供采购参考，不代表席位预留。
+    </p>
+  </section>
+
+  {# -------------------------------------------------- 容量拒绝记录 #}
+  <section>
+    <div class="admin-panel-title">容量拒绝记录</div>
+    <div data-capacity-denials="{{ 'available' if capacity.capacity_denials.available else 'unavailable' }}">
+      {% if capacity.capacity_denials.available %}
+        {% if capacity.capacity_denials.rows %}
+          {% for row in capacity.capacity_denials.rows %}
+          <div class="admin-bar-row" data-denial-record="1"
+               data-denial-tier="{{ row.tier }}" data-denial-density="{{ row.density }}"
+               data-denial-reason="{{ row.reason }}">
+            <span class="admin-bar-name">{{ row.tier }} · {{ row.density }}</span>
+            <span class="admin-bar-num">{{ row.reason }}</span>
+          </div>
+          {% endfor %}
+        {% else %}
+          <p class="admin-note">暂无容量拒绝记录（最多 {{ capacity.capacity_denials.limit }} 条）。</p>
+        {% endif %}
+      {% else %}
+      <p class="admin-empty">
+        不可用（{{ capacity.capacity_denials.reason }}）；记录区最多列
+        {{ capacity.capacity_denials.limit }} 条。
+      </p>
+      {% endif %}
+    </div>
+    {% if capacity.seat_denials.available %}
+    <div class="admin-sub">席位分配拒绝（按原因统计）</div>
+    <p class="admin-note">
+      进程累计 {{ capacity.seat_denials.attempts }} 次分配尝试 ·
+      拒绝 {{ capacity.seat_denials.denied }} 次
+      （{{ ratio(capacity.seat_denials.denial_rate) }}）。逐条记录（时间 / 档位 /
+      密度 / 原因）没有数据源，这一份是**按原因的有界计数**，分母同源。
+    </p>
+    {% for row in capacity.seat_denials.reasons %}
+    <div class="admin-bar-row" data-seat-denial-reason="{{ row.key }}" data-seat-denial-count="{{ row.count }}">
+      <span class="admin-bar-name">{{ row.key }}</span>
+      <span class="admin-bar-num">{{ row.count }}{% if row.share is not none %} · {{ ratio(row.share) }}{% endif %}</span>
+      <span class="admin-bar-track"><span class="admin-bar-fill" style="width: {{ (row.share * 100)|round(1) if row.share is not none else 0 }}%"></span></span>
+    </div>
+    {% endfor %}
+    {% else %}
+    <p class="admin-empty">不可用（{{ capacity.seat_denials.reason }}）</p>
+    {% endif %}
+  </section>
+</div>
+
+<script>
+  // 容量页没有刷新节奏要求：沿用总览页的 30s，可见时重新取一次。
+  setInterval(function () {
+    if (!document.hidden) { window.location.reload(); }
+  }, {{ capacity.refresh_ms }});
+</script>
+{% endblock %}

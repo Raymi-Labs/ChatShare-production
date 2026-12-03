@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 16 16'%3E%3Cpath fill='%23111' d='M2 2h12v12H2z'/%3E%3C/svg%3E">
+  <title>{% block title %}Chat-Share{% endblock %}</title>
+  {% block extra_head %}{% endblock %}
+  {% include '_search_metadata.html' %}
+  <link rel="stylesheet" href="{{ website_theme_url }}">
+  <style id="website-page-style">
+  /* 页脚（§3.8「客服入口必须每个页面可找到」）。样式放在这里而不是 _theme.css：
+     主题是共享文件，页脚只属于本布局。 */
+  .site-foot { display: flex; justify-content: space-between; align-items: center; gap: 16px;
+               margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line);
+               font-size: 13px; color: var(--gray); }
+  .site-foot-brand { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+  .site-foot-link { color: var(--gray); text-decoration: none; border-bottom: 1px solid var(--gray-3); }
+  .site-foot-link:hover { color: var(--black); border-bottom-color: var(--black); }
+  @media (max-width: 480px) { .site-foot { flex-direction: column; align-items: flex-start; gap: 10px; } }
+  @media (max-width: 960px) { .site-foot-link { display: inline-flex; align-items: center; min-height: 44px; } }
+  /* §3.12 无障碍底线：键盘可达且焦点可见。主题对输入框写了 outline:none，
+     所以焦点样式必须排在它**之后** —— 抢在它前面声明会被整体吃掉，键盘用户
+     在表单上就看不见自己在哪一格。用元素级选择器与 .field input 同特异性，
+     靠源码顺序取胜。 */
+  a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible,
+  textarea:focus-visible, [tabindex]:focus-visible {
+    outline: 2px solid var(--black); outline-offset: 2px;
+  }
+  /* §3.12 移动端底线：多列表格在窄屏下横向可滚（页面自己包一层 .table-scroll），
+     而不是把整页推出视口。 */
+  .table-scroll { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  @media (max-width: 720px) { .table-scroll .table { min-width: 520px; } }
+  /* §3.12 对比度底线：空态文字是正文而不是装饰，主题的 --gray-2 (#999) 只有
+     2.9:1，统一抬到 --gray (#666, 5.7:1)。 */
+  .empty { color: var(--gray); }
+  .nav-links a[aria-busy="true"] { opacity: .55; cursor: progress; }
+  .announcement-dot{display:inline-block;width:8px;height:8px;margin-left:5px;border-radius:50%;background:#e53935;vertical-align:super;box-shadow:0 0 0 2px var(--white)}
+  .announcement-dot[hidden]{display:none}
+  .benefits-nav{font-weight:650}.benefits-nav svg{width:15px;height:15px;vertical-align:-2px;margin-right:4px}.benefits-nav-badge{font-size:11px;margin-left:4px}
+  @media(max-width:600px){.nav-links .benefits-nav{flex-wrap:wrap;align-content:center;line-height:1.3}.benefits-nav svg{flex-shrink:0}.benefits-nav-badge:not(:empty){flex-basis:100%;font-size:10px;margin:0;text-align:center}}
+  {% block extra_css %}{% endblock %}</style>
+</head>
+<body data-navigation-session="{{ navigation_scope | default('') }}">
+  <div class="page">
+    {% block navigation %}
+    {% if public_guest %}{% include "_public_nav.html" %}{% else %}
+    <nav class="nav" aria-label="主导航">
+      <div class="nav-top">
+        <a class="brand" href="/dashboard"><span class="mark" aria-hidden="true"></span>Chat-Share</a>
+        <div class="nav-account">
+          <a class="nav-utility" href="/settings"{% if nav_active == "settings" %} aria-current="page"{% endif %}>账户</a>
+          <form class="inline-form" method="post" action="/signout">
+            {{ csrf_field() }}
+            <button class="nav-signout" type="submit">退出</button>
+          </form>
+        </div>
+      </div>
+      <div class="nav-links">
+        {% for href, key, label in [('/dashboard','dashboard','概览'),('/benefits','benefits','福利中心'),('/store','store','套餐'),('/wallet','wallet','订单'),('/usage','usage','使用记录'),('/announcements','announcements','公告板'),('/help','help','帮助与客服')] %}
+        <a href="{{ href }}" class="{{ 'benefits-nav ' if key == 'benefits' else '' }}{% if nav_active == key or (key == 'wallet' and nav_active == 'subscriptions') %}is-active{% endif %}"{% if nav_active == key or (key == 'wallet' and nav_active == 'subscriptions') %} aria-current="page"{% endif %}>{% if key == "benefits" %}<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 10h16v11H4zM3 6h18v4H3zM12 6v15M12 6C3 7 5-3 12 6c7-9 9 1 0 0Z"/></svg>{% endif %}{{ label }}{% if key == "announcements" %}<span class="announcement-dot" data-announcement-dot role="img" aria-label="有未读公告"{% if not announcement_unread %} hidden{% endif %}></span>{% endif %}{% if key == "benefits" %}<span class="benefits-nav-badge" data-benefits-badge>{{ benefit_view.badge if benefit_view is defined else '' }}</span>{% endif %}</a>
+        {% endfor %}
+      </div>
+    </nav>
+    {% endif %}
+    {% endblock %}
+    <main id="website-content" data-navigation-session="{{ navigation_scope | default('') }}" tabindex="-1">
+    {% block content %}{% endblock %}
+    {% if (email or nav_active == 'help') and not admin_page %}{% include '_community_join.html' %}{% endif %}
+    </main>
+    <div id="website-navigation-status" role="status" aria-live="polite" hidden></div>
+
+    {# 产品与服务说明保持可达；支持入口统一指向包含 QQ 群信息的帮助页。 #}
+    <footer class="site-foot">
+      <span class="site-foot-brand">ChatShare</span>
+      <div class="site-foot-links" style="display:flex;flex-wrap:wrap;gap:16px"><a class="site-foot-link" href="/about">关于我们</a><a class="site-foot-link" href="/privacy">隐私说明</a><a class="site-foot-link" href="/terms">服务规则</a><a class="site-foot-link" href="/help">QQ 群与帮助</a></div>
+    </footer>
+  </div>
+  <script defer src="{{ website_navigation_url }}"></script>
+</body>
+</html>

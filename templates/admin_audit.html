@@ -1,0 +1,32 @@
+{# 审计（INTERFACE_DESIGN.md §4.8）：按层级 / 事件类型 / 时间范围过滤。
+   读路径只出匿名主体，不含凭据与邮箱原文。 #}
+{% extends "admin_base.html" %}
+{% set nav_active = 'audit' %}
+{% block admin_body %}
+<div class="admin-title">
+  <div>
+    <h1>操作审计</h1>
+    <p class="sub">号池 / 支付 / 用户 / 配置变更。主体是匿名摘要，不回显邮箱或凭据。</p>
+  </div>
+</div>
+<div class="table-scroll">
+  <table class="table" data-audit-table="1">
+    <thead>
+      <tr><th>时间</th><th>动作</th><th>主体</th><th>结果</th><th>详情</th></tr>
+    </thead>
+    <tbody>
+      {% for event in events %}
+      <tr data-audit-action="{{ event.action }}">
+        <td class="mono">{{ event.at_on or event.at }}</td>
+        <td>{{ event.action }}</td>
+        <td class="mono">{{ event.subject or event.actor }}</td>
+        <td>{{ "成功" if event.ok else "失败" }}</td>
+        <td class="muted">{{ event.source or "" }}{% if event.reason %} · {{ event.reason }}{% endif %}{% if event.result %} · {{ event.result }}{% endif %}{% if event.action == "pool.export" %} · 数量 {{ event.detail.count }} · 范围 {{ "筛选结果" if event.detail.status == "filtered" else "全部" }} · {{ "含关联代理" if event.detail.outcome == "with_proxy" else "不含关联代理" }}{% endif %}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="admin-empty">暂无审计记录</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

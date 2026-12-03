@@ -1,0 +1,84 @@
+{% extends "admin_base.html" %}
+{% block admin_title %}公告{% endblock %}
+
+{#
+  公告（后台）。
+
+  **草稿和已发布是两个不同的状态，而发布是一次明确的动作。** 没有「保存即发布」：
+  公告会出现在所有人的概览页上，那一步不该和「我先存一下」共用一个按钮。
+
+  正文是纯文本（前台按纯文本渲染）。后台不提供富文本：一个能注入 HTML 的
+  输入框，就是这个站上加了一个「谁有后台权限谁就能给所有人挂脚本」的地方。
+#}
+
+{% block admin %}
+<div class="stack">
+
+<section class="card">
+  <div class="card-head"><h1>公告</h1></div>
+  <form method="post" action="/admin/announcements" class="stack"><input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+    <label class="field">
+      <span>标题</span>
+      <input type="text" name="title" required maxlength="120">
+    </label>
+    <label class="field">
+      <span>正文（纯文本，空行分段）</span>
+      <textarea name="body" rows="6" required></textarea>
+    </label>
+    <div class="btn-row" style="flex-wrap:wrap">
+      <label class="field" style="flex-direction:row;align-items:center;gap:var(--s2)">
+        <input type="checkbox" name="pinned" value="1"> <span>置顶</span>
+      </label>
+      <label class="field" style="flex-direction:row;align-items:center;gap:var(--s2)">
+        <input type="checkbox" name="banner" value="1"> <span>在概览页弹一条</span>
+      </label>
+      <button class="btn btn--quiet" type="submit" name="state" value="draft">存草稿</button>
+      <button class="btn" type="submit" name="state" value="published">发布</button>
+    </div>
+    <p class="hint">
+      「弹一条」是按人记的：每个用户第一次看到时弹一次，关掉就不再弹。
+      同一时间**只弹最新的一条未读**——一次堆三条，用户会当成一个列表然后不看。
+    </p>
+  </form>
+</section>
+
+<section class="card">
+  <div class="card-head"><h3>已有的</h3></div>
+  {% if rows %}
+  <table>
+    <thead><tr><th>发布时间</th><th>标题</th><th>状态</th><th>标志</th><th></th></tr></thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td class="num faint">
+          {% if row.published_at %}{{ row.published_at | moment }}
+          {% else %}{{ row.created_at | moment }}（未发布）{% endif %}
+        </td>
+        <td>{{ row.title }}</td>
+        <td>
+          {% if row.state == 'published' %}<span class="tag tag--good">已发布</span>
+          {% elif row.state == 'draft' %}<span class="tag tag--warn">草稿</span>
+          {% else %}<span class="tag">已撤回</span>{% endif %}
+        </td>
+        <td class="faint">
+          {% if row.pinned %}置顶{% endif %}{% if row.banner %} 弹窗{% endif %}
+        </td>
+        <td style="text-align:right">
+          {% if row.state != 'withdrawn' %}
+          <form method="post" action="/admin/announcements/{{ row.announcement_id }}/withdraw"><input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+            <button class="btn btn--quiet" type="submit">撤回</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">还没有公告。**空着也是正常的**——公告板空的时候前台显示的是一句
+    「暂时没有公告」，不是空白页，也不是编一条假的。</p>
+  {% endif %}
+</section>
+
+</div>
+{% endblock %}

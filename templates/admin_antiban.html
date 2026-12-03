@@ -1,0 +1,316 @@
+{# 访问保护（``INTERFACE_DESIGN.md`` §4.4）：熔断状态 / 请求分析 / 429 归因三块看板。
+
+   数字全部来自算法层的**只读**快照（``utils.antiban.metrics`` 的计数族、
+   ``circuit.snapshot_all_circuit_states`` 的账号明细），页面不改动任何算法状态。
+
+   三条贯穿本页的取舍：
+   1. 每个计数族按**固定词表**出行（零填充）：没出现过的原因也占一行 ——
+      「从 0 变 N」与「键不存在」在面板上是两件不同的事。
+   2. 拿不到的写「不可用」并写明原因：429 的 endpoint 作用域当前没有数据源，
+      写 0 会被读成「端点从来没出过问题」。
+   3. 账号只以不可逆摘要出现，token / 代理 URL / 上游原文一律不进页面。
+
+   ``data-*`` 是机器可读锚点（B12 的验收与测试读同一批属性），每个计数族一个
+   专属属性名，因此断言不依赖行序。 #}
+{% extends "admin_base.html" %}
+
+{% set nav_active = 'antiban' %}
+
+{% macro ratio(value) -%}
+{%- if value is none -%}—{%- else -%}{{ '%.1f'|format(value * 100) }}%{%- endif -%}
+{%- endmacro %}
+
+{% block admin_body %}
+<div class="admin-title">
+  <div>
+    <h1>访问保护</h1>
+    <p class="sub">
+      查看账号保护状态、请求拒绝原因与近期变化。
+    </p>
+  </div>
+  <div class="meta">
+    采集于 {{ antiban.collected_at }}<br>
+    antiban {{ '已启用' if antiban.antiban_enabled else '未启用' }}
+  </div>
+</div>
+
+{# 刷新标记：B12 步骤 8 读这三个属性断言「页面不是静态快照」。 #}
+<div id="antiban-meta"
+     data-refresh-ms="{{ antiban.refresh_ms }}"
+     data-collected-at="{{ antiban.collected_at }}"
+     data-samples="{{ antiban.samples }}"></div>
+
+{% for alert in antiban.alerts %}
+<div class="admin-alert {% if alert.level == 'info' %}admin-alert--info{% endif %}">
+  <span class="shape">{% if alert.level == 'info' %}○{% else %}■{% endif %}</span>
+  <span>{{ alert.text }}</span>
+</div>
+{% endfor %}
+
+<section style="margin-top:28px" aria-label="账号访问保护">
+  <div class="admin-panel-title">账号与功能</div>
+  <div style="overflow-x:auto"><table class="admin-table" style="width:100%">
+    <thead><tr><th>账号</th><th>当前负载</th><th>受限范围</th><th>恢复方式</th></tr></thead>
+    <tbody>{% for account in antiban.protection_accounts %}
+      <tr><td>{{ account.label }}<br><small>{{ account.tier|upper }}</small></td>
+      <td>{{ account.in_flight + account.research }} / {{ account.limit }}<br><small>其中后台研究 {{ account.research }}</small></td>
+      <td>{% if account.manual %}{{ account.reason }}{% elif account.restrictions %}
+        {% for item in account.restrictions %}{{ item.label }} · {{ item.reason }} · 约 {{ item.seconds }} 秒后重试<br>{% endfor %}
+        {% else %}正常{% endif %}</td>
+      <td>{{ account.action }}<br><a href="{{ admin_root }}/pool">查看席位与用户</a></td></tr>
+    {% else %}<tr><td colspan="4">暂无账号</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+
+{# -------------------------------------------------------- 块 1 · 熔断状态 #}
+<section style="margin-top:32px">
+  <div class="admin-panel-title">熔断状态</div>
+  {% if antiban.circuit.available %}
+    {% set state_total = antiban.circuit.states|sum(attribute='count') %}
+    {% for row in antiban.circuit.states %}
+    <div class="admin-bar-row" data-circuit-state="{{ row.state }}" data-state-count="{{ row.count }}">
+      <span class="admin-bar-name">{{ row.state }}</span>
+      <span class="admin-bar-num">{{ row.count }}</span>
+      <span class="admin-bar-track">
+        <span class="admin-bar-fill"
+              style="width: {{ (row.count / state_total * 100)|round(1) if state_total else 0 }}%"></span>
+      </span>
+    </div>
+    {% endfor %}
+    <p class="admin-spark-note">
+      OPEN 计数与号池页「熔断状态 = OPEN」的筛选结果同源（同一次快照读取，B12 步骤 9）。
+    </p>
+
+    <div class="admin-sub">当前 OPEN</div>
+    <div class="table-scroll">
+      <table class="table">
+        <thead>
+          <tr><th>账号</th><th>状态</th><th>剩余</th><th>level</th><th>原因</th></tr>
+        </thead>
+        <tbody>
+          {% for row in antiban.circuit.open_rows %}
+          <tr data-open-account="{{ row.anon }}"
+              data-remaining-s="{{ row.remaining_s }}"
+              data-level="{{ row.level }}"
+              data-reason="{{ row.reason }}">
+            <td class="mono">{{ row.anon }}…</td>
+            <td class="mono">OPEN</td>
+            <td class="num">{{ row.remaining_text }}</td>
+            <td class="num">{{ row.level }}</td>
+            <td class="mono">{{ row.reason }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="admin-empty">当前没有处于 OPEN 的账号。</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if antiban.circuit.open_truncated %}
+    <p class="admin-note">
+      另有 {{ antiban.circuit.open_truncated }} 条未在此列出（本表最多列 50 条，
+      上方计数仍是全部）。
+    </p>
+    {% endif %}
+
+    <div class="admin-sub">熔断原因分布</div>
+    {% if antiban.attribution.available %}
+      {% for row in antiban.attribution.open_reasons %}
+      <div class="admin-bar-row" data-open-reason="{{ row.key }}" data-reason-count="{{ row.count }}">
+        <span class="admin-bar-name">{{ row.key }}</span>
+        <span class="admin-bar-num">{{ row.count }}{% if row.share is not none %} · {{ ratio(row.share) }}{% endif %}</span>
+        <span class="admin-bar-track"><span class="admin-bar-fill" style="width: {{ (row.share * 100)|round(1) if row.share is not none else 0 }}%"></span></span>
+      </div>
+      {% endfor %}
+      <p class="admin-spark-note">
+        口径：{{ antiban.attribution.basis_label }}。这一族是窗口内的**新增**熔断，
+        所以它可能小于上方的 OPEN 总数（那些是更早转进去的，不算在窗口里）。
+      </p>
+    {% else %}
+      <p class="admin-empty">不可用（{{ antiban.attribution.reason }}）</p>
+    {% endif %}
+  {% else %}
+    <p class="admin-empty">不可用（{{ antiban.circuit.reason }}）</p>
+  {% endif %}
+</section>
+
+<div class="admin-panels" style="grid-template-columns: repeat(2, minmax(0, 1fr))">
+  {# --------------------------------------------------- 块 2 · 请求分析 #}
+  <section>
+    <div class="admin-panel-title">请求分析</div>
+    {% if antiban.requests.rates_available %}
+      <div class="admin-bar-row"
+           data-basis="{{ antiban.requests.basis }}"
+           data-window-attempts="{{ antiban.requests.attempts }}"
+           data-window-denied="{{ antiban.requests.denied }}"
+           data-pass-rate="{{ antiban.requests.pass_rate }}"
+           data-denial-rate="{{ antiban.requests.denial_rate }}">
+        <span class="admin-bar-name">通过率 / 拒绝率</span>
+        <span class="admin-bar-num">
+          {{ ratio(antiban.requests.pass_rate) }} / {{ ratio(antiban.requests.denial_rate) }}
+        </span>
+        <span class="admin-bar-track">
+          <span class="admin-bar-fill" style="width: {{ (antiban.requests.denial_rate * 100)|round(1) }}%"></span>
+        </span>
+      </div>
+      <p class="admin-spark-note">
+        {{ antiban.requests.basis_label }} · 分母 {{ antiban.requests.attempts }} 次准入 ·
+        {{ antiban.requests.samples }} 个采样点
+      </p>
+    {% else %}
+      <div class="admin-bar-row" data-basis="{{ antiban.requests.basis }}"></div>
+      <p class="admin-empty">不可用（{{ antiban.requests.rates_reason }}）</p>
+    {% endif %}
+
+    <div class="admin-sub">拒绝率趋势</div>
+    {% if antiban.requests.trend.available %}
+      <svg class="admin-spark" viewBox="0 0 520 120" role="img" aria-label="拒绝率趋势折线">
+        <line x1="0" y1="119" x2="520" y2="119"></line>
+        <polyline points="{{ antiban.requests.trend.polyline }}"></polyline>
+        <line x1="0" y1="60" x2="520" y2="60"></line>
+      </svg>
+      <p class="admin-spark-note" data-trend-points="{{ antiban.requests.trend.polyline }}">
+        {{ antiban.requests.trend.count }} 个 {{ (antiban.requests.trend.granularity_s / 60)|int }} 分钟桶 ·
+        跨度 {{ antiban.requests.trend.span_s }} 秒 ·
+        峰值拒绝率 {{ ratio(antiban.requests.trend.peak) }}（纵轴固定 0–100%）
+      </p>
+    {% else %}
+      <p class="admin-empty">不可用（{{ antiban.requests.trend.reason }}）</p>
+    {% endif %}
+
+    <div class="admin-sub">拒绝原因分解</div>
+    {% if antiban.requests.available %}
+      {% for row in antiban.requests.reasons %}
+      <div class="admin-bar-row" data-denial-reason="{{ row.key }}" data-denial-count="{{ row.count }}">
+        <span class="admin-bar-name">{{ row.key }}</span>
+        <span class="admin-bar-num">{{ row.count }}{% if row.share is not none %} · {{ ratio(row.share) }}{% endif %}</span>
+        <span class="admin-bar-track"><span class="admin-bar-fill" style="width: {{ (row.share * 100)|round(1) if row.share is not none else 0 }}%"></span></span>
+      </div>
+      {% endfor %}
+      <p class="admin-spark-note">
+        {% if antiban.requests.rates_available %}
+        分母 = {{ antiban.requests.basis_label }}的 {{ antiban.requests.attempts }} 次准入。
+        {% else %}
+        计数为{{ antiban.requests.basis_label }}口径；没有准入尝试，因此不给占比
+        （分母为 0 时写 0% 会被读成「占比为零」）。
+        {% endif %}
+        词表由准入层定义（零填充，没出现过的原因也占一行）；节点一侧的拒绝在既有词表里是
+        bucket_degraded / bucket_dead / no_healthy_bucket。
+      </p>
+      <p class="admin-spark-note">
+        按类别（同一批拒绝的维度视图）：
+        {% for row in antiban.requests.categories %}<span data-denial-category="{{ row.key }}" data-denial-category-count="{{ row.count }}">{{ row.key }} {{ row.count }}</span>{% if not loop.last %} · {% endif %}{% endfor %}
+      </p>
+    {% else %}
+      <p class="admin-empty">不可用（{{ antiban.requests.reason }}）</p>
+    {% endif %}
+
+    <div class="admin-sub">Retry-After 来源占比</div>
+    {% if antiban.requests.available %}
+      {% for row in antiban.requests.retry_after %}
+      <div class="admin-bar-row" data-retry-after-source="{{ row.key }}" data-retry-count="{{ row.count }}" data-share="{{ row.share if row.share is not none else '' }}">
+        <span class="admin-bar-name">{{ row.key }}（{{ '上游值' if row.key == 'upstream' else '梯度值' }}）</span>
+        <span class="admin-bar-num">{{ row.count }} · {{ ratio(row.share) }}</span>
+        <span class="admin-bar-track"><span class="admin-bar-fill" style="width: {{ (row.share * 100)|round(1) if row.share is not none else 0 }}%"></span></span>
+      </div>
+      {% endfor %}
+      {% if not antiban.requests.retry_total %}
+      <p class="admin-spark-note">窗口内还没有可归因的 Retry-After 取值：两侧占比因此是「—」而不是 0。</p>
+      {% else %}
+      <p class="admin-spark-note">
+        上游值占比高说明上游比我们的梯度更严（调参的主要依据）；梯度值占比高说明是我们自己在拉长退避。
+      </p>
+      {% endif %}
+    {% else %}
+      <p class="admin-empty">不可用（{{ antiban.requests.reason }}）</p>
+    {% endif %}
+
+    <div class="admin-sub">探针结果</div>
+    {% if antiban.requests.available %}
+      {% for row in antiban.requests.probes %}
+      <div class="admin-bar-row" data-probe-result="{{ row.key }}" data-probe-count="{{ row.count }}">
+        <span class="admin-bar-name">{{ '成功' if row.key == 'success' else '失败' }}</span>
+        <span class="admin-bar-num">{{ row.count }}{% if row.share is not none %} · {{ ratio(row.share) }}{% endif %}</span>
+        <span class="admin-bar-track"><span class="admin-bar-fill" style="width: {{ (row.share * 100)|round(1) if row.share is not none else 0 }}%"></span></span>
+      </div>
+      {% endfor %}
+      <p class="admin-spark-note">
+        探针成功率 {{ ratio(antiban.requests.probe_success_rate) }}（分母 {{ antiban.requests.probe_total }} 次探针）。
+        OPEN → HALF_OPEN {{ antiban.requests.halfopen_entered }} 次 ·
+        HALF_OPEN → CLOSED {{ antiban.requests.closed_events }} 次。
+      </p>
+    {% else %}
+      <p class="admin-empty">不可用（{{ antiban.requests.reason }}）</p>
+    {% endif %}
+  </section>
+
+  {# ------------------------------------------------- 块 3 · 429 归因分布 #}
+  <section>
+    <div class="admin-panel-title">429 归因分布</div>
+    <p class="admin-spark-note">口径：{{ antiban.attribution.basis_label }}</p>
+    {% if antiban.attribution.available %}
+      {% for row in antiban.attribution.scopes %}
+      <div class="admin-bar-row" data-429-scope="{{ row.key }}" data-scope-count="{{ row.count }}">
+        <span class="admin-bar-name">{{ row.key }} 维度</span>
+        <span class="admin-bar-num">{{ row.count }} 次{% if row.share is not none %} · {{ ratio(row.share) }}{% endif %}</span>
+        <span class="admin-bar-track"><span class="admin-bar-fill" style="width: {{ (row.share * 100)|round(1) if row.share is not none else 0 }}%"></span></span>
+      </div>
+      {% endfor %}
+      <p class="admin-spark-note" data-429-scope-unavailable="endpoint">
+        endpoint 维度：不可用（{{ antiban.endpoint_reason }}）
+      </p>
+    {% else %}
+      <p class="admin-empty" data-429-scope-unavailable="endpoint">不可用（{{ antiban.attribution.reason }}）</p>
+    {% endif %}
+
+    <div class="admin-sub">challenge 事件</div>
+    {% if antiban.attribution.available %}
+      {% for row in antiban.attribution.challenges %}
+      <div class="admin-bar-row" data-challenge="{{ row.key }}" data-challenge-count="{{ row.count }}">
+        <span class="admin-bar-name">{{ row.key }}</span>
+        <span class="admin-bar-num">{{ row.count }}</span>
+      </div>
+      {% endfor %}
+      <p class="admin-spark-note">
+        挑战族出现即单次 OPEN（§4.1 裁定）：它是「账号已进入人工处置流程」，
+        与累计型的 429 不是同一件事。
+      </p>
+    {% else %}
+      <p class="admin-empty">不可用（{{ antiban.attribution.reason }}）</p>
+    {% endif %}
+
+    <div class="admin-sub">冷却延长原因</div>
+    {% if antiban.requests.available %}
+      {% for row in antiban.requests.cooldown_extend %}
+      <div class="admin-bar-row">
+        <span class="admin-bar-name">{{ row.key }}</span>
+        <span class="admin-bar-num">{{ row.count }}</span>
+      </div>
+      {% endfor %}
+      <p class="admin-spark-note">冷却层的有界原因词表（零填充）：它是退避的来源，不是拒绝的出口。</p>
+    {% else %}
+      <p class="admin-empty">不可用（{{ antiban.requests.reason }}）</p>
+    {% endif %}
+
+    <div class="admin-sub">节点降载原因</div>
+    {% if antiban.requests.available %}
+      {% for row in antiban.requests.bucket_degraded %}
+      <div class="admin-bar-row">
+        <span class="admin-bar-name">{{ row.key }}</span>
+        <span class="admin-bar-num">{{ row.count }}</span>
+      </div>
+      {% endfor %}
+      <p class="admin-spark-note">整桶降级的原因（出口被拦是节点维度的问题，不罚账号）。</p>
+    {% else %}
+      <p class="admin-empty">不可用（{{ antiban.requests.reason }}）</p>
+    {% endif %}
+  </section>
+</div>
+
+<script>
+  // §4.4 块 1 要求 10s 刷新。页面本身就是渲染器，所以刷新只做一件事：可见时重新
+  // 取一次这一页。隐藏的标签页不刷新，免得后台开着十几个运营页对着服务端空转。
+  setInterval(function () {
+    if (!document.hidden) { window.location.reload(); }
+  }, {{ antiban.refresh_ms }});
+</script>
+{% endblock %}

@@ -1,0 +1,20 @@
+flowchart TB
+  SITE["网站 site<br/>落地页、登录、Dashboard、商店、账户"]
+  MIRROR["聊天镜像 mirror<br/>聊天子域、官方页面、历史台账、发送"]
+  OPS["运维 ops<br/>管理后台、日志、指标、任务调度"]
+  COM["商业 commerce<br/>订单、支付、权益、席位、体验次数、福利"]
+  POOL["号池 pool<br/>上游账号、出口、分配、健康、换号"]
+  UP["上游闸口 upstream<br/>所有发往 ChatGPT 的请求"]
+
+  SITE --> COM
+  MIRROR --> COM
+  MIRROR --> POOL
+  SITE --> POOL
+  COM --> POOL
+  POOL --> UP
+  MIRROR --> UP
+  OPS -. "只读" .-> COM
+  OPS -. "只读 + 管理操作" .-> POOL
+
+  classDef core fill:#fff4e5,stroke:#e08a00,stroke-width:2px;
+  class UP core;

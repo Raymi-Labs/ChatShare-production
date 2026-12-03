@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}公告板 · Chat-Share{% endblock %}
+{% block content %}
+<h1>公告板</h1><p class="lede">服务动态与运营通知。</p>
+<section aria-label="公告列表" style="max-width:760px;margin:24px 0">
+{% for announcement in announcements %}
+<article data-announcement-id="{{ announcement.announcement_id }}" style="padding:24px 0;border-top:1px solid var(--line);overflow-wrap:anywhere">
+<p class="muted" style="font-size:12px;margin:0 0 10px">{{ announcement.date }}</p>
+<h2 style="font-size:20px"><a href="/announcements/{{ announcement.announcement_id }}">{{ announcement.title }}</a></h2>
+<div style="white-space:pre-wrap;line-height:1.8;margin-top:16px">{{ announcement.body }}</div>
+</article>
+{% else %}<p class="muted">暂无公告。</p>{% endfor %}
+</section>
+<div class="foot-links"><a class="btn btn-ghost" href="/dashboard">返回概览</a><a href="/help#community">加入 QQ 交流群</a><a href="/help">帮助与客服</a></div>
+{% endblock %}

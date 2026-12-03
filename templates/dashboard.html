@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · Chat-Share{% endblock %}
+{% block extra_head %}
+{% for origin in chat_preconnect_origins|default([]) %}<link rel="preconnect" href="{{ origin }}">{% endfor %}
+{% endblock %}
+{% block extra_css %}
+{% include '_benefits_style.html' %}
+.feature-quota { margin:14px 0; font-size:13px; color:var(--gray); }
+.feature-quota summary { cursor:pointer; min-height:44px; display:flex; align-items:center; gap:4px; }
+.feature-quota [data-quota-status]:empty { display:none; }
+.dash-head { display:flex; align-items:center; justify-content:space-between; gap:24px; margin-bottom:30px; }
+.dash-head .lede { margin:10px 0 0; }
+.dash-eyebrow { color:var(--gray); font-size:13px; margin:0 0 10px; }
+.entitlements { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px; }
+.entitlement { background:var(--white); border:1px solid var(--line); border-radius:0; padding:28px; display:flex; flex-direction:column; min-width:0; }
+.entitlement-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.entitlement h2 { font-size:36px; letter-spacing:-.04em; }
+.entitlement .kind { color:var(--gray); margin:9px 0 22px; font-size:14px; }
+.entitlement-status { font-size:12px; padding:5px 9px; border:1px solid var(--line); border-radius:0; background:var(--paper); color:var(--black); }
+.entitlement-status.pending { background:var(--paper); color:var(--ink); }
+.entitlement-status.expired { background:var(--paper); color:var(--gray); }
+.entitlement-meta { border-top:1px solid var(--line); margin:0 0 22px; padding-top:18px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+.entitlement-meta dt { font-size:12px; color:var(--gray); margin-bottom:4px; }
+.entitlement-meta > div { min-width:0; flex:1 1 200px; }
+.entitlement-meta dd { margin:0; font-size:15px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.entitlement-timezone { display:none; }
+.entitlement-actions { margin-top:auto; display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.entitlement-actions .btn:first-child { flex:1; }
+.pending-note { color:var(--gray); font-size:13px; margin:0 0 16px; }
+.dash-section { margin-top:38px; }
+.dash-section-head { display:flex; align-items:center; justify-content:space-between; gap:16px; border-bottom:1px solid var(--line); padding-bottom:14px; }
+.dash-section-head h2 { font-size:18px; }
+.dash-section-head a { min-height:44px; display:inline-flex; align-items:center; font-size:13px; }
+.dash-order { display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:24px; padding:18px 0; border-bottom:1px solid var(--line); text-decoration:none; }
+.dash-order small { display:block; color:var(--gray); margin-top:3px; font-size:12px; }
+.dash-order:hover { color:var(--accent); }
+.dash-heading { display:flex; align-items:center; gap:24px; flex-wrap:wrap; }
+.dash-community { display:block; flex:none; min-width:230px; padding:16px 20px; border:1px solid var(--ink); text-decoration:none; background:var(--white); }
+.dash-community:hover { border-color:var(--accent); }
+.dash-community strong { display:block; font-size:14px; font-weight:600; }
+.dash-community span { display:block; font-size:13px; color:var(--gray); margin-top:6px; }
+.dash-community small { display:block; font-size:12px; margin-top:8px; }
+.trial-panel,.dash-empty { padding:28px; background:var(--white); border:1px solid var(--line); border-radius:0; }
+.trial-panel { max-width:760px; }.trial-panel h2 { font-size:26px; }
+.trial-count { font-size:16px; font-variant-numeric:tabular-nums; margin:16px 0 8px; }
+.trial-panel p,.dash-empty p { color:var(--gray); }
+.trial-actions { display:flex; gap:12px; flex-wrap:wrap; margin-top:22px; }
+.chat-entitlements.has-three { grid-template-columns:repeat(3,minmax(0,1fr)); }
+@media(max-width:1000px){ .chat-entitlements.has-three { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:600px){ .chat-entitlements.has-three { grid-template-columns:1fr; } }
+@media(max-width:600px){ .dash-head{display:block}.dash-head>.btn{margin-top:20px}.entitlements{grid-template-columns:1fr}.entitlement,.trial-panel,.dash-empty{padding:22px}.dash-order{grid-template-columns:minmax(0,1fr) auto;gap:10px}.dash-order .order-state{grid-column:1/-1;font-size:13px}.entitlement h2{font-size:32px}.dash-community{margin-top:12px;min-width:0;padding:10px 14px}.dash-community small{display:none}.dash-head{margin-bottom:20px}.dash-heading{justify-content:space-between;gap:12px}.dash-heading h1{font-size:30px} }
+{% endblock %}
+{% block content %}
+{% if benefit_view is defined %}{% include '_dashboard_benefits.html' %}{% elif benefits_unavailable %}<section id="dashboard-benefits" class="benefits-feedback is-error" role="alert">暂时无法读取福利，请稍后<a href="/benefits">重试</a>。</section>{% endif %}
+<header class="dash-head"><div class="dash-heading"><h1>你的套餐</h1><a class="btn btn-ghost" href="/store">选购套餐</a></div>
+<a class="dash-community" data-community-open href="/help#community" aria-label="加入 ChatShare QQ 交流群，群号 1126584370"><strong>使用有问题？入群找客服 →</strong><span>QQ 群：1126584370</span><small>使用答疑 · 故障通知 · 活动消息</small></a></header>
+{% if load_failed %}
+<section class="dash-empty" role="alert" data-empty-state="load-failed"><h2>套餐信息暂时读取失败</h2><p>请稍后重试，当前无法确认你的套餐状态。</p><a class="btn" href="/dashboard">刷新重试</a> <a class="btn btn-ghost" href="/help">联系客服</a></section>
+{% else %}
+{% if fulfilment_msg %}<p class="notice" role="status">{{ fulfilment_msg }}</p>{% endif %}
+{% if test_entries %}
+<section class="entitlements dash-section" aria-label="功能测试">
+{% for entry in test_entries %}
+<article class="entitlement"><div class="entitlement-head"><h2>{{ entry.label }}</h2><span class="entitlement-status">测试权限</span></div>
+<p class="kind">{{ entry.mode_label }} · 不占正式席位</p><div class="entitlement-actions"><a class="btn" data-chat-entry href="{{ entry.entry_url }}">进入 {{ entry.label }} {{ entry.mode_label }}测试 <span aria-hidden="true">&nbsp;→</span></a></div></article>
+{% endfor %}
+</section>
+{% endif %}
+<section class="entitlements chat-entitlements{{ ' has-three' if subscriptions|length >= 2 else '' }}" aria-label="我的套餐">
+{% for sub in subscriptions %}
+<article class="entitlement" data-tier="{{ sub.tier_label|lower }}" data-plan-id="{{ sub.plan_id }}" data-entitlement-id="{{ sub.entitlement_id }}">
+  <div class="entitlement-head"><h2>{{ sub.tier_label }}</h2><span class="entitlement-status {{ 'expired' if not sub.healthy else 'pending' if not sub.serviceable else '' }}">{{ '套餐已过期 · 保留中' if sub.holding else sub.status_text }}</span></div>
+  <p class="kind">{{ sub.kicker }}</p>
+  <dl class="entitlement-meta"><div><dt>到期</dt><dd><time title="{{ sub.expires_at }}">{{ sub.expires_at[:16] }}</time></dd></div><div><dt>剩余</dt><dd>{{ sub.remaining_label if sub.healthy else '已到期' }}</dd></div></dl>
+  {% if sub.healthy and not sub.serviceable %}<p class="pending-note">{% if sub.service_unavailable %}当前套餐服务暂不可用，请联系客服排查。{% else %}已收到付款，当前套餐暂未提供聊天入口。请联系客服协助开通。{% endif %}</p>{% endif %}
+  {% if sub.holding %}<p class="pending-note">原席位保留至 {{ sub.holding_until }}。保留期间停止访问，续费后恢复。</p>{% endif %}
+  <details class="feature-quota" data-feature-quota="{{ sub.entitlement_id }}" data-csrf="{{ csrf_token }}">
+      <summary>深度研究 · <span data-quota-summary>{% if sub.feature_quota is defined and sub.feature_quota.available is not none %}{{ sub.feature_quota.available }} 次可用{% else %}待同步{% endif %}</span></summary>
+      <p data-quota-detail>按固定车位分配，续费不重置本周期用量。额度耗尽不影响普通聊天。</p>
+      <button type="button" class="btn btn-sm btn-ghost" data-quota-sync>同步额度</button>
+      <p role="status" aria-live="polite" data-quota-status></p>
+    </details>
+    <div class="entitlement-actions">
+    {% if sub.serviceable %}<a class="btn" data-chat-entry href="{{ sub.entry_url if sub.entry_url else '/?token=' ~ seed|urlencode }}">进入 {{ sub.tier_label }} <span aria-hidden="true">&nbsp;→</span></a><a class="btn btn-ghost" href="{{ sub.renew_url }}">续费</a>
+    {% elif sub.healthy %}<a class="btn btn-ghost" href="/help">联系客服</a><a class="btn btn-ghost" href="/wallet">查看订单</a>
+    {% else %}<a class="btn" href="{{ sub.renew_url }}">续费 {{ sub.tier_label }}</a><a class="btn btn-ghost" href="/subscriptions">查看保留期</a>{% endif %}
+  </div>
+</article>
+{% endfor %}
+{% if benefits is defined %}{% for entry in benefits.entries %}<article class="entitlement" data-tier="{{ entry.tier }}" data-entitlement-id="{{ entry.eid }}"><div class="entitlement-head"><h2>{{ entry.tier|capitalize }}</h2><span class="entitlement-status">活动体验</span></div><p class="kind">福利权益 · 与正式套餐分开</p><dl class="entitlement-meta"><div><dt>到期（北京时间）</dt><dd>{{ date_text(entry.expires_at) }}</dd></div><div><dt>剩余</dt><dd>约 {{ [0, ((entry.expires_at-now)/3600)|round(1)]|max }} 小时</dd></div></dl><div class="entitlement-actions"><a class="btn" data-chat-entry href="{{ entry.entry_url }}">进入 {{ entry.tier|capitalize }} →</a><a href="/benefits">查看福利</a></div></article>{% endfor %}{% endif %}
+<article class="entitlement" data-tier="free" aria-label="Free 公益车队">
+  <div class="entitlement-head"><h2>Free</h2><span class="entitlement-status{{ ' pending' if not free_entry_enabled else '' }}">{{ '免费开放' if free_entry_enabled else '筹备中' }}</span></div>
+  <p class="kind">公益车队 · 所有注册用户均可使用</p>
+  <dl class="entitlement-meta"><div><dt>费用</dt><dd>免费</dd></div><div><dt>试用额度</dt><dd>不消耗 Plus 试用</dd></div></dl>
+  <p class="pending-note">共享 Free 账号，提供基础聊天。繁忙时可能需要等待，可用功能与额度以 Free 账号为准。</p>
+  <div class="entitlement-actions">{% if free_entry_enabled %}<a class="btn" data-chat-entry href="/chat/enter/free">进入 Free <span aria-hidden="true">&nbsp;→</span></a>{% else %}<button class="btn" disabled>公益车队筹备中</button>{% endif %}</div>
+</article>
+</section>
+{% if pending_paid_orders %}
+<section class="entitlements dash-section" aria-label="已付款待开通套餐">
+{% for order in pending_paid_orders %}
+<article class="entitlement" data-paid-order-id="{{ order.order_id }}">
+  <div class="entitlement-head"><h2>已购套餐</h2><span class="entitlement-status pending">已付款，待核实开通</span></div>
+  <p class="kind">{{ order.plan_label }} · ¥{{ order.amount }}</p>
+  <p class="pending-note">已收到付款，正在核实付款时间或套餐有效期。核实完成后将显示使用入口，请勿重复付款。</p>
+  <div class="entitlement-actions"><a class="btn" href="/orders/{{ order.order_id }}">查看订单</a><a class="btn btn-ghost" href="/help">联系客服</a></div>
+</article>
+{% endfor %}
+</section>
+{% endif %}
+{% if not has_paid_plan and not pending_paid_orders and not test_entries %}
+{% if not trial_db_ok %}<section class="dash-empty" role="alert"><h2>试用信息暂时读取失败</h2><p>请稍后刷新，当前无法确认试用状态。</p><a class="btn btn-ghost" href="/dashboard">刷新重试</a></section>
+{% elif trial_granted and not (benefits is defined and benefits.participating) %}
+<section class="trial-panel dash-section" aria-label="{{ 'Pro' if trial_tier == 'pro' else 'Plus' }} 免费试用">
+  <p class="dash-eyebrow">新用户体验</p><h2>{{ 'Pro' if trial_tier == 'pro' else 'Plus' }} 免费试用</h2>
+  {% if trial_mode == 'time' %}
+    {% if trial_exhausted %}<p class="trial-count">一小时试用已结束</p><p>购买套餐，继续使用聊天、搜索与图片生成。</p>
+    {% elif trial_started_at %}<p class="trial-count">剩余约 {{ ((trial_seconds_left + 59) // 60)|int }} 分钟</p><p>试用期内不按消息次数计费，仍受上游额度与公平使用限制。</p>
+    {% else %}<p class="trial-count">免费体验一小时</p><p>点击开始试用后计时，连续 60 分钟，不按消息次数扣减。</p>{% endif %}
+  {% elif trial_busy %}<p class="trial-count">共 {{ trial_total }} 次 · 已用 {{ trial_used }} 次 · 进行中 {{ trial_reserved }} 次</p><p>当前有请求正在生成，请等待完成后再发起新对话。</p>
+  {% elif trial_exhausted %}<p class="trial-count">{{ trial_total }} 次试用已用完</p><p>购买套餐，继续使用聊天、搜索与图片生成。</p>
+  {% elif trial_entry_enabled %}<p class="trial-count">剩余 {{ trial_remaining }} 次</p>{% if trial_reserved %}<p>进行中 {{ trial_reserved }} 次</p>{% endif %}<p>成功回复后计次。</p>
+  {% elif trial_block_reason == 'subscription_expired' %}<p>套餐已到期，注册赠额不用于续费。请续费对应套餐恢复使用。</p>
+  {% else %}<p>当前账号暂不可使用试用，请联系客服核对账号状态。</p>{% endif %}
+  <div class="trial-actions">{% if trial_entry_enabled %}<a class="btn" data-chat-entry href="{{ trial_entry_url }}">开始试用 <span aria-hidden="true">&nbsp;→</span></a>{% endif %}<a class="btn btn-ghost" href="/store">直接购买套餐</a></div>
+</section>
+{% elif not subscriptions %}<section class="dash-empty" data-empty-state="never-purchased"><h2>还没有套餐</h2><p>选择 Plus 或 Pro、独享或拼车，以及适合你的使用时长。付款后从概览 进入，无需记口令。</p><a class="btn" href="/store">选购套餐</a></section>{% endif %}
+{% endif %}
+<section class="dash-section" aria-label="近期订单"><div class="dash-section-head"><h2>近期订单</h2><a href="/wallet">全部订单 →</a></div>
+{% for order in recent_orders %}<a class="dash-order" href="/orders/{{ order.order_id }}"><span>{{ order.plan_label }}<small>{{ order.created_at }}</small></span><span>¥{{ order.amount }}</span><span class="order-state">{{ order.status_text }}</span></a>{% else %}<p class="muted">暂无订单</p>{% endfor %}
+</section>
+{% if not has_paid_plan and not pending_paid_orders and trial_db_ok and not test_entries %}
+<details class="dash-section" data-first-run-guide id="first-run-guide"><summary>第一次使用</summary>
+  <h2 tabindex="-1">从试用开始</h2>
+  <ol class="muted">
+    <li>选择试用或<a href="/store">购买套餐</a>。</li>
+    <li>点击套餐入口，无需口令。</li>
+    <li>发送你的问题。</li>
+  </ol>
+  <p class="muted">拼车用户共用账号，同时使用时可能需要排队。到期可续费，不自动扣费。</p>
+  <p><strong>普通聊天示例</strong>：帮我把这段话整理成三条要点。</p>
+  <p><strong>深度研究示例</strong>：对比三种家用空气净化器，列出适用面积、耗材成本和资料来源。</p>
+  <button class="btn btn-ghost" type="button" data-onboarding-skip>暂时跳过引导</button>
+</details>
+
+{% endif %}
+{% if announcements %}<section class="dash-section" aria-label="公告"><div class="dash-section-head"><h2>公告</h2><a href="/announcements">查看全部 →</a></div>
+{% for announcement in announcements %}{% include '_announcement_item.html' %}{% endfor %}
+</section>{% endif %}
+
+
+{% endif %}
+{% endblock %}

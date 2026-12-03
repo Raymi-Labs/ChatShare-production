@@ -1,0 +1,822 @@
+{# 代理管理（``INTERFACE_DESIGN.md`` §4.3）：列表 + 导入 + 导出。
+
+   页面完全服务端渲染：没有 CDN、没有前端框架、没有图表库。交互（预览 / 提交 /
+   测速 / 显示明文 / 停用 / 删除）走本页内联脚本 + 同源 fetch，表单本身是真的
+   ``<form method="post">``（带 CSRF 字段），脚本失效时至少还能提交。
+
+   三条硬约束在页面上的落地：
+   1. **列表永远只渲染打码值**（§4.3.7）：入口列是 ``user:••••@host:port``，
+      明文只在点「显示」后由 reveal 端点取回、写剪贴板，不落模板、不进日志。
+   2. **取不到写「不可用」，不写 0**：延迟 / 成功率 / 最后检测 / 国家 / 类型 /
+      供应商在数据源缺失时各自显示「不可用」；探测失败显示 ``timeout``（§4.3.4）。
+   3. **状态用形状 + 文案**（§2.3）：● 健康 / ◐ 降级 / ○ 上游不可用 / ⊗ 人工停用。
+      降级与停用都会带「已停止分配新账号」标签 —— 降级的动作表现是标签，不是消失。
+#}
+{% extends "admin_base.html" %}
+
+{% set state_options = [('', '全部状态'), ('healthy', '健康'), ('degraded', '降级'),
+                        ('unusable', '上游不可用'), ('disabled', '人工停用')] %}
+
+{% macro sort_href(key) -%}
+?state={{ filters.state|urlencode }}&type={{ filters.type|urlencode }}&country={{ filters.country|urlencode }}&group={{ filters.group|urlencode }}&tag={{ filters.tag|urlencode }}&bindings={{ filters.bindings|urlencode }}&q={{ filters.q|urlencode }}&sort={{ key }}&direction={% if sort.key == key and sort.dir == 'asc' %}desc{% else %}asc{% endif %}
+{%- endmacro %}
+
+{% macro sortable_th(key, label) -%}
+{%- if sort.key == key -%}
+<th class="is-sorted" aria-sort="{{ 'ascending' if sort.dir == 'asc' else 'descending' }}"><a href="{{ sort_href(key) }}">{{ label }}</a></th>
+{%- else -%}
+<th><a href="{{ sort_href(key) }}">{{ label }}</a></th>
+{%- endif -%}
+{%- endmacro %}
+
+{% block admin_body %}
+<div class="admin-title">
+  <div>
+    <h1>代理管理</h1>
+    <p class="sub">管理代理、检测健康并查看账号绑定。每 {{ probe_interval_s }} 秒自动检测。</p>
+  </div>
+  <div class="meta">
+    采集于 {{ generated_at }}<br>
+    在册 {{ result.in_fleet }} 条 · 当前视图 {{ result.total }} 条
+  </div>
+</div>
+
+{% if not sources.config or not sources.nodes %}
+<div class="admin-alerts">
+  {% if not sources.config %}
+  <div class="admin-alert"><span class="shape">■</span><span>路由配置读取失败：代理清单不可用，未用空列表冒充。</span></div>
+  {% endif %}
+  {% if not sources.nodes %}
+  <div class="admin-alert"><span class="shape">■</span><span>节点探针登记处不可用：状态与延迟显示为「不可用」，未编造读数。</span></div>
+  {% endif %}
+</div>
+{% endif %}
+
+{# 默认协议（§4.3.3：无协议头的行按**页面顶部**选定的默认值补齐）。
+   用 ``form=`` 把它挂到导入表单上：控件在页顶，提交时仍属于导入表单。 #}
+<div class="admin-toolbar admin-default-scheme">
+  <label class="field">
+    <span class="mono-label">默认协议</span>
+    <select name="default_scheme" form="nodes-import-form">
+      {% for scheme in schemes %}
+      <option value="{{ scheme }}" {% if scheme == default_scheme %}selected{% endif %}>{{ scheme }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <span class="admin-note">导入与「立即拉取」时，没有协议头的行按它补齐。</span>
+</div>
+
+{# ---------------------------------------------------------------- 待处理（§4.3.3） #}
+{% if pending %}
+<section class="admin-pending">
+  <div class="admin-panel-title">待处理 · 订阅源已移除但仍绑定账号</div>
+  <p class="admin-note">
+    这些节点在最近一次订阅拉取里从源上消失了，但仍有账号绑在它们上面，因此**没有**被删除。
+    处置方式：迁移绑定账号后删除，或保留（把它重新加回订阅源）。
+  </p>
+  <div class="table-scroll"><table class="table">
+    <thead>
+      <tr><th>ID</th><th>别名</th><th>入口</th><th>绑定账号数</th></tr>
+    </thead>
+    <tbody>
+      {% for row in pending %}
+      <tr>
+        <td class="num">{{ row.id }}</td>
+        <td>{{ row.alias or '不可用' }}</td>
+        <td class="num">{{ row.entry }}</td>
+        <td class="num">{{ row.bound_account_count }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endif %}
+
+{# ---------------------------------------------------------------- 列表（§4.3.2） #}
+<section class="admin-nodes-list">
+  <div class="admin-panel-title">代理清单</div>
+
+  <form class="admin-toolbar" method="get" action="{{ nodes_path }}">
+    <label class="field">
+      <span class="mono-label">状态</span>
+      <select name="state">
+        {% for value, label in state_options %}
+        <option value="{{ value }}" {% if filters.state == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="field">
+      <span class="mono-label">类型</span>
+      <select name="type">
+        <option value="">全部类型</option>
+        {% for value in options.type %}<option value="{{ value }}" {% if filters.type == value %}selected{% endif %}>{{ value }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="field">
+      <span class="mono-label">国家</span>
+      <select name="country">
+        <option value="">全部国家</option>
+        {% for value in options.country %}<option value="{{ value }}" {% if filters.country == value %}selected{% endif %}>{{ value }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="field">
+      <span class="mono-label">分组</span>
+      <select name="group">
+        <option value="">全部分组</option>
+        {% for value in options.group %}<option value="{{ value }}" {% if filters.group == value %}selected{% endif %}>{{ value }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="field">
+      <span class="mono-label">标签</span>
+      <select name="tag">
+        <option value="">全部标签</option>
+        {% for value in options.tag %}<option value="{{ value }}" {% if filters.tag == value %}selected{% endif %}>{{ value }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="field">
+      <span class="mono-label">绑定账号数</span>
+      <select name="bindings">
+        <option value="">不限</option>
+        <option value="zero" {% if filters.bindings == 'zero' %}selected{% endif %}>绑定数为 0</option>
+        <option value="some" {% if filters.bindings == 'some' %}selected{% endif %}>有绑定账号</option>
+      </select>
+    </label>
+    <label class="field">
+      <span class="mono-label">搜索</span>
+      <input type="search" name="q" value="{{ filters.q }}" placeholder="别名 / 主机 / 备注 / 国家">
+    </label>
+    <button class="btn btn-sm" type="submit">筛选</button>
+    <a class="btn btn-sm btn-ghost" href="{{ nodes_path }}">重置</a>
+  </form>
+
+  <div class="table-scroll"><table class="table admin-nodes-table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>别名</th>
+        <th>类型</th>
+        <th>协议</th>
+        <th>入口</th>
+        <th>国家</th>
+        {{ sortable_th('latency', '延迟') }}
+        {{ sortable_th('success_rate', '成功率') }}
+        {{ sortable_th('bindings', '绑定账号数') }}
+        {{ sortable_th('last_checked', '最后检测') }}
+        <th>状态</th>
+        <th>操作</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr class="node-row" data-node-id="{{ row.id }}">
+        <td class="num">
+          {{ row.id }}
+          <span class="admin-digest">{{ row.digest }}</span>
+        </td>
+        <td>{{ row.alias }}</td>
+        <td>{{ row.proxy_type_display }}</td>
+        <td class="num">{{ row.scheme_display }}</td>
+        <td class="num">
+          <span data-entry="{{ row.id }}">{{ row.entry }}</span>
+          {% if row.has_credentials %}
+          <button class="btn-link" type="button" data-reveal="{{ row.id }}">显示</button>
+          {% endif %}
+          <span class="reveal-out" data-reveal-out="{{ row.id }}"></span>
+          {% if not row.parse_ok %}
+          <span class="admin-digest">连接串无法解析：{{ row.parse_error }}</span>
+          {% endif %}
+        </td>
+        <td>{{ row.country_display }}</td>
+        <td class="num">{{ row.latency_display }}{% if row.latency_grade %} <span class="badge badge--muted">{{ row.latency_grade }}</span>{% endif %}</td>
+        <td class="num">{{ row.success_rate_display }}</td>
+        <td class="num">
+          {{ row.bound_account_count }}
+          {% if row.bound_accounts %}
+          <div class="admin-digest">
+            {% for anon in row.bound_accounts %}
+            <a href="{{ admin_root }}/pool?account={{ anon }}">{{ anon }}</a>{% if not loop.last %} · {% endif %}
+            {% endfor %}
+          </div>
+          {% endif %}
+        </td>
+        <td class="num">{{ row.last_checked_display }}</td>
+        <td>
+          <span class="st"><span class="shape">{{ row.state_shape }}</span>{{ row.state_label }}</span>
+          {% if not row.assignable %}<span class="badge badge--muted">{{ row.assignable_label }}</span>{% endif %}
+          {% if row.pending_removal %}<span class="badge badge--muted">{{ row.pending_label }}</span>{% endif %}
+        </td>
+        <td class="admin-rowactions">
+          <button class="btn-link" type="button" data-test="{{ row.id }}">测试</button>
+          <details class="admin-rowform">
+            <summary>编辑</summary>
+            <form method="post" action="{{ nodes_path }}/edit" data-nodes-json="edit">
+              {{ csrf_field() }}
+              <input type="hidden" name="node_id" value="{{ row.id }}">
+              <label><span class="mono-label">别名</span><input name="alias" value="{{ row.alias }}"></label>
+              <label><span class="mono-label">备注</span><input name="note" value="{{ row.note }}"></label>
+              <label><span class="mono-label">国家</span><input name="country" value="{{ row.country }}" maxlength="8" placeholder="ISO 代码"></label>
+              <label><span class="mono-label">类型</span><input name="ptype" value="{{ row.proxy_type }}" placeholder="住宅 / 机房 / ISP / 移动"></label>
+              <label><span class="mono-label">供应商</span><input name="provider" value="{{ row.provider }}"></label>
+              <label><span class="mono-label">标签</span><input name="tags" value="{{ row.tags|join(',') }}"></label>
+              <label><span class="mono-label">分组</span><input name="group" value="{{ row.group }}"></label>
+              <button class="btn btn-sm" type="submit">保存</button>
+            </form>
+          </details>
+          <button class="btn-link" type="button" data-disable="{{ row.id }}" data-disabled="{{ 'true' if row.disabled else 'false' }}">{{ '启用' if row.disabled else '禁用' }}</button>
+          <details class="admin-rowform">
+            <summary>删除</summary>
+            <form method="post" action="{{ nodes_path }}/delete" data-nodes-json="delete">
+              {{ csrf_field() }}
+              <input type="hidden" name="node_id" value="{{ row.id }}">
+              <p class="admin-note">有绑定账号时会被拒绝；删除会写审计。</p>
+              <label><span class="mono-label">原因</span><input name="reason" placeholder="写入审计"></label>
+              <label><span class="mono-label">输入 ID 确认</span><input name="confirm" placeholder="{{ row.id }}"></label>
+              <button class="btn btn-sm" type="submit">确认删除</button>
+            </form>
+          </details>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="12" class="empty">
+        还没有代理。用下面的导入区粘贴一行一条的代理清单，或填订阅 URL 拉取。
+      </td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+
+  {# 进阶列（§4.3.2）：默认折叠，展开才看。 #}
+  <details class="admin-advanced">
+    <summary>进阶列（最后使用时间 / 检测次数 / 备注 / 供应商）</summary>
+    {% if rows %}
+    <div class="table-scroll"><table class="table">
+      <thead>
+        <tr><th>ID</th><th>最后使用时间</th><th>检测次数</th><th>备注</th><th>供应商</th></tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td class="num">{{ row.id }}</td>
+          <td class="num">{{ row.last_used_display }}</td>
+          <td class="num">{{ row.check_count }}<span class="muted"> / 失败 {{ row.fail_count }}</span></td>
+          <td>{{ row.note_display }}</td>
+          <td>{{ row.provider_display }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+    {% else %}
+    <p class="admin-empty">当前视图没有代理。</p>
+    {% endif %}
+  </details>
+</section>
+
+{# ---------------------------------------------------------------- 测速 / 分配 / 迁移 / 凭据（§4.3.4–4.3.6） #}
+<section class="admin-ops">
+  <div class="admin-panel-title">批量测速</div>
+  <p class="admin-note">
+    长任务落服务端：排队、进度、可取消、刷新不丢。失败显示 timeout，不显示 0。
+    定时测速间隔 {{ probe_interval_s }} 秒（自动检测）。
+  </p>
+  <form method="post" action="{{ admin_root }}/api/nodes/test" data-nodes-ops="batch-test">
+    {{ csrf_field() }}
+    <label class="field">
+      <span class="mono-label">节点 ID（逗号分隔，空则测当前视图）</span>
+      <input name="node_ids" placeholder="px-…,px-…">
+    </label>
+    <button class="btn btn-sm" type="submit">批量测速</button>
+    <button class="btn btn-sm btn-ghost" type="button" data-cancel-task>取消</button>
+    <span id="batch-test-status" class="admin-note"></span>
+  </form>
+  <pre id="batch-test-results" class="admin-note" aria-live="polite"></pre>
+</section>
+
+<section class="admin-ops">
+  <div class="admin-panel-title">分配</div>
+  <p class="admin-note">手动指定 / 自动（账号数升序→延迟升序）/ 按规则（最小延迟）。</p>
+  <form method="post" action="{{ admin_root }}/api/nodes/assign" data-nodes-json="assign">
+    {{ csrf_field() }}
+    <div class="admin-toolbar">
+      <label class="field"><span class="mono-label">账号 anon_id</span><input name="account" required></label>
+      <label class="field">
+        <span class="mono-label">方式</span>
+        <select name="mode">
+          <option value="manual">手动</option>
+          <option value="auto">自动</option>
+          <option value="rule">按规则</option>
+        </select>
+      </label>
+      <label class="field"><span class="mono-label">节点 ID</span><input name="node_id" placeholder="手动时必填"></label>
+      <label class="field">
+        <span class="mono-label">规则</span>
+        <select name="rule"><option value="min_latency">最小延迟</option></select>
+      </label>
+      <button class="btn btn-sm" type="submit">分配</button>
+    </div>
+  </form>
+</section>
+
+<section class="admin-ops">
+  <div class="admin-panel-title">迁移</div>
+  <p class="admin-note">先预览影响面（将解绑 N、目标将承载 K），确认后再提交。最短停留 {{ migrate_dwell_s }} 秒内不得二次迁移。</p>
+  <form method="post" action="{{ admin_root }}/api/nodes/migrate" data-nodes-ops="migrate">
+    {{ csrf_field() }}
+    <input type="hidden" name="phase" value="preview">
+    <div class="admin-toolbar">
+      <label class="field"><span class="mono-label">从</span><input name="from_id" required></label>
+      <label class="field"><span class="mono-label">到</span><input name="to_id" required></label>
+      <label class="field"><span class="mono-label">原因</span><input name="reason" placeholder="写入迁移记录"></label>
+      <button class="btn btn-sm" type="submit">预览迁移</button>
+    </div>
+  </form>
+  <div id="migrate-result" class="admin-import-result" hidden></div>
+</section>
+
+<section class="admin-ops" id="migration-log">
+  <div class="admin-panel-title">迁移记录</div>
+  <p class="admin-note">列含：谁、何时、哪些账号、从哪到哪、原因。时间倒序。</p>
+  <div class="table-scroll"><table class="table">
+    <thead>
+      <tr><th>谁</th><th>何时</th><th>哪些账号</th><th>从</th><th>到</th><th>原因</th></tr>
+    </thead>
+    <tbody>
+      {% for event in migrations %}
+      <tr>
+        <td>{{ event.actor }}</td>
+        <td class="num">{{ event.at }}</td>
+        <td class="num">{% for anon in event.accounts %}{{ anon }}{% if not loop.last %} · {% endif %}{% endfor %}</td>
+        <td class="num">{{ event.from_id }}</td>
+        <td class="num">{{ event.to_id }}</td>
+        <td>{{ event.reason }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="empty">还没有迁移记录。</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+
+<section class="admin-ops">
+  <div class="admin-panel-title">凭据批量替换</div>
+  <p class="admin-note">只改密码，绑定关系零改动。stable_id 含 username 时改用户名会被拒绝。</p>
+  <form method="post" action="{{ admin_root }}/api/nodes/credentials" data-nodes-json="credentials">
+    {{ csrf_field() }}
+    <div class="admin-toolbar">
+      <label class="field"><span class="mono-label">节点 ID</span><input name="node_ids" required></label>
+      <label class="field"><span class="mono-label">新密码</span><input type="password" name="password" autocomplete="off" required></label>
+      <button class="btn btn-sm" type="submit">替换凭据</button>
+    </div>
+  </form>
+</section>
+
+{# ---------------------------------------------------------------- 导入（§4.3.3） #}
+<section class="admin-import">
+  <div class="admin-panel-title">导入</div>
+  <p class="admin-note">
+    一行一条。支持 <code>scheme://user:pass@host:port</code>、
+    <code>scheme://host:port:user:pass</code>（服务商导出的非标准格式）、
+    <code>host:port[:user:pass]</code>（按下面的默认协议补齐）、
+    IPv6 用方括号 <code>[2001:db8::1]:8000:user:pass</code>，行尾可加 <code>{备注}</code>。
+    空行与 <code>#</code> 开头的行为注释。超限会明确拒绝，不会截断。
+  </p>
+  <p class="admin-note">
+    上限：粘贴 {{ limits.paste_lines }} 条 · 文件 {{ (limits.file_bytes / 1048576)|round(0)|int }} MiB
+    （文件另设 {{ limits.file_lines }} 行护栏）。上传只接受
+    <code>.txt / .csv / .text / .list / .conf</code>；Excel（.xlsx）需要 openpyxl，本轮不支持，
+    会明确报错而不是猜一种解析方式。
+  </p>
+
+  <form method="post" action="{{ nodes_path }}/import" id="nodes-import-form" data-nodes-form="import" enctype="multipart/form-data">
+    {{ csrf_field() }}
+    <input type="hidden" name="phase" value="preview">
+    <input type="hidden" name="preview_id" value="">
+    <input type="hidden" name="idempotency_key" value="">
+    <div class="admin-toolbar">
+      <label class="field">
+        <span class="mono-label">上传文件</span>
+        <input type="file" name="file" accept=".txt,.csv,.text,.list,.conf">
+      </label>
+    </div>
+    <label class="field">
+      <span class="mono-label">粘贴文本</span>
+      <textarea name="content" rows="7" spellcheck="false"
+                placeholder="socks5://user:pass@10.0.0.1:1080&#10;10.0.0.2:8000&#10;http://10.0.0.3:3128:user:pass {香港-住宅}"></textarea>
+    </label>
+    <button class="btn btn-sm" type="submit">解析并预览</button>
+    <span class="admin-note">预览不写入；确认后才落库。</span>
+  </form>
+
+  <div id="import-result" class="admin-import-result" hidden></div>
+</section>
+
+{# ---------------------------------------------------------------- 订阅（§4.3.3） #}
+<section class="admin-subscription">
+  <div class="admin-panel-title">订阅 URL</div>
+  <p class="admin-note">
+    拉取后产出差异报告：新增 / 移除 / 变更。被移除但仍绑定账号的节点进入「待处理」，不会被静默删除。
+  </p>
+  <form method="post" action="{{ nodes_path }}/subscription/fetch" data-nodes-json="subscription">
+    {{ csrf_field() }}
+    <div class="admin-toolbar">
+      <label class="field admin-grow">
+        <span class="mono-label">订阅地址</span>
+        <input type="url" name="url" placeholder="https://example.com/nodes.txt" required>
+      </label>
+      <label class="field">
+        <span class="mono-label">默认协议</span>
+        <select name="default_scheme">
+          {% for scheme in schemes %}
+          <option value="{{ scheme }}" {% if scheme == default_scheme %}selected{% endif %}>{{ scheme }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <button class="btn btn-sm" type="submit">立即拉取</button>
+    </div>
+  </form>
+  <div id="subscription-result" class="admin-import-result" hidden></div>
+</section>
+
+{# ---------------------------------------------------------------- 导出（§5.4） #}
+<section class="admin-export">
+  <div class="admin-panel-title">导出</div>
+  <p class="admin-note">
+    三档：<strong>全量脱敏</strong>（默认，对账 / 交接）· <strong>当前筛选结果</strong>（运营日常）·
+    <strong>全量含凭据</strong>（迁移 / 备份，需要重新验证管理员身份 + 输入数量确认，并写审计）。
+  </p>
+  <div class="admin-actions">
+    <a class="btn btn-sm btn-ghost" href="{{ nodes_path }}/export?mode=masked&fmt=csv">全量脱敏 · CSV</a>
+    <a class="btn btn-sm btn-ghost" href="{{ nodes_path }}/export?mode=masked&fmt=json">全量脱敏 · JSON</a>
+    <a class="btn btn-sm btn-ghost" href="{{ nodes_path }}/export?mode=filtered&fmt=csv&state={{ filters.state|urlencode }}&type={{ filters.type|urlencode }}&country={{ filters.country|urlencode }}&group={{ filters.group|urlencode }}&tag={{ filters.tag|urlencode }}&bindings={{ filters.bindings|urlencode }}&q={{ filters.q|urlencode }}">当前筛选结果 · CSV</a>
+  </div>
+
+  <form method="post" action="{{ nodes_path }}/export/credentials">
+    {{ csrf_field() }}
+    <div class="admin-detail">
+      <div class="mono-label">全量含凭据（step-up）</div>
+      <p class="admin-note">
+        导出的数据包含账号敏感信息，请妥善保存。需要重新输入管理口令，并输入本次导出的条数
+        （当前视图 {{ result.total }} 条）才能提交。
+      </p>
+      <div class="admin-toolbar">
+        <label class="field">
+          <span class="mono-label">管理口令</span>
+          <input type="password" name="password" autocomplete="off" required>
+        </label>
+        <label class="field">
+          <span class="mono-label">输入条数确认</span>
+          <input name="count" inputmode="numeric" placeholder="{{ result.total }}" required>
+        </label>
+        <label class="field">
+          <span class="mono-label">格式</span>
+          <select name="fmt"><option value="csv">csv</option><option value="json">json</option></select>
+        </label>
+        <button class="btn btn-sm" type="submit">导出含凭据</button>
+      </div>
+      <p class="admin-note">导出记录写审计（动作 / 匿名主体 / 数量 / 是否含凭据）。</p>
+    </div>
+  </form>
+</section>
+{% endblock %}
+
+{% block extra_css %}
+{{ super() }}
+/* 本页专属：密集列表的排版细节。全部取自 _theme.css 的变量，本页不定义调色板。 */
+.admin-nodes-table { font-size: 13px; }
+.admin-nodes-table td { padding-top: 10px; padding-bottom: 10px; }
+.admin-nodes-table th a { color: inherit; text-decoration: none; border-bottom: 1px solid var(--line); }
+.admin-nodes-table th.is-sorted a { border-bottom-color: var(--black); color: var(--black); }
+.admin-digest { display: block; font-size: 10px; color: var(--gray-3); }
+.admin-rowactions { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.btn-link {
+  background: none; border: none; padding: 0; font: inherit; font-size: 13px;
+  color: var(--black); cursor: pointer; border-bottom: 1px solid var(--black);
+}
+.btn-link:hover { color: var(--gray); border-bottom-color: var(--gray); }
+.admin-rowform { display: inline-block; }
+.admin-rowform summary { cursor: pointer; font-size: 13px; }
+.admin-rowform form { border: 1px solid var(--line); padding: 12px; margin-top: 8px; min-width: 240px; }
+.admin-rowform label { display: block; margin-bottom: 6px; }
+.admin-rowform input { width: 100%; border: 1px solid var(--line); border-radius: 0; padding: 6px 8px; font-size: 13px; }
+.reveal-out { display: block; font-family: var(--mono); font-size: 11px; overflow-wrap: anywhere; }
+.admin-import-result { margin-top: 16px; }
+.admin-import textarea, .admin-subscription input[type="url"] {
+  width: 100%; border: 1px solid var(--line); border-radius: 0; background: var(--white);
+  color: var(--ink); font-family: var(--mono); font-size: 13px; padding: 10px 12px;
+}
+.admin-grow { flex: 1 1 320px; }
+.admin-advanced { margin-top: 16px; }
+.admin-advanced summary { cursor: pointer; font-size: 13px; color: var(--gray); }
+.admin-pending, .admin-ops, .admin-import, .admin-subscription, .admin-export { margin-top: 40px; }
+.admin-pending { border-left: 2px solid var(--black); padding-left: 16px; }
+{% endblock %}
+
+{% block admin_scripts %}
+<script>
+(function () {
+  var PATH = {{ nodes_path|tojson }};
+
+  function csrfIn(form) {
+    var el = form ? form.querySelector('input[name="csrf_token"]') : null;
+    return el ? el.value : '';
+  }
+
+  function post(action, fields, csrf) {
+    var body = new FormData();
+    Object.keys(fields).forEach(function (key) { body.append(key, fields[key]); });
+    body.append('csrf_token', csrf);
+    return fetch(action, {method: 'POST', body: body, credentials: 'same-origin'})
+      .then(function (response) {
+        return response.json().catch(function () { return {}; })
+          .then(function (data) { return {ok: response.ok, status: response.status, data: data}; });
+      });
+  }
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) { node.className = className; }
+    if (text !== undefined) { node.textContent = text; }
+    return node;
+  }
+
+  function message(result, node) {
+    node.hidden = false;
+    node.textContent = '';
+    var line = el('div', result.ok ? 'notice' : 'error',
+                  result.ok ? '完成。' : ('失败（' + result.status + '）：' + (result.data.detail || '未知原因')));
+    node.appendChild(line);
+    return node;
+  }
+
+  function countsLine(counts) {
+    return '总计 ' + counts.total + ' · 新增 ' + counts.created + ' · 跳过重复 ' + counts.skipped
+      + ' · 格式失败 ' + counts.failed + ' · 已存在但有差异 ' + (counts.changed || 0);
+  }
+
+  function renderItems(table, items) {
+    var head = el('tr');
+    ['行号', '结果', '协议', '入口', '备注', '说明'].forEach(function (label) {
+      head.appendChild(el('th', null, label));
+    });
+    table.appendChild(head);
+    items.forEach(function (item) {
+      var row = el('tr');
+      row.appendChild(el('td', 'num', String(item.line)));
+      row.appendChild(el('td', null, item.action === 'failed' ? '格式失败'
+        : (item.action === 'created' ? '新增' : (item.action === 'changed' ? '有差异' : '跳过重复'))));
+      row.appendChild(el('td', 'num', item.scheme || '—'));
+      row.appendChild(el('td', 'num', item.entry || item.raw || '—'));
+      row.appendChild(el('td', null, item.note || '—'));
+      row.appendChild(el('td', null, item.message || ''));
+      table.appendChild(row);
+    });
+  }
+
+  var importForm = document.querySelector('[data-nodes-form="import"]');
+  var importOut = document.getElementById('import-result');
+  if (importForm && importOut) {
+    importForm.addEventListener('submit', function (event) {
+      event.preventDefault();
+      var action = importForm.getAttribute('action');
+      var data = new FormData(importForm);
+      data.set('phase', 'preview');
+      fetch(action, {method: 'POST', body: data, credentials: 'same-origin'})
+        .then(function (response) {
+          return response.json().catch(function () { return {}; })
+            .then(function (body) { return {ok: response.ok, status: response.status, data: body}; });
+        })
+        .then(function (result) {
+          message(result, importOut);
+          if (!result.ok) { return; }
+          var body = result.data;
+          importOut.appendChild(el('p', 'admin-note', countsLine(body.counts)));
+          var table = el('table', 'table');
+          renderItems(table, body.items);
+          var wrap = el('div');
+          wrap.appendChild(table);
+          if (body.errors.length) {
+            var link = el('a', 'btn btn-sm btn-ghost', '下载失败清单（行号 + 原文 + 原因）');
+            link.href = body.report_url;
+            wrap.appendChild(link);
+          }
+          var confirmButton = el('button', 'btn btn-sm', '确认导入');
+          confirmButton.type = 'button';
+          confirmButton.addEventListener('click', function () {
+            importForm.elements.phase.value = 'commit';
+            importForm.elements.preview_id.value = body.preview_id;
+            importForm.elements.idempotency_key.value =
+              (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random();
+            var payload = new FormData(importForm);
+            fetch(action, {method: 'POST', body: payload, credentials: 'same-origin'})
+              .then(function (response) {
+                return response.json().catch(function () { return {}; })
+                  .then(function (data) { return {ok: response.ok, status: response.status, data: data}; });
+              })
+              .then(function (committed) {
+                message(committed, importOut);
+                if (committed.ok) {
+                  importOut.appendChild(el('p', 'admin-note', countsLine(committed.data.counts)));
+                  window.setTimeout(function () { window.location.reload(); }, 1200);
+                }
+              });
+          });
+          wrap.appendChild(confirmButton);
+          importOut.appendChild(wrap);
+        });
+    });
+  }
+
+  var subForm = document.querySelector('[data-nodes-json="subscription"]');
+  var subOut = document.getElementById('subscription-result');
+  if (subForm && subOut) {
+    subForm.addEventListener('submit', function (event) {
+      event.preventDefault();
+      var data = new FormData(subForm);
+      fetch(subForm.getAttribute('action'), {method: 'POST', body: data, credentials: 'same-origin'})
+        .then(function (response) {
+          return response.json().catch(function () { return {}; })
+            .then(function (body) { return {ok: response.ok, status: response.status, data: body}; });
+        })
+        .then(function (result) {
+          message(result, subOut);
+          if (!result.ok) { return; }
+          var counts = result.data.counts;
+          subOut.appendChild(el('p', 'admin-note',
+            '新增 ' + counts.created + ' / 移除 ' + counts.removed + ' / 变更 ' + counts.changed
+            + ' / 待处理 ' + counts.pending + ' / 格式失败 ' + counts.failed));
+          if (counts.pending) {
+            subOut.appendChild(el('p', 'admin-note', '待处理节点没有被删除，见页首「待处理」区。'));
+          }
+          window.setTimeout(function () { window.location.reload(); }, 1500);
+        });
+    });
+  }
+
+  document.querySelectorAll('form[data-nodes-json]').forEach(function (form) {
+    if (form.getAttribute('data-nodes-json') === 'subscription') { return; }
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      var data = new FormData(form);
+      fetch(form.getAttribute('action'), {method: 'POST', body: data, credentials: 'same-origin'})
+        .then(function (response) {
+          return response.json().catch(function () { return {}; })
+            .then(function (body) { return {ok: response.ok, status: response.status, data: body}; });
+        })
+        .then(function (result) {
+          var box = form.parentNode.querySelector('.admin-rowmsg') || el('span', 'admin-rowmsg');
+          form.parentNode.appendChild(box);
+          box.textContent = result.ok ? '已保存' : ('失败：' + (result.data.detail || result.status));
+          if (result.ok) { window.setTimeout(function () { window.location.reload(); }, 800); }
+        });
+    });
+  });
+
+  var batchForm = document.querySelector('[data-nodes-ops="batch-test"]');
+  var batchStatus = document.getElementById('batch-test-status');
+  var currentTask = '';
+  var taskKey = 'nodes-active-test';
+  function pollTask(taskId) {
+    currentTask = taskId;
+    sessionStorage.setItem(taskKey, taskId);
+    fetch({{ (admin_root ~ '/tasks/') | tojson }} + taskId, {credentials: 'same-origin'})
+      .then(function (response) {
+        if (!response.ok) { throw new Error('任务读取失败（' + response.status + '）'); }
+        return response.json();
+      })
+      .then(function (body) {
+        if (batchStatus) {
+          batchStatus.textContent = (body.status || '') + ' ' + (body.done || 0) + '/' + (body.total || 0);
+        }
+        document.getElementById('batch-test-results').textContent = (body.results || []).map(function (item) {
+          return JSON.stringify(item);
+        }).join('\n');
+        if (body.status === 'queued' || body.status === 'running') {
+          window.setTimeout(function () { pollTask(taskId); }, 800);
+        }
+      }).catch(function (error) { if (batchStatus) { batchStatus.textContent = error.message; } });
+  }
+  if (sessionStorage.getItem(taskKey)) { pollTask(sessionStorage.getItem(taskKey)); }
+  if (batchForm) {
+    batchForm.addEventListener('submit', function (event) {
+      event.preventDefault();
+      var data = new FormData(batchForm);
+      if (!data.get('node_ids')) {
+        var ids = [];
+        document.querySelectorAll('.node-row').forEach(function (row) {
+          ids.push(row.getAttribute('data-node-id'));
+        });
+        data.set('node_ids', ids.join(','));
+      }
+      fetch(batchForm.getAttribute('action'), {method: 'POST', body: data, credentials: 'same-origin'})
+        .then(function (response) { return response.json().catch(function () { return {}; }); })
+        .then(function (body) {
+          if (body.task_id) { pollTask(body.task_id); }
+          else if (batchStatus) { batchStatus.textContent = body.detail || '失败'; }
+        });
+    });
+  }
+  var cancelBtn = document.querySelector('[data-cancel-task]');
+  if (cancelBtn) {
+    cancelBtn.addEventListener('click', function () {
+      if (!currentTask) { return; }
+      var data = new FormData();
+      data.append('csrf_token', csrfFromPage());
+      fetch({{ (admin_root ~ '/tasks/') | tojson }} + currentTask + '/cancel', {method: 'POST', body: data, credentials: 'same-origin'})
+        .then(function (response) { return response.json().catch(function () { return {}; }); })
+        .then(function (body) {
+          if (batchStatus) { batchStatus.textContent = body.status || 'cancelled'; }
+        });
+    });
+  }
+
+  var migrateForm = document.querySelector('[data-nodes-ops="migrate"]');
+  var migrateOut = document.getElementById('migrate-result');
+  if (migrateForm && migrateOut) {
+    migrateForm.addEventListener('submit', function (event) {
+      event.preventDefault();
+      var data = new FormData(migrateForm);
+      data.set('phase', 'preview');
+      fetch(migrateForm.getAttribute('action'), {method: 'POST', body: data, credentials: 'same-origin'})
+        .then(function (response) {
+          return response.json().catch(function () { return {}; })
+            .then(function (body) { return {ok: response.ok, status: response.status, data: body}; });
+        })
+        .then(function (result) {
+          migrateOut.hidden = false;
+          migrateOut.textContent = '';
+          if (!result.ok) {
+            migrateOut.textContent = '失败：' + (result.data.detail || result.status);
+            return;
+          }
+          var body = result.data;
+          migrateOut.appendChild(el('p', 'admin-note',
+            '将解绑 ' + body.unbind_count + ' 个账号，目标将承载 ' + body.target_will_carry + ' 个账号。'));
+          var commit = el('button', 'btn btn-sm', '确认迁移');
+          commit.type = 'button';
+          commit.addEventListener('click', function () {
+            data.set('phase', 'commit');
+            fetch(migrateForm.getAttribute('action'), {method: 'POST', body: data, credentials: 'same-origin'})
+              .then(function (response) { return response.json().catch(function () { return {}; }); })
+              .then(function (committed) {
+                migrateOut.appendChild(el('p', 'admin-note', committed.ok
+                  ? ('已迁移 ' + committed.moved + ' 个账号')
+                  : ('失败：' + (committed.detail || ''))));
+                if (committed.ok) { window.setTimeout(function () { window.location.reload(); }, 1000); }
+              });
+          });
+          migrateOut.appendChild(commit);
+        });
+    });
+  }
+
+  document.querySelectorAll('[data-test]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var row = button.closest('tr');
+      button.disabled = true;
+      button.textContent = '测试中';
+      post(PATH + '/test', {node_id: button.getAttribute('data-test')}, csrfFromPage())
+        .then(function (result) {
+          button.disabled = false;
+          button.textContent = '测试';
+          if (result.ok) {
+            var cell = row ? row.children[6] : null;
+            if (cell) { cell.textContent = result.data.latency_display; }
+          } else {
+            button.textContent = '测试失败';
+          }
+        });
+    });
+  });
+
+  function csrfFromPage() {
+    var node = document.querySelector('input[name="csrf_token"]');
+    return node ? node.value : '';
+  }
+
+  document.querySelectorAll('[data-disable]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var next = button.getAttribute('data-disabled') === 'true' ? 'false' : 'true';
+      post(PATH + '/disable', {node_id: button.getAttribute('data-disable'), disabled: next},
+           csrfFromPage())
+        .then(function (result) {
+          if (result.ok) { window.location.reload(); }
+          else { button.textContent = '失败：' + (result.data.detail || result.status); }
+        });
+    });
+  });
+
+  document.querySelectorAll('[data-reveal]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var id = button.getAttribute('data-reveal');
+      var out = document.querySelector('[data-reveal-out="' + id + '"]');
+      post(PATH + '/reveal', {node_id: id}, csrfFromPage()).then(function (result) {
+        if (!result.ok) {
+          if (out) { out.textContent = '不可用：' + (result.data.detail || result.status); }
+          return;
+        }
+        if (out) { out.textContent = result.data.proxy_url; }
+        if (navigator.clipboard) { navigator.clipboard.writeText(result.data.proxy_url); }
+      });
+    });
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,68 @@
+{% extends "admin_base.html" %}
+{% block admin_title %}商品{% endblock %}
+
+{#
+  商品：十八项的价格与上下架。
+
+  **改价是即时的**，而下架只影响新订单——已经卖出去的权益不受影响
+  （它们的天数是从订单读的，不看商品表）。
+
+  这一页**不新增商品**：十八项是价目表定下来的（docs/PRICING.md），
+  多一项就意味着多一个「档位 × 车型 × 时长」的组合，而分座算法、
+  升级差价、保留期都按那张表算。要加档位是改代码，不是点一个按钮。
+#}
+
+{% block admin %}
+<div class="stack">
+
+<section class="card">
+  <div class="card-head"><h1>商品</h1>
+    <span class="faint">{{ rows | length }} 项</span></div>
+  <p class="muted">
+    改价即时生效。下架只挡新订单——**已经卖出去的权益不受影响**。
+  </p>
+</section>
+
+<section class="card">
+  <table>
+    <thead>
+      <tr><th>档位</th><th>车型</th><th>时长</th><th>价格</th><th>状态</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td>{{ row.tier }}</td>
+        <td>{{ '独享' if row.seats == 1 else row.seats ~ ' 人拼车' }}</td>
+        <td class="num">{{ row.days }} 天</td>
+        <td>
+          <form method="post" action="/admin/offers/{{ row.offer_id }}" class="btn-row"><input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+            <label class="field">
+              <input type="text" name="yuan" value="{{ '%.2f' | format(row.price_minor / 100) }}"
+                     size="7" aria-label="价格（元）">
+            </label>
+            <button class="btn btn--quiet" type="submit">改价</button>
+          </form>
+        </td>
+        <td>
+          {% if row.listed %}<span class="tag tag--good">在售</span>
+          {% else %}<span class="tag">已下架</span>{% endif %}
+        </td>
+        <td style="text-align:right">
+          <form method="post" action="/admin/offers/{{ row.offer_id }}"><input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+            <input type="hidden" name="listed" value="{{ 0 if row.listed else 1 }}">
+            <button class="btn btn--quiet" type="submit">
+              {{ '下架' if row.listed else '上架' }}
+            </button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="hint">
+    价格填「元」，可以带两位小数（如 31.00）。金额在库里一律存分。
+  </p>
+</section>
+
+</div>
+{% endblock %}

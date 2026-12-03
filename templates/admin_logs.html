@@ -1,0 +1,51 @@
+{# 日志（INTERFACE_DESIGN.md §4.8）：实时 tail、级别筛选、关键字、一键下载。
+   数据仍走 /admin/logs/tail 与 /admin/logs/download，本页只换新 layout。 #}
+{% extends "admin_base.html" %}
+{% set nav_active = 'logs' %}
+{% block admin_body %}
+<div class="admin-title">
+  <div>
+    <h1>运行日志</h1>
+    <p class="sub">筛选、搜索与下载运行日志；每 3 秒更新。</p>
+  </div>
+  <div class="meta">
+    <a class="btn btn-ghost btn-sm" href="{{ admin_root }}/logs/download?scope=all">下载全部</a>
+  </div>
+</div>
+<div class="admin-toolbar">
+  <select id="levelFilter" aria-label="级别">
+    <option value="">全部级别</option>
+    <option value="ERROR">ERROR</option>
+    <option value="WARNING">WARNING</option>
+    <option value="INFO">INFO</option>
+    <option value="DEBUG">DEBUG</option>
+  </select>
+  <input id="keyword" type="search" placeholder="关键字" aria-label="关键字">
+</div>
+<pre id="logView" class="admin-log" data-log-view="1" style="white-space:pre-wrap;max-height:70vh;overflow:auto;font-size:12px"></pre>
+<script>
+  let latestId = null;
+  async function tick() {
+    if (document.hidden) return;
+    const level = document.getElementById("levelFilter").value;
+    const keyword = document.getElementById("keyword").value;
+    const qs = new URLSearchParams();
+    if (latestId) qs.set("since_id", String(latestId));
+    if (level) qs.set("level", level);
+    if (keyword) qs.set("keyword", keyword);
+    const res = await fetch({{ (admin_root ~ "/logs/tail?") | tojson }} + qs.toString(), { credentials: "same-origin" });
+    if (!res.ok) return;
+    const data = await res.json();
+    const view = document.getElementById("logView");
+    (data.items || []).forEach(function (item) {
+      const line = (item.ts || "") + " " + (item.level || "") + " " + (item.message || item.msg || JSON.stringify(item));
+      view.appendChild(document.createTextNode(line + "\n"));
+    });
+    if (data.latest_id) latestId = data.latest_id;
+  }
+  document.getElementById("levelFilter").addEventListener("change", function () { latestId = null; document.getElementById("logView").textContent = ""; tick(); });
+  document.getElementById("keyword").addEventListener("input", function () { latestId = null; document.getElementById("logView").textContent = ""; tick(); });
+  tick();
+  setInterval(tick, 3000);
+</script>
+{% endblock %}

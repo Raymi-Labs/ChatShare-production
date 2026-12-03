@@ -1,0 +1,119 @@
+{# 帮助页。
+
+   有一件事必须写在这里、而且要写在最前面：**重要内容请自己另存**。
+   原因是结构性的，不是服务态度问题——历史正文不在本站，原账号一旦打不开，
+   那条历史就再也打不开了（PRD 05 Q51）。
+#}
+{% extends "base.html" %}
+{% block title %}帮助 · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<h1>帮助</h1>
+
+<div class="alert warn">
+  <h3>重要内容请自己另存一份</h3>
+  <p>
+    本站不保存对话正文，正文留在你自己的那个上游账号上。原账号被限流时历史要等，
+    <strong>原账号被封时那条历史就再也打不开了</strong>。所以：重要的工作内容、
+    论文材料、代码片段，请在对话里复制出来，自己存好。
+  </p>
+</div>
+
+<div class="card">
+  <h2>拼车关闭了哪些功能</h2>
+  <p class="muted">
+    关闭的标准只有一条：会不会影响同车的其他人。不会影响的都开着。
+    拼车以下功能不开放（按钮留在原处并置灰，不会点了没反应）：
+  </p>
+  <ul style="margin:0;padding-left:20px">
+    {% for item in closed_shared %}<li>{{ item }}</li>{% endfor %}
+  </ul>
+  <p class="muted" style="margin-top:12px">
+    独享开放得更多：{{ open_solo }}都可以用。上面两类共同关闭的项除外。
+    独享范围之外，Work / Codex 不在本站的销售范围内，两种档位都不提供。
+  </p>
+</div>
+
+<div class="card">
+  <h2>体验次数怎么算</h2>
+  <p class="muted">
+    1 次 = 1 条成功的 Plus 回复，或 1 次深度研究。<strong>失败不扣</strong>。
+    不同来源的次数放进同一个余额，先扣最早到期的那一笔。
+  </p>
+  <table>
+    <thead><tr><th>来源</th><th>数量</th><th>有效期</th></tr></thead>
+    <tbody>
+      <tr><td>新用户（验证邮箱后自动到账）</td><td>10 次</td><td>7 天</td></tr>
+      <tr><td>每日签到</td><td>3 次 / 天，14 天内最多 7 次</td><td>30 天</td></tr>
+      <tr><td>活动码</td><td>按活动设置</td><td>30 天</td></tr>
+      <tr><td>好友邀请（被邀请人首次成功对话后）</td><td>10 次</td><td>30 天</td></tr>
+    </tbody>
+  </table>
+  <p class="muted" style="margin-top:12px">
+    余额用完或者全部过期之后，Free 入口一直开着，可以继续用。
+  </p>
+</div>
+
+<div class="card">
+  <h2>常见问题</h2>
+
+  <details class="faq">
+    <summary>点「进入聊天」之后要等多久？</summary>
+    <p>目标是 75% 的情况下 3 秒内可以打字。超过 3 秒页面会显示正在做哪一步，
+       超过 15 秒会给出原因和重试按钮，不用你自己刷新。</p>
+  </details>
+
+  <details class="faq">
+    <summary>试用时聊的内容，买了以后还能接着说吗？</summary>
+    <p>不能接着聊。付费后你会进入付费账号，试用期间的对话留在体验账号上，
+       可以查看和复制，不能继续对话。复制出来重新开一段即可。</p>
+  </details>
+
+  <details class="faq">
+    <summary>换号之后，原来的对话去哪了？</summary>
+    <p>留在原来那个账号上。旧账号还能访问时，旧对话只读，顶部会说明无法继续，
+       并提供复制内容。旧账号不能访问时，那段对话打不开，我们只说明原因。</p>
+  </details>
+
+  <details class="faq">
+    <summary>为什么有的档位买不了？</summary>
+    <p>那是售罄。卖出去的车位和待付款的占位都算在内——不会先收钱再找座位。
+       商品页会同时列出同档位还有空位的其他车型，也可以点「到货提醒」，
+       下次打开商品页时如果有空位会直接提示。</p>
+  </details>
+
+  <details class="faq">
+    <summary>能退款吗？</summary>
+    <p>不提供无理由退款，这是为了防止「用完即退」。因为我们的故障影响了你的使用，
+       会按补时规则把时间补回来。</p>
+  </details>
+
+  <details class="faq">
+    <summary>为什么改不了邮箱？</summary>
+    <p>邮箱是订单和权益的归属依据，改邮箱涉及归属变更。需要改的请联系我们人工处理。</p>
+  </details>
+
+  <details class="faq">
+    <summary>登录状态保持多久？</summary>
+    <p>30 天，有活动会自动续期。改密码或重置密码后，所有设备立即失效，需要重新登录。</p>
+  </details>
+
+  <details class="faq">
+    <summary>会给我发通知邮件吗？</summary>
+    <p>只发三类：验证邮箱、找回密码、注销后的撤销链接。到期提醒、奖励到账、
+       订单结果都只在概览页的卡片上显示，不发邮件。</p>
+  </details>
+</div>
+
+<div class="card">
+  <h2>联系我们</h2>
+  <p class="muted">
+    遇到问题时，请带上「使用记录」里那条记录旁的请求号，我们能直接定位到那一次请求。
+    报障入口在 QQ 群，加入方式见购买后页面。
+  </p>
+  <div class="btn-row">
+    <a class="btn btn-ghost" href="/usage">打开使用记录</a>
+    {% if user %}<a class="btn btn-ghost" href="/account">账户设置</a>
+    {% else %}<a class="btn btn-ghost" href="/login">登录后查看</a>{% endif %}
+  </div>
+</div>
+{% endblock %}

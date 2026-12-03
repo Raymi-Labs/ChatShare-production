@@ -1,0 +1,33 @@
+{% extends "admin/base.html" %}
+{% block title %}待办{% endblock %}
+{% block body %}
+
+{% if blocking %}
+<div class="card">
+  <h2>不许再分配的号</h2>
+  <p class="muted">这些号释放过但还没清干净。**它们不会被分配给任何人**——不清就会出现
+     上一个用户的记忆进入下一个用户的对话（方案 3.3）。</p>
+  <p>{% for a in blocking %}<span class="pill bad">{{ a }}</span> {% endfor %}</p>
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>待办队列</h2>
+  {% if items %}
+    <table>
+      <tr><th>编号</th><th>类型</th><th>对象</th><th>说明</th><th>时间</th></tr>
+      {% for item in items %}
+        <tr>
+          <td class="muted">{{ item.id }}</td>
+          <td><span class="pill warn">{{ item.kind }}</span></td>
+          <td><code>{{ item.subject }}</code></td>
+          <td>{{ item.detail }}</td>
+          <td class="muted">{{ item.created_at | moment }}</td>
+        </tr>
+      {% endfor %}
+    </table>
+  {% else %}
+    <p class="empty">队列是空的。</p>
+  {% endif %}
+</div>
+{% endblock %}

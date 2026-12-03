@@ -1,0 +1,125 @@
+{# User admin (INTERFACE_DESIGN.md section 4.6): list + detail.
+   Read path: masked email and non-secret stable user IDs. Ban posts to existing /admin/users/status. #}
+{% extends "admin_base.html" %}
+
+{% set nav_active = 'users' %}
+
+{% block admin_body %}
+<div class="admin-title">
+  <div>
+    <h1>用户管理</h1>
+    <p class="sub">查看用户套餐与到期情况；补时、故障换号及例外退款请进入权益处理，选择具体权益后预览。</p>
+  </div>
+</div>
+
+{% if detail_missing %}
+<div class="admin-alert admin-alert--info">找不到该用户。</div>
+{% endif %}
+
+{% if detail %}
+<section class="admin-detail" data-anon="{{ detail.anon_id }}">
+  <div class="admin-panel-title">详情</div>
+  <dl>
+    <dt>邮箱</dt><dd>{{ detail.email_masked }}</dd>
+    <dt>状态</dt><dd>{{ detail.status }}</dd>
+    <dt>注册</dt><dd>{{ detail.created_on or '—' }}</dd>
+    <dt>套餐数</dt><dd>{{ detail.plan_count }}</dd>
+    <dt>到期</dt><dd>{{ detail.expires_on or '—' }}</dd>
+  </dl>
+
+  <h2 class="admin-sub">席位</h2>
+  {% if detail.seats %}
+  <table class="admin-table">
+    <thead><tr><th>套餐</th><th>状态</th><th>有效期</th><th>账号摘要</th><th>节点摘要</th></tr></thead>
+    <tbody>
+    {% for seat in detail.seats %}
+      <tr>
+        <td>{{ seat.plan or '—' }}</td>
+        <td>{{ seat.status or '—' }}</td>
+        <td>{{ seat.expires_on or '—' }}</td>
+        <td class="admin-stat">{{ seat.account_anon or '—' }}</td>
+        <td class="admin-stat">{{ seat.node_anon or '—' }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="admin-empty">无席位。</p>
+  {% endif %}
+
+  <h2 class="admin-sub">订单</h2>
+  {% if detail.orders %}
+  <table class="admin-table">
+    <thead><tr><th>单号</th><th>套餐</th><th>状态</th><th>到期</th></tr></thead>
+    <tbody>
+    {% for order in detail.orders %}
+      <tr>
+        <td class="admin-stat">{{ order.order_id }}</td>
+        <td>{{ order.plan_id }}</td>
+        <td>{{ order.status }}</td>
+        <td>{{ order.expires_on or '—' }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="admin-empty">无订单。</p>
+  {% endif %}
+
+  <h2 class="admin-sub">使用</h2>
+  {% if detail.usage.available %}
+  <p class="admin-note">共计 <span class="admin-stat">{{ detail.usage.total }}</span> 次。</p>
+  {% else %}
+  <p class="admin-empty">使用统计不可用。</p>
+  {% endif %}
+
+  <div class="admin-actions">
+    <a href="{{ entitlement_ops_path }}?query={{ detail.user_id|urlencode }}">处理权益</a>
+    <form method="post" action="{{ status_path }}" class="inline-form" data-ban="1">
+      {{ csrf_field() }}
+      <input type="hidden" name="subject" value="{{ detail.anon_id }}">
+      <input type="hidden" name="status" value="{% if detail.status == 'banned' %}active{% else %}banned{% endif %}">
+      <button type="submit">{% if detail.status == 'banned' %}解封{% else %}封禁{% endif %}</button>
+    </form>
+  </div>
+  <p class="admin-note"><a href="{{ users_root }}">返回列表</a></p>
+</section>
+{% endif %}
+
+<section>
+  <div class="admin-panel-title">用户列表</div>
+  {% if users %}
+  <table class="admin-table">
+    <thead>
+      <tr>
+        <th>邮箱</th><th>注册</th><th>套餐数</th><th>最近到期</th><th>操作</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for row in users %}
+      <tr data-anon="{{ row.anon_id }}"
+          data-plan-count="{{ row.plan_count }}"
+          data-expiring-soon="{{ 1 if row.expiring_soon else 0 }}">
+        <td>{{ row.email_masked }}</td>
+        <td>{{ row.created_on or '—' }}</td>
+        <td class="admin-stat">{{ row.plan_count }}</td>
+        <td {% if row.expiring_soon %}class="is-soon"{% endif %}>{{ row.expires_on or '—' }}</td>
+        <td>
+          <a href="{{ users_root }}?{{ detail_param }}={{ row.anon_id }}">详情</a>
+          <a href="{{ entitlement_ops_path }}?query={{ row.user_id|urlencode }}">处理权益</a>
+          <form method="post" action="{{ status_path }}" class="inline-form">
+            {{ csrf_field() }}
+            <input type="hidden" name="subject" value="{{ row.anon_id }}">
+            <input type="hidden" name="status" value="banned">
+            <button type="submit">封禁</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="admin-empty">还没有注册用户。</p>
+  {% endif %}
+</section>
+{% endblock %}

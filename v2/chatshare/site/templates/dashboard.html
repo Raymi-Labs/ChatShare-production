@@ -1,0 +1,234 @@
+{# 概览。首屏要回答的问题只有一个：我现在能不能用，从哪里进（PRD 03）。
+
+   顺序就是信息优先级：提示 → 开始使用清单 → 权益卡 → Free → 快捷入口。
+   「进入聊天」在每一张卡里都是视觉最强的元素。
+#}
+{% extends "base.html" %}
+{% block title %}概览 · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+
+{% for kind, text in flash %}
+<div class="alert {{ kind }}" role="status">{{ text }}</div>
+{% endfor %}
+
+{% if overview.pending_orders %}
+<div class="alert warn" role="status">
+  有一笔订单正在确认。付款到账后会自动开通，不用留在这个页面等。
+</div>
+{% endif %}
+
+{% if not overview.verified %}
+{# 这条提示不放进「开始使用」清单：清单可以被「不再显示」收掉，而没有验证的邮箱
+   是一个要用户处理的状态，不能跟着清单一起消失。 #}
+<div class="alert warn" role="status">
+  <h3>邮箱还没验证</h3>
+  <p>验证之后 10 次 Plus 体验才会自动到账。没收到信就再发一次，
+     或者看看垃圾邮件。</p>
+  <form method="post" action="/verify/resend" style="margin-top:8px">
+    <button class="btn btn-ghost" type="submit">重新发送验证邮件</button>
+  </form>
+</div>
+{% endif %}
+
+{% if overview.announcement and overview.announcement['kind'] != 'info' %}
+<div class="alert bad" role="status">
+  <h3>{{ overview.announcement['title'] }}</h3>
+  <p>{{ overview.announcement['body'] }}</p>
+</div>
+{% endif %}
+
+{# ---------- 新手清单 ---------- #}
+
+{% if onboard != 'off' and not all_done %}
+<details class="card checklist" open>
+  <summary>开始使用 · 还差 {{ steps_left }} 步</summary>
+  <ul class="items">
+    {% for title, done, hint in steps %}
+    <li class="{{ 'done' if done }}">
+      <span class="tick">{{ '✓' if done else '' }}</span>
+      <span>
+        <span class="step-title">{{ title }}</span>
+        {% if not done %}<span class="muted"> — {{ hint }}</span>{% endif %}
+      </span>
+    </li>
+    {% endfor %}
+  </ul>
+  <div class="foot">
+    <span class="faint">只有真实完成的步骤才会打勾。</span>
+    <form method="post" action="/dashboard/checklist">
+      <button class="btn btn-quiet" type="submit">不再显示</button>
+    </form>
+  </div>
+</details>
+{% endif %}
+
+{% if all_done and onboard != 'done' %}
+<div class="alert good">
+  <h3>三项都完成了，可以正常用了</h3>
+  <p>
+    最后提醒一句：<strong>你的对话只有你自己能看到</strong>。同车的人打不开你的历史，
+    换号之后也只带你自己的那部分。
+  </p>
+  <form method="post" action="/dashboard/checklist/done" style="margin-top:8px">
+    <button class="btn btn-ghost" type="submit">知道了</button>
+  </form>
+</div>
+{% endif %}
+
+{# ---------- 区域一：权益卡 ---------- #}
+
+{% if overview.cards %}
+<div class="board cols">
+  {% for card in overview.cards %}
+  <div class="card ent {{ '' if card.live else 'expired' }}">
+    <div class="section-head" style="margin-bottom:0">
+      <div>
+        <div class="ent-name">{{ card.tier|tier }} · {{ card.vehicle|vehicle }}</div>
+        <div class="ent-left {{ 'muted' if not card.live }}">
+          {% if card.live %}{{ card.ends_at|left(now) }}
+          {% else %}已到期{% endif %}
+        </div>
+      </div>
+      {% if not card.live %}<span class="badge">已到期</span>
+      {% elif card.health == 'normal' %}<span class="badge good">服务正常</span>
+      {% elif card.health == 'busy' %}<span class="badge warn">较忙</span>
+      {% elif card.health == 'fault' %}<span class="badge bad">维护中</span>
+      {% endif %}
+    </div>
+
+    {% if card.live %}
+      {# 措辞只有一处：`ops.health.NOTICES`。页面按「是谁的问题」原样显示，
+         不在这里另写一句——两处各写一句，用户在不同地方会看到不同的说法（PRD Q70）。 #}
+      {% if card.health == 'busy' %}
+      <div class="statusbar busy">
+        {{ card.health_notice or '当前使用的人较多，回复可能变慢。' }}
+      </div>
+      {% elif card.health == 'fault' %}
+      <div class="statusbar fault">
+        {{ card.health_notice or '这个账号暂时不可用。' }}
+        {% if card.swapped %}
+        已经为你换到另一个账号——原来的历史留在旧账号上，可以查看和复制，不能继续。
+        {% endif %}
+      </div>
+      {% endif %}
+
+      {% if card.reminder is not none %}
+      <div class="statusbar {{ 'fault' if card.reminder <= 1 else 'soon' }}">
+        {% if card.reminder == 0 %}今天到期，到期后聊天入口立即停止。
+        {% elif card.reminder == 1 %}明天到期。续费从付款时刻起算。
+        {% else %}还有 {{ card.reminder }} 天到期，可以先续上。续费从付款时刻起算。{% endif %}
+      </div>
+      {% endif %}
+
+      <div class="ent-actions">
+        <a class="btn btn-block" href="/chat/enter">进入聊天</a>
+        <a class="btn btn-ghost btn-block"
+           href="/store?tier={{ card.tier }}&days=30">续费</a>
+      </div>
+
+    {% else %}
+      {# 已到期但在保留期内：卡片变灰，主按钮只剩续费。 #}
+      {% set keep_days = card.retained_until|days_left(now) %}
+      {% if keep_days > 0 %}
+      <div class="statusbar soon">
+        已到期，{{ keep_days }} 天内续费可以保留原席位。
+      </div>
+      <div class="ent-actions">
+        <a class="btn btn-block" href="/store?tier={{ card.tier }}&days=30">续费</a>
+      </div>
+      {% else %}
+      <div class="statusbar">
+        席位已经释放。重新购买会分配一个新的账号。
+      </div>
+      <div class="ent-actions">
+        <a class="btn btn-block" href="/store?tier={{ card.tier }}&days=30">再次购买</a>
+        <a class="btn btn-ghost btn-block" href="/chat/enter?tier=free">用 Free</a>
+      </div>
+      {% endif %}
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+{% else %}
+{# 没有权益：新用户，或者已经全部过期并过了保留期。 #}
+<div class="card">
+  <h2>还没有可用的席位</h2>
+  {% if overview.credits > 0 %}
+  <p class="muted">
+    你有 {{ overview.credits }} 次 Plus 体验{% if overview.credits_until %}，
+    {{ overview.credits_until|day }} 前有效{% endif %}。直接开始就行，失败不扣次数。
+  </p>
+  <div class="ent-actions">
+    <a class="btn btn-block" href="/chat/enter">用 Plus 体验（剩余 {{ overview.credits }} 次）</a>
+    <a class="btn btn-ghost btn-block" href="/store">查看套餐</a>
+  </div>
+  {% if overview.on_trial %}
+  <p class="faint" style="margin-top:10px">
+    体验在体验账号上进行。购买后你会进入付费账号，这段对话留在原来的账号上，
+    可以查看和复制，不能继续。
+  </p>
+  {% endif %}
+  {% else %}
+  <p class="muted">
+    体验次数已经用完或者过期了。Free 入口一直开着，可以继续用；
+    需要 Plus 或 Pro 的时候再买。
+  </p>
+  <div class="ent-actions">
+    <a class="btn btn-block" href="/chat/enter?tier=free">用 Free 继续</a>
+    <a class="btn btn-ghost btn-block" href="/store">查看套餐与价格</a>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
+{# ---------- 区域二：Free 入口 ---------- #}
+
+{# 付费用户也能看到 Free，但视觉降级；没有权益的人看到时突出显示（PRD 03 区域二）。 #}
+<div class="card {{ 'muted' if overview.cards else '' }}">
+  <div class="section-head">
+    <h2 style="margin:0">Free 公益车队</h2>
+    <span class="badge">不限人数</span>
+  </div>
+  <p class="muted">
+    不用付费，也不会占用别人的车位。功能和额度受 Free 账号本身的限制，
+    适合先熟悉一下，或者付费席位用完时继续用。
+  </p>
+  <div class="ent-actions">
+    <a class="btn {{ 'btn-ghost' if overview.cards else '' }}" href="/chat/enter?tier=free">
+      进入 Free</a>
+  </div>
+</div>
+
+{# ---------- 区域三：快捷入口与公告 ---------- #}
+
+<div class="board cols">
+  <div class="card">
+    <h3>快捷入口</h3>
+    <ul class="rows" style="margin:0">
+      <li><a href="/benefits">福利中心</a>
+          {% if benefit_dot %}<span class="badge good">今天可以签到</span>{% endif %}</li>
+      <li><a href="/orders">我的订单</a></li>
+      <li><a href="/usage">使用记录</a></li>
+      <li><a href="/help">帮助与 QQ 群</a></li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>公告</h3>
+    {% if overview.announcement %}
+    <details>
+      <summary>{{ overview.announcement['title'] }}</summary>
+      <p class="muted" style="margin-top:10px">{{ overview.announcement['body'] }}</p>
+      <p class="faint">{{ overview.announcement['published_at']|day }}</p>
+    </details>
+    {% else %}
+    <p class="muted">暂时没有公告。</p>
+    {% endif %}
+    <p class="faint" style="margin-top:12px">
+      已使用 {{ SITE_NAME }} {{ overview.joined_days }} 天{% if overview.milestone_note %}，
+      {{ overview.milestone_note }}{% endif %}。
+    </p>
+  </div>
+</div>
+{% endblock %}

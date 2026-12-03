@@ -1,0 +1,102 @@
+{# 商店。价格和服务端算出来的空位情况一起渲染（PRD 04 Q44、Q47）。
+
+   售罄的车型照常列出并写明原因——不同车型消失的话，用户会以为这个产品没有了。
+#}
+{% extends "base.html" %}
+{% block title %}套餐与价格 · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<h1>套餐与价格</h1>
+<p class="muted">按 30 天计价。到期不会自动续费，也不会自动扣款。</p>
+
+{% if view.arrivals %}
+<div class="alert good" role="status">
+  <h3>你关注的车型有空位了</h3>
+  <p>{% for v in view.arrivals %}{{ v|vehicle }}{% if not loop.last %}、{% endif %}{% endfor %}
+     现在可以下单。</p>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="section-head">
+    <h2 style="margin:0">{{ view.tier|tier }}</h2>
+    <div class="btn-row">
+      <a class="btn btn-quiet" href="/store?tier={{ view.other_tier }}&days={{ view.days }}">
+        看 {{ view.other_tier|tier }} →</a>
+    </div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>车型</th>
+        <th>说明</th>
+        <th class="num">{{ view.days }} 天</th>
+        <th class="num">操作</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for plan in view.plans %}
+      <tr>
+        <td class="nowrap">
+          <strong>{{ plan.vehicle|vehicle }}</strong>
+          {% if plan.offer_id == view.recommended %}<span class="badge good">最便宜</span>{% endif %}
+        </td>
+        <td class="muted">
+          {% if plan.vehicle == 1 %}这个号只给你一个人用，功能开放最多
+          {% else %}与 {{ plan.vehicle - 1 }} 位乘客共用一个号，对话互相看不见{% endif %}
+        </td>
+        <td class="num nowrap">{{ plan.price_minor|money }}</td>
+        <td class="num nowrap">
+          {% if plan.sold_out %}
+            {# 置灰并说明，不隐藏：入口留在原处，用户才知道这档还存在。 #}
+            <span class="badge warn">暂时售罄</span>
+            <a class="btn btn-quiet" href="/store?tier={{ view.tier }}&days={{ view.days }}&watch={{ plan.vehicle }}">
+              到货提醒
+            </a>
+          {% else %}
+            {# 下单是改状态的动作，用表单 POST，把商品号放在请求体里。 #}
+            <form method="post" action="/checkout">
+              <input type="hidden" name="offer_id" value="{{ plan.offer_id }}">
+              <button class="btn" type="submit">去付款</button>
+            </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4" class="empty">这一档暂时没有在售商品。</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <p class="faint" style="margin-top:14px">
+    付款成功立即开通。待支付订单 15 分钟未付款会自动关闭。
+    售罄的档位不能下单——不会先收钱再找座位。
+  </p>
+</div>
+
+<div class="card">
+  <h2>其他时长</h2>
+  <p class="muted">30 天是最常见的选择，先看它。更短或更长的时间收在这里。</p>
+  <details>
+    <summary>展开 7 天与 90 天</summary>
+    <div class="btn-row" style="margin-top:12px">
+      <a class="btn btn-ghost" href="/store?tier={{ view.tier }}&days=7">7 天</a>
+      <a class="btn btn-ghost" href="/store?tier={{ view.tier }}&days=90">90 天</a>
+    </div>
+    <p class="faint" style="margin-top:12px">
+      7 天商品适合先试一个月不到的场景；90 天单价最低。
+      首购加赠只给拼车的 30 天（送 3 天）和 90 天（送 9 天）。
+    </p>
+  </details>
+</div>
+
+<div class="card">
+  <h2>续费与到期</h2>
+  <ul class="muted" style="margin:0;padding-left:20px">
+    <li>到期前 7、3、1 天和到期当天，概览页的卡片上会出现提醒。</li>
+    <li>到期后立即停止聊天入口。保留期 3 天，期间续费回到原来的席位。</li>
+    <li>续费从付款时刻起算，不从原到期日接续。</li>
+    <li>不做自动续费，也不会自动扣款。</li>
+  </ul>
+</div>
+{% endblock %}

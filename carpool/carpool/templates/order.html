@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}订单 {{ order.order_id }} · ChatShare{% endblock %}
+{% block page_class %} page--focus{% endblock %}
+
+{#
+  订单详情。
+
+  一张订单要能自己解释清楚：这笔钱买了什么、什么时候付的、它开出来的那张票
+  现在到哪一天、以及**现在还能做什么**（待支付 → 去付款，已关闭 → 重新下单）。
+
+  订单号放在最上面并且可选中，因为用户来找客服时念的就是它。
+#}
+
+{% block body %}
+<div class="stack">
+
+<section class="card">
+  <div class="card-head">
+    <h1>{{ order.days }} 天{{ '（续费）' if order.kind == 'renewal' else '' }}</h1>
+    {% if order.status == 'paid' %}
+      <span class="tag tag--good">已付款</span>
+    {% elif order.status == 'pending' %}
+      <span class="tag tag--warn">待支付</span>
+    {% else %}
+      <span class="tag">已关闭</span>
+    {% endif %}
+    {% if order.refund_state == 'refunded' %}
+      <span class="tag">已退款</span>
+    {% elif order.refund_state == 'claimed' %}
+      <span class="tag tag--warn">退款中</span>
+    {% endif %}
+  </div>
+
+  <p class="ent-when num">{{ order.amount_minor | money }}</p>
+  <p class="faint">
+    {{ order.tier.capitalize() }} ·
+    {{ '独享' if order.seats == 1 else order.seats ~ ' 人拼车' }}
+  </p>
+
+  <table style="margin-top:var(--s5)">
+    <tbody>
+      <tr><td class="faint">订单号</td><td class="mono">{{ order.order_id }}</td></tr>
+      <tr><td class="faint">下单时间</td><td class="num">{{ order.created_at | moment }}</td></tr>
+      {% if order.paid_at %}
+      <tr><td class="faint">付款时间</td><td class="num">{{ order.paid_at | moment }}</td></tr>
+      {% endif %}
+      {% if order.refunded_at %}
+      <tr>
+        <td class="faint">退款</td>
+        <td class="num">已退 {{ order.refunded_minor | money }}
+          <span class="faint">（{{ order.refunded_at | moment }}）</span></td>
+      </tr>
+      {% elif order.refund_claimed_at %}
+      <tr>
+        <td class="faint">退款</td>
+        <td class="num">处理中<span class="faint">（从 {{ order.refund_claimed_at | moment }} 起）</span></td>
+      </tr>
+      {% endif %}
+      {% if seat %}
+      <tr><td class="faint">席位</td><td class="mono">{{ seat }}</td></tr>
+      {% endif %}
+    </tbody>
+  </table>
+
+  {% if order.status == 'pending' %}
+  <p class="note note--warn" style="margin-top:var(--s5)">
+    这笔订单在 {{ deadline | moment }} 前付款有效，过时自动关闭，位子放回池子。
+  </p>
+  <div class="btn-row" style="margin-top:var(--s4)">
+    <a class="btn btn--block" href="/pay/{{ order.order_id }}">去付款</a>
+  </div>
+  {% elif order.status == 'closed' %}
+  <div class="btn-row" style="margin-top:var(--s5)">
+    <a class="btn btn--block" href="/store">重新下单</a>
+  </div>
+  {% endif %}
+</section>
+
+{% if ent %}
+<section class="card">
+  <div class="card-head"><h3>这笔订单开出来的权益</h3></div>
+  {% if ent.state == 'revoked' %}
+  <p class="muted">这张权益已经作废（订单全部退款）。</p>
+  {% else %}
+  <table>
+    <tbody>
+      <tr><td class="faint">到期时间</td><td class="num">{{ ent.ends_at | moment }}</td></tr>
+      <tr>
+        <td class="faint">当前状态</td>
+        <td>
+          {% if ent.usable(now) %}可用
+          {% elif ent.in_retention(now) %}已到期，{{ ent.retained_until | day }}前可续费回原席位
+          {% else %}已结束{% endif %}
+        </td>
+      </tr>
+    </tbody>
+  </table>
+  {% endif %}
+</section>
+{% endif %}
+
+<div class="btn-row">
+  <a class="btn btn--quiet" href="/orders">全部订单</a>
+</div>
+
+</div>
+{% endblock %}

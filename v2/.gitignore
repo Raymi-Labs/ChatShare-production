@@ -1,0 +1,25 @@
+# Local credentials; only the placeholder template is source.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Runtime state, private evidence and dependency/build caches.
+/.venv/
+/data/
+/logs/
+/work/
+/output/
+/.tmp/
+/scratch/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.DS_Store
+*.db
+*.db-wal
+*.db-shm
+*.sqlite*

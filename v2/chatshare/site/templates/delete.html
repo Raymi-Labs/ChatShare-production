@@ -1,0 +1,49 @@
+{# 注销确认页。
+
+   两条后果必须写在这里，因为它们是用户最可能没预料到的：
+   未到期的付费时长不退，历史对话在上游账号上、本站删不掉（PRD Q66）。
+#}
+{% extends "base.html" %}
+{% block title %}注销账号 · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="narrow" style="margin:0 auto">
+  <h1>注销账号</h1>
+
+  {% if error %}<div class="alert bad" role="alert">{{ error }}</div>{% endif %}
+
+  <div class="alert bad">
+    <h3>注销之前，请先确认这两件事</h3>
+    <p><strong>未到期的付费时长不退款。</strong>注销不会按剩余天数退钱，
+       也不会把席位转到别的账号上。</p>
+    <p><strong>历史对话在上游账号上，本站没有保存正文，也无法替你删除。</strong>
+       本站只保存对话的标题和时间；正文在你自己用过的那个账号上，
+       我们删不掉它，也没法把它交出来。需要留下的内容请先自己另存。</p>
+  </div>
+
+  <div class="card">
+    <h2>会发生什么</h2>
+    <ul class="muted" style="margin:0;padding-left:20px">
+      <li>提交后立即退出所有设备。</li>
+      <li>账号进入等待期，期间可以撤销；撤销后订单和到期时间都不变。</li>
+      <li>等待期内联系我们也可以撤销。</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <form class="form" method="post" action="/account/delete">
+      <div class="field">
+        <label for="password">当前密码</label>
+        <input id="password" name="password" type="password"
+               autocomplete="current-password" required>
+      </div>
+      <div class="field">
+        <label for="confirm">输入「{{ delete_word }}」确认</label>
+        <input id="confirm" name="confirm" type="text" autocomplete="off" required
+               placeholder="{{ delete_word }}">
+      </div>
+      <button class="btn" type="submit">确认注销</button>
+      <a class="btn btn-ghost" href="/account">算了，回去</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

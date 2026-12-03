@@ -1,0 +1,39 @@
+{
+  "slots": {
+    "vm-plus-pool-1": {
+      "base_url": "http://172.30.0.1:8793",
+      "bridge_host": "172.30.0.1",
+      "api_key": "REPLACE_WITH_PRIVATE_RANDOM_RUNTIME_KEY",
+      "timezone": "REPLACE_WITH_PROBED_TIMEZONE",
+      "proxy_id": "REPLACE_WITH_PANEL_PROXY_ID"
+    },
+    "vm-plus-pool-2": {
+      "base_url": "http://172.30.0.1:8794",
+      "bridge_host": "172.30.0.1",
+      "api_key": "REPLACE_WITH_PRIVATE_RANDOM_RUNTIME_KEY",
+      "timezone": "REPLACE_WITH_PROBED_TIMEZONE",
+      "proxy_id": "REPLACE_WITH_PANEL_PROXY_ID"
+    },
+    "vm-plus-pool-3": {
+      "base_url": "http://172.30.0.1:8795",
+      "bridge_host": "172.30.0.1",
+      "api_key": "REPLACE_WITH_PRIVATE_RANDOM_RUNTIME_KEY",
+      "timezone": "REPLACE_WITH_PROBED_TIMEZONE",
+      "proxy_id": "REPLACE_WITH_PANEL_PROXY_ID"
+    },
+    "vm-plus-pool-4": {
+      "base_url": "http://172.30.0.1:8796",
+      "bridge_host": "172.30.0.1",
+      "api_key": "REPLACE_WITH_PRIVATE_RANDOM_RUNTIME_KEY",
+      "timezone": "REPLACE_WITH_PROBED_TIMEZONE",
+      "proxy_id": "REPLACE_WITH_PANEL_PROXY_ID"
+    },
+    "vm-pro-dual": {
+      "base_url": "http://172.30.0.1:8797",
+      "bridge_host": "172.30.0.1",
+      "api_key": "REPLACE_WITH_PRIVATE_RANDOM_RUNTIME_KEY",
+      "timezone": "REPLACE_WITH_PROBED_TIMEZONE",
+      "proxy_id": "REPLACE_WITH_PANEL_PROXY_ID"
+    }
+  }
+}

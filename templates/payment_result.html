@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}支付结果 · Chat-Share{% endblock %}
+{% block content %}
+<div class="mono-label">支付结果</div>
+
+{# 状态用「形状 + 文案」承载，不用色相（§2.3）：● 成功 / ○ 等待 / ⊗ 中断。
+   标题与正文来自服务端的有界文案表，模板不回显任何上游原文。 #}
+<h1>{{ result_title }}</h1>
+<p class="lede">{{ result_description }}</p>
+
+{% if error %}<div class="error" style="max-width:760px">{{ error }}</div>{% endif %}
+{% if notice %}<div class="notice" style="max-width:760px">{{ notice }}</div>{% endif %}
+
+<div class="reconcile-summary" aria-label="订单摘要">
+  <div class="reconcile-title">
+    <span class="mono-label">订单摘要</span>
+    <span class="reconcile-currency">{{ currency }} · 人民币</span>
+  </div>
+  <div class="reconcile-grid">
+    <div><span>订单号</span><strong class="mono">{{ order_id }}</strong></div>
+    <div><span>套餐</span><strong>{{ plan_label }}</strong></div>
+    <div><span>金额</span><strong>¥{{ amount }}</strong></div>
+    {% if state == 'success' %}
+    <div><span>有效期至</span><strong>{{ expires_text }}</strong></div>
+    {% elif state == 'pending' %}
+    <div><span>剩余有效时间</span><strong id="pay-remaining" data-deadline="{{ remaining_seconds }}">{{ remaining_text }}</strong></div>
+    {% else %}
+    <div><span>订单状态</span><strong>{{ status_text }}</strong></div>
+    {% endif %}
+  </div>
+  {% if state == 'success' %}
+  <div class="reconcile-order">支付已确认{% if method_text != '—' %} · 支付方式：{{ method_text }}{% endif %} · 下单时间：{{ created_text }}</div>
+  {% elif state == 'pending' %}
+  <div class="reconcile-order">下单时间：{{ created_text }}{% if method_text != '—' %} · 支付方式：{{ method_text }}{% endif %} · 在有效时间内完成支付，金额与套餐不会变动。</div>
+  {% elif state in ('refunding', 'refunded', 'unknown') %}
+  <div class="reconcile-order">下单时间：{{ created_text }} · 当前状态：{{ status_text }}。为避免重复处理，请通过站内客服核对。</div>
+  {% else %}
+  <div class="reconcile-order">下单时间：{{ created_text }} · 订单已结束。需要这份套餐请重新下单。</div>
+  {% endif %}
+</div>
+
+<div class="result-status">
+  {% if state == 'success' %}<span class="ok"><span class="sq"></span>支付成功</span>
+  {% elif state == 'pending' %}<span class="warn"><span class="sq"></span>等待支付</span>
+  {% elif state in ('refunding', 'refunded', 'unknown') %}<span class="warn"><span class="sq"></span>{{ result_title }}</span>
+  {% else %}<span class="warn"><span class="sq"></span>支付未完成</span>{% endif %}
+  <span class="muted">·</span>
+  <a href="/wallet">返回钱包订单列表</a>
+</div>
+
+{# Pending orders must be resumable from here (INTERFACE_DESIGN §3.1). #}
+<div class="summary result-actions">
+  {% if state == 'success' %}
+  <a class="btn" href="/dashboard">进入 ChatGPT</a>
+  <a class="btn btn-ghost" href="{{ detail_url }}">查看订单</a>
+  {% elif state == 'pending' %}
+  {% if can_resume %}
+  <form method="post" action="/api/payment/resume">
+    {{ csrf_field() }}
+    <input type="hidden" name="order_id" value="{{ order_id }}">
+    <button class="btn" type="submit">继续支付</button>
+  </form>
+  {% endif %}
+  <form method="post" action="/api/order/cancel" class="result-secondary">
+    {{ csrf_field() }}
+    <input type="hidden" name="order_id" value="{{ order_id }}">
+    <button class="btn btn-ghost" type="submit">取消订单</button>
+  </form>
+  <a class="btn btn-ghost" href="{{ detail_url }}">查看订单</a>
+  {% elif state == 'failed' %}
+  <a class="btn" href="{{ retry_url }}">重新支付</a>
+  <a class="btn btn-ghost" href="{{ retry_url }}">重新下单</a>
+  <a class="btn btn-ghost" href="{{ support_url }}">联系客服</a>
+  {% else %}
+  {# 退款族与未知态：**不给**任何重新支付入口，只给客服与订单详情。 #}
+  <a class="btn" href="{{ support_url }}">联系客服</a>
+  <a class="btn btn-ghost" href="{{ detail_url }}">查看订单</a>
+  <a class="btn btn-ghost" href="/wallet">返回钱包</a>
+  {% endif %}
+</div>
+
+<div class="divider"></div>
+<p class="muted result-support">
+  订单或支付遇到问题？请前往<a href="{{ support_url }}">帮助与客服</a>，并附上订单号。
+  订单号、金额与状态随时可在<a href="{{ detail_url }}">订单详情</a>中查看。
+</p>
+
+{% if state == 'pending' and can_resume %}
+<script>
+  // 倒计时只是本地减法：起点（秒）由服务端按订单的下单时间与支付时限算好，
+  // 不在前端重算规则；归零后回服务端问一次真实状态（那时它已被判为超时）。
+  (function () {
+    var el = document.getElementById('pay-remaining');
+    if (!el) { return; }
+    var left = parseInt(el.dataset.deadline, 10);
+    if (!isFinite(left) || left <= 0) { return; }
+    function render(seconds) {
+      var minutes = Math.floor(seconds / 60);
+      var hours = Math.floor(minutes / 60);
+      minutes = minutes % 60;
+      el.textContent = hours
+        ? hours + ' 小时 ' + (minutes < 10 ? '0' + minutes : minutes) + ' 分'
+        : minutes + ' 分';
+    }
+    var timer = setInterval(function () {
+      left -= 1;
+      if (left <= 0) {
+        clearInterval(timer);
+        el.textContent = '已超时';
+        window.location.reload();
+        return;
+      }
+      render(left);
+    }, 1000);
+  })();
+</script>
+{% endif %}
+{% endblock %}
+{% block extra_css %}
+.reconcile-summary { border: 1px solid var(--line); border-radius: 0; padding: 20px; background: var(--paper); max-width: 760px; }
+.reconcile-title { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.reconcile-currency { color: var(--gray); font-family: var(--mono); font-size: 12px; }
+.reconcile-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.reconcile-grid > div { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.reconcile-grid span { color: var(--gray); font-size: 12px; }
+.reconcile-grid strong { font-size: 16px; overflow-wrap: anywhere; }
+.reconcile-order { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 14px; color: var(--gray); font-size: 12px; }
+.result-status { display: flex; align-items: center; gap: 10px; margin: 22px 0 0; font-size: 13px; }
+.result-status a { color: var(--black); text-decoration: none; border-bottom: 1px solid var(--line); }
+.result-actions { margin-top: 30px; gap: 12px; }
+.result-actions form { display: inline; }
+.result-actions .btn { padding: 12px 24px; }
+.result-support { font-size: 13px; max-width: 760px; }
+.result-support a { color: var(--black); }
+@media (max-width: 620px) {
+  .reconcile-grid { grid-template-columns: 1fr; }
+  .result-actions { flex-direction: column; align-items: stretch; }
+  .result-actions form, .result-actions .btn { width: 100%; }
+  .result-actions .btn { min-height: 44px; }
+}
+{% endblock %}

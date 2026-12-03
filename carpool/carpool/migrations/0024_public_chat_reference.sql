@@ -1,0 +1,1 @@
+ALTER TABLE pb_tasks ADD COLUMN message_id TEXT NOT NULL DEFAULT '';

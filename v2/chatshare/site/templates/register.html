@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}注册 · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="narrow" style="margin:0 auto">
+  <div class="card">
+    <h1>注册</h1>
+    <p class="muted">注册后验证邮箱，立即得到 10 次 Plus 体验。7 天内有效，失败不扣次数。</p>
+
+    {% if error %}<div class="alert bad" role="alert">{{ error }}</div>{% endif %}
+
+    <form class="form" method="post" action="/register">
+      <input type="hidden" name="ref" value="{{ ref }}">
+      <div class="field">
+        <label for="email">邮箱</label>
+        <input id="email" name="email" type="email" autocomplete="email" required
+               value="{{ email }}">
+      </div>
+      <div class="field">
+        <label for="password">密码</label>
+        <input id="password" name="password" type="password" autocomplete="new-password"
+               required minlength="8">
+        <p class="hint">至少 8 位。不要求大小写和符号的组合。</p>
+      </div>
+
+      {# 码类放折叠区（PRD 02）：绝大多数人没有活动码，展开的表单会让人以为必填。 #}
+      <details class="field">
+        <summary class="muted">有活动码？（可以不填）</summary>
+        <div style="margin-top:10px">
+          <input id="code" name="code" type="text" value="{{ code }}" autocomplete="off">
+        </div>
+      </details>
+
+      <button class="btn btn-block" type="submit">注册，免费体验</button>
+    </form>
+
+    <p class="faint" style="margin-top:16px">
+      注册即表示同意本站只提供 ChatGPT 的使用入口，不包含 Work / Codex。
+    </p>
+  </div>
+
+  <p class="muted" style="margin-top:16px">
+    已经有账号？<a href="/login">直接登录</a>
+  </p>
+</div>
+{% endblock %}

@@ -1,0 +1,4 @@
+<nav class="nav public-nav" aria-label="主导航">
+  <div class="nav-top"><a class="brand" href="/"><span class="mark" aria-hidden="true"></span>ChatShare</a><div class="nav-account"><a class="nav-utility" href="/signin">登录</a><a class="btn" href="/register">免费开始</a></div></div>
+  <div class="nav-links">{% for href,label in [('/','产品介绍'),('/store','套餐价格'),('/free-trial','免费体验'),('/deep-research','深度研究'),('/guide','新手指南'),('/help','帮助与 QQ 群')] %}<a href="{{ href }}"{% if request.url.path == href %} aria-current="page" class="is-active"{% endif %}>{{ label }}</a>{% endfor %}</div>
+</nav>

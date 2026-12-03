@@ -1,0 +1,25 @@
+{% extends "admin/base.html" %}
+{% block title %}留痕{% endblock %}
+{% block body %}
+<div class="card">
+  <h2>操作留痕（保留 30 天）</h2>
+  <p class="muted">业务账本（订单、月票、补时、席位）是永久保留的，这里只记运营者的动作。</p>
+  {% if rows %}
+    <table>
+      <tr><th>时间</th><th>操作者</th><th>动作</th><th>对象</th><th>改前</th><th>改后</th></tr>
+      {% for row in rows %}
+        <tr>
+          <td class="muted">{{ row.at | moment }}</td>
+          <td>{{ row.actor }}</td>
+          <td>{% if not row.ok %}<span class="pill bad">{{ row.action }}</span>{% else %}{{ row.action }}{% endif %}</td>
+          <td><code>{{ row.subject }}</code></td>
+          <td class="muted">{{ row.before }}</td>
+          <td>{{ row.after }}</td>
+        </tr>
+      {% endfor %}
+    </table>
+  {% else %}
+    <p class="empty">还没有记录。</p>
+  {% endif %}
+</div>
+{% endblock %}

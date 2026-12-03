@@ -1,0 +1,166 @@
+{% extends "admin_base.html" %}
+{% block title %}权益处理 · Chat-Share 管理{% endblock %}
+{% block extra_css %}{{ super() }}
+.ops-layout { display:grid; grid-template-columns:minmax(260px,.9fr) minmax(0,1.2fr); gap:36px; align-items:start; }
+.ops-find { display:flex; gap:12px; margin:24px 0 12px; }
+.ops-find input { flex:1; min-width:0; }
+.ops-find .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+.ops-layout input:not([type="checkbox"]),.ops-layout select,.ops-layout textarea { border:1px solid var(--line-strong); border-radius:7px; min-height:44px; background:var(--white); color:var(--ink); padding:10px 12px; font:inherit; }
+.ops-layout summary { cursor:pointer; min-height:44px; padding:10px 0; }
+.ops-steps { display:flex; gap:22px; padding:0 0 18px; margin:18px 0 24px; border-bottom:1px solid var(--line); list-style:none; color:var(--gray); font-size:13px; }
+.ops-steps strong { display:block; color:var(--ink); font-size:14px; }
+.ops-card { padding:20px; border:1px solid var(--line); border-radius:2px; margin:12px 0; background:var(--white); }
+.ops-card.selected { border-color:var(--accent); box-shadow:inset 3px 0 var(--accent); }
+.ops-card h3 { margin:0 0 8px; }
+.ops-meta { font-size:13px; line-height:1.8; color:var(--gray); overflow-wrap:anywhere; }
+.ops-editor { padding:24px; border:1px solid var(--line); border-radius:16px; background:var(--white); }
+.ops-editor h2 { margin-top:0; }
+.ops-editor label { display:grid; gap:7px; margin:16px 0; }
+.ops-editor textarea { min-height:88px; resize:vertical; }
+.ops-editor input,.ops-editor select,.ops-editor textarea { width:100%; box-sizing:border-box; }
+.ops-editor .ops-check { display:flex; align-items:flex-start; gap:10px; line-height:1.6; }
+.ops-check input { width:18px; height:18px; flex:none; margin-top:3px; }
+.ops-comparison { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.ops-comparison>div { background:var(--paper); border-radius:2px; padding:14px; min-width:0; }
+.ops-comparison p { overflow-wrap:anywhere; font-size:13px; }
+.ops-impact { padding:14px 0; line-height:1.7; }
+.ops-result { margin-top:20px; border-top:1px solid var(--line); padding-top:20px; }
+.ops-empty { padding:38px 20px; border:1px dashed var(--line); border-radius:2px; color:var(--gray); line-height:1.8; }
+.ops-error { color:var(--danger,#b42318); margin:14px 0; }
+.ops-layout [hidden],.ops-editor [hidden] { display:none!important; }
+.ops-layout .btn { min-height:44px; }
+@media(max-width:900px) { .ops-layout { grid-template-columns:1fr; gap:20px; } }
+@media(max-width:480px) { .ops-editor { padding:18px; } .ops-find { flex-direction:column; } .ops-steps { gap:14px; } .ops-comparison { grid-template-columns:1fr; } }
+{% endblock %}
+{% block admin_body %}
+<div class="admin-title"><div><h1>权益处理</h1><p class="sub">为具体一项权益补时、换号，或登记例外退款。</p></div></div>
+<ol class="ops-steps" aria-label="处理步骤"><li><strong>01 查找用户</strong>邮箱、订单号或请求号</li><li><strong>02 选择权益</strong>Plus / Pro 分开处理</li><li><strong>03 预览并确认</strong>核对影响后执行</li></ol>
+<div class="ops-layout">
+<section aria-labelledby="find-title"><h2 id="find-title">查找用户</h2>
+<p class="ops-meta" id="matched-request" role="status"></p>
+<form class="ops-find" id="lookup-form"><label for="query" class="sr-only">邮箱、订单号或请求号</label><input id="query" name="query" autocomplete="off" required placeholder="输入邮箱、订单号或请求号"><button class="btn" type="submit">查找</button></form>
+<p id="owner" class="ops-meta"></p><div id="entitlements"><div class="ops-empty">先查找一位用户。若同时订阅 Plus 和 Pro，两项权益会分别列出。</div></div>
+<p class="ops-error" id="lookup-error" role="alert"></p>
+<details><summary>找回已有操作</summary><p class="ops-meta">页面关闭或请求中断后，可用操作 ID 找回记录，再核实退款状态。</p><form class="ops-find" id="find-operation"><label for="past-operation" class="sr-only">操作 ID</label><input id="past-operation" required maxlength="160" placeholder="输入操作 ID"><button class="btn btn-ghost" type="submit">查记录</button></form></details>
+</section>
+<section class="ops-editor" aria-labelledby="editor-title"><h2 id="editor-title">操作详情</h2>
+<p class="muted" id="editor-hint">选择左侧一项权益后，填写处理方式与原因。</p>
+<form id="operation-form" hidden>
+{{ csrf_field() }}
+<label>处理方式<select id="action" name="action"><option value="compensate">补充使用时长</option><option value="switch">故障换号</option><option value="refund">例外退款</option></select></label>
+<label>对应订单<select id="order-id" name="order_id" required></select></label>
+<label id="compensate-field">补时时长（小时）<input id="hours" type="number" min="0.000278" max="8760" step="any" value="24" required></label>
+<label id="switch-field" hidden>目标账号<select id="account-id" name="account_id"></select><span class="ops-meta">只显示同档健康账号，提交时重新检查人数、余量和 Memory 状态。</span></label>
+<div id="refund-fields" hidden>
+<label>退款方式<select id="channel"><option value="offline">登记已核实线下退款</option><option value="provider">发起原渠道退款</option></select></label>
+<label>退款金额（分）<input id="amount" type="number" min="1" step="1"></label>
+<label id="reference-field">已核实线下退款凭证<input id="reference" maxlength="240" placeholder="填写线下退款凭证编号"></label>
+<p class="ops-meta">例外退款须先核实原收款。部分金额退款也会停止该订单的全部剩余使用权限。</p>
+</div>
+<label>处理原因<textarea id="reason" maxlength="500" required placeholder="说明已核实的情况及处理依据"></textarea></label>
+<button class="btn" id="preview-button" type="submit">预览操作影响</button>
+</form>
+<p class="ops-error" id="operation-error" role="alert"></p>
+<div id="preview" hidden><h3>核对操作影响</h3><div class="ops-comparison"><div><strong>操作前</strong><p id="before"></p></div><div><strong>预计操作后</strong><p id="after"></p></div></div><p id="impact" class="ops-impact"></p>
+<label class="ops-check"><input id="confirmed" type="checkbox"><span>我已核对所选权益、订单和影响，确认执行本次操作。</span></label>
+<button id="commit-button" class="btn" type="button" disabled>确认执行</button></div>
+<div class="ops-result" id="result" hidden role="status" tabindex="-1"><h3 id="result-title"></h3><p id="result-detail"></p><p class="ops-meta" id="result-id"></p><button class="btn btn-ghost" id="reconcile-button" type="button" hidden>核实退款状态</button></div>
+</section></div>
+<script>
+(() => {
+  const root = {{ ops_root|tojson }}, csrf = {{ csrf_token|tojson }};
+  const $ = id => document.getElementById(id);
+  let data = null, selected = null, pending = null, resultId = null, busy = false, revision = 0, lookupRevision = 0;
+  const labels = {active:'使用中',pending_activation:'等待恢复使用',expired:'已到期',revoked:'已停止',suspended:'已暂停'};
+  const date = value => value ? new Date(value * 1000).toLocaleString('zh-CN', {hour12:false}) : '无';
+  const describe = state => `${state.tier.toUpperCase()} · ${labels[state.status] || state.status}\n到期：${date(state.expires_at)}\n账号：${state.account_id || '未提供服务'}`;
+  async function api(path, body) {
+    const response = await fetch(root + path, {method:body ? 'POST':'GET', headers:body ? {'Content-Type':'application/json'}:{}, body:body ? JSON.stringify({...body, csrf_token:csrf}):undefined});
+    let result; try { result = await response.json(); } catch { throw Error('暂时无法读取结果，请保留操作 ID 后重试核实。'); }
+    if (!response.ok) throw Error(typeof result.detail === 'string' ? result.detail : '操作未完成，请检查输入后重试。');
+    return result;
+  }
+  function clearPreview() { revision++; pending=null; $('preview').hidden=true; $('confirmed').checked=false; $('commit-button').disabled=true; }
+  function setBusy(value) { busy=value; for(const input of $('operation-form').querySelectorAll('input,select,textarea,button'))input.disabled=value; if(data)renderCards(); }
+  function orderOptions() {
+    const options = selected.orders.filter(row => row.status === 'paid' && ($('action').value === 'refund' || row.order_id === selected.source_order_id));
+    $('order-id').replaceChildren(...options.map(row => new Option(`${row.order_id} · ¥${(row.amount_minor/100).toFixed(2)}`, row.order_id)));
+    updateAmount();
+  }
+  function updateAmount() { const order=selected?.orders.find(row=>row.order_id===$('order-id').value); $('amount').value=order?.amount_minor || ''; $('amount').max=order?.amount_minor || ''; }
+  function fields() {
+    const action=$('action').value;
+    $('compensate-field').hidden=action!=='compensate'; $('hours').required=action==='compensate';
+    $('switch-field').hidden=action!=='switch'; $('account-id').required=action==='switch';
+    $('refund-fields').hidden=action!=='refund'; $('amount').required=action==='refund';
+    const offline=action==='refund' && $('channel').value==='offline';
+    $('reference-field').hidden=!offline; $('reference').required=offline;
+    clearPreview();
+  }
+  function select(row) {
+    if(busy)return;
+    selected=row; clearPreview(); $('result').hidden=true; $('operation-error').textContent='';
+    $('operation-form').hidden=false; $('editor-title').textContent=`处理 ${row.tier.toUpperCase()} 权益`;
+    $('editor-hint').textContent=`仅处理这项权益。当前状态：${labels[row.status] || row.status}。`;
+    $('account-id').replaceChildren(new Option('请选择目标账号',''), ...data.accounts.filter(account=>account.tier===row.tier && account.status==='healthy' && account.account_id!==row.seat?.account_id).map(account=>new Option(account.account_id, account.account_id)));
+    orderOptions(); fields(); renderCards();
+  }
+  function renderCards() {
+    $('entitlements').replaceChildren();
+    if (!data.entitlements.length) { const empty=document.createElement('p'); empty.className='ops-empty'; empty.textContent='该用户暂无正式权益。'; $('entitlements').append(empty); }
+    for (const row of data.entitlements) {
+      const card=document.createElement('article'); card.className='ops-card'+(selected?.entitlement_id===row.entitlement_id?' selected':'');
+      const title=document.createElement('h3'); title.textContent=row.tier.toUpperCase()+' · '+(labels[row.status] || row.status);
+      const meta=document.createElement('p'); meta.className='ops-meta'; meta.textContent=`到期：${date(row.expires_at)}`;
+      const id=document.createElement('p'); id.className='ops-meta'; id.textContent=`权益 ${row.entitlement_id}`;
+      const button=document.createElement('button'); button.className='btn btn-ghost'; button.type='button'; button.textContent=selected?.entitlement_id===row.entitlement_id?'已选择':'选择这项权益'; button.disabled=busy; button.onclick=()=>select(row);
+      card.append(title,meta,id,button); $('entitlements').append(card);
+    }
+  }
+  $('lookup-form').onsubmit=async event=>{
+    event.preventDefault(); if(busy)return;
+    const requestedLookup = ++lookupRevision;
+    data=null; selected=null; clearPreview();
+    $('operation-form').hidden=true; $('result').hidden=true;
+    $('owner').textContent=''; $('matched-request').textContent='';
+    $('entitlements').replaceChildren(); $('lookup-error').textContent='';
+    try {
+      const found=await api('/lookup?query='+encodeURIComponent($('query').value.trim()));
+      if(requestedLookup!==lookupRevision)return;
+      data=found; $('owner').textContent=data.email;
+      $('matched-request').textContent=data.matched_request ? `请求 ${data.matched_request.request_id} · ${data.matched_request.source==='trial'?'试用体验（无正式权益）':'对应权益 '+data.matched_request.entitlement_id}` : '';
+      renderCards();
+    } catch(error) { if(requestedLookup===lookupRevision)$('lookup-error').textContent=error.message; }
+  };
+  const initialQuery = new URLSearchParams(location.search).get('query');
+  if(initialQuery) { $('query').value=initialQuery; $('lookup-form').requestSubmit(); }
+  $('action').onchange=()=>{fields();orderOptions();}; $('channel').onchange=fields; $('order-id').onchange=updateAmount;
+  $('find-operation').onsubmit=async event=>{event.preventDefault();if(busy)return;$('lookup-error').textContent='';try{showResult(await api('/operation?operation_id='+encodeURIComponent($('past-operation').value.trim())));}catch(error){$('lookup-error').textContent=error.message;}};
+  $('operation-form').addEventListener('input',clearPreview);
+  $('operation-form').onsubmit=async event=>{
+    event.preventDefault(); if(busy)return; $('operation-error').textContent=''; clearPreview(); $('result').hidden=true;
+    const requestedRevision=revision;
+    const body={action:$('action').value,entitlement_id:selected.entitlement_id,order_id:$('order-id').value,expected_version:selected.version,reason:$('reason').value.trim(),operation_id:crypto.randomUUID(),extra_seconds:Math.round(Number($('hours').value)*3600),account_id:$('account-id').value,channel:$('channel').value,reference:$('reference').value.trim(),amount_minor:Number($('amount').value)};
+    try { const result=await api('/preview',body); if(requestedRevision!==revision)return; pending=body; $('before').textContent=describe(result.before); $('after').textContent=describe(result.after); $('before').style.whiteSpace=$('after').style.whiteSpace='pre-line'; $('impact').textContent=result.impact; $('preview').hidden=false; $('preview').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'nearest'}); }
+    catch(error) { $('operation-error').textContent=error.message; }
+  };
+  $('confirmed').onchange=()=>{$('commit-button').disabled=!$('confirmed').checked || busy;};
+  function showResult(result) {
+    resultId=result.operation_id; $('result').hidden=false;
+    $('editor-title').textContent=`${result.after.tier.toUpperCase()} 处理结果`; $('editor-hint').textContent=`操作后状态：${labels[result.after.status] || result.after.status}。`;
+    $('result-title').textContent=({completed:'权益处理已完成',confirmed:result.channel==='offline'?'已登记核实的线下退款':'渠道已确认退款',pending:'退款正在核实',unknown:'退款结果待核实',failed:'渠道未完成退款'})[result.status] || '操作已记录';
+    $('result-detail').textContent=['pending','unknown'].includes(result.status)?'这次请求已记录。系统不会重复发起退款；请使用下方按钮核实原操作。':result.impact;
+    $('result-id').textContent=`操作 ID：${result.operation_id} · 事件：${result.event_id}`;
+    $('reconcile-button').hidden=!['pending','unknown'].includes(result.status); $('result').focus();
+  }
+  $('commit-button').onclick=async()=>{
+    if(!pending || !$('confirmed').checked || busy)return;
+    setBusy(true); $('commit-button').disabled=true; $('operation-error').textContent='';
+    try { const result=await api('/commit',{...pending,confirmed:true}); clearPreview(); showResult(result); data=await api('/lookup?query='+encodeURIComponent(data.email)); selected=null; $('operation-form').hidden=true; renderCards(); }
+    catch(error) { $('operation-error').textContent=error.message+(pending?` 操作 ID：${pending.operation_id}。重试将核对同一操作。`:''); }
+    finally { setBusy(false); $('commit-button').disabled=!$('confirmed').checked; }
+  };
+  $('reconcile-button').onclick=async()=>{if(busy)return; busy=true; try{showResult(await api('/reconcile',{operation_id:resultId}));}catch(error){$('operation-error').textContent=error.message;}finally{busy=false;}};
+})();
+</script>
+{% endblock %}

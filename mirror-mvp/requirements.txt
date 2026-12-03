@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+# The realtime channel (`p2/ws/...`) needs a WebSocket implementation in the
+# server; without it uvicorn refuses every upgrade ("No supported WebSocket
+# library detected"), which the app retries every few seconds.
+websockets>=15
+curl_cffi==0.16.3
+pytest
+pytest-asyncio

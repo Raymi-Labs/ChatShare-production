@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}套餐与订单 · Chat-Share{% endblock %}
+{% block extra_css %}
+/* §3.12：本页的主行动是表格里的「进入 / 续费」（.btn-sm）与空态里的按钮。
+   .btn-sm 的 padding 凑出来只有 ~41px，窄屏下不够 44px，这里显式抬到 44px；
+   同时把行内块换成 inline-flex，否则文字会贴着 44px 盒子的顶边。 */
+.btn-sm { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.btn-ghost { min-height: 44px; }
+/* 空状态（§3.11）：与 Dashboard / 使用记录同一套骨架。 */
+.state { max-width: 680px; border: 1px solid var(--line); padding: 26px 26px 24px; margin-top: 4px; }
+.state-title { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 10px; }
+.state-body { color: var(--gray); font-size: 14px; line-height: 1.7; margin: 0 0 10px; }
+.state-body:last-of-type { margin-bottom: 0; }
+.state-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 18px; }
+.state-actions .plan-cta { margin-top: 0; width: auto; padding-left: 22px; padding-right: 22px; min-height: 44px; }
+.state-actions .btn { min-height: 44px; display: inline-flex; align-items: center; }
+.order-filter { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin:18px 0 24px; }
+.order-filter label { display:block; color:var(--gray); font-size:13px; margin-bottom:6px; }
+.order-filter input,.order-filter select { min-height:44px; width:100%; font:inherit; padding:10px; background:var(--white); border:1px solid var(--line); color:var(--ink); }
+.order-filter .order-actions { grid-column:1/-1; display:flex; gap:12px; flex-wrap:wrap; }
+@media (max-width: 600px) {
+  .order-filter { grid-template-columns:1fr; }
+  .state { padding: 20px 18px; }
+  .state-actions { flex-direction: column; align-items: stretch; }
+  .state-actions .btn, .state-actions .plan-cta { width: 100%; text-align: center; }
+}
+{% endblock %}
+{% block content %}
+<div class="mono-label">套餐与订单</div>
+<h1>套餐与订单</h1>
+<p class="lede">查看套餐有效期、支付状态和每一笔订单。</p>
+
+{% if load_failed %}
+{# 查询失败（§3.11 第三类）：与「还没有套餐」必须分开说。非严格读会把一次锁库
+   变成空列表，页面于是告诉用户「你还没有购买过套餐」—— 他会去重新下单。 #}
+<section class="state" data-empty-state="load-failed">
+  <h2 class="state-title">暂时无法读取账户数据</h2>
+  <p class="state-body">这是服务端读取订单与套餐时的故障，<strong>不是你的套餐或订单消失了</strong>。
+    稍后重试通常即可恢复；持续如此请通过客服告诉我们，并说明发生时间。</p>
+  <div class="state-actions">
+    <a class="plan-cta" href="/wallet">重新加载 <span class="arr">→</span></a>
+    <a class="btn btn-ghost" href="/help">联系客服</a>
+  </div>
+</section>
+{% else %}
+
+<div class="section-label">我的套餐</div>
+{# 这张平铺列表讲不清「同档续费叠加、跨档并行」，把人送到讲得清的那一页（§3.3）。 #}
+<p class="muted" style="margin:0 0 14px">同档续费叠加成一个窗口、跨档各自独立 —— 见<a href="/subscriptions" style="color:#000">订阅明细 →</a></p>
+{% if subscriptions %}
+<div class="table-scroll">
+  <table class="table">
+    <thead><tr><th>套餐</th><th>有效期至</th><th>状态</th><th></th></tr></thead>
+    <tbody>
+      {% for sub in subscriptions %}
+      <tr>
+        <td>{{ sub.kicker }}</td>
+        <td class="num">{{ sub.expires_at }}</td>
+        <td>{{ sub.status_text }}</td>
+        <td style="text-align:right">
+          {% if sub.serviceable %}
+          <a class="btn btn-sm btn-ghost" href="{{ sub.entry_url if sub.entry_url else '/?token=' ~ seed|urlencode }}">进入</a>
+          {% elif sub.healthy %}
+          <a class="btn btn-sm btn-ghost" href="/help">联系客服</a>
+          {% else %}
+          <a class="btn btn-sm btn-ghost" href="{{ sub.renew_url }}">续费</a>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+{# 从未购买（§3.11 第一类）：解释状态 + 指向超市，而不是一句「还没有套餐」。 #}
+<section class="state" data-empty-state="never-purchased">
+  <h2 class="state-title">{{ "当前没有可用套餐" if orders else "还没有套餐" }}</h2>
+  <p class="state-body">{% if orders %}付款与退款状态请查看下方订单记录。{% else %}选购之后，这里会显示套餐、有效期，以及到期后的续费入口。{% endif %}</p>
+  <div class="state-actions">
+    <a class="plan-cta" href="/store">选购套餐 <span class="arr">→</span></a>
+    <a class="btn btn-ghost" href="/help">先看看帮助</a>
+  </div>
+</section>
+{% endif %}
+
+<div class="section-label">订单历史 · <a href="/subscriptions">查看续费与保留期</a></div>
+<form class="order-filter" action="/wallet" method="get" aria-label="筛选订单">
+  <div><label for="order-id">订单号</label><input id="order-id" name="order_id" maxlength="512" value="{{ order_filters.order_id }}" placeholder="完整订单号"></div>
+  <div><label for="order-status">支付状态</label><select id="order-status" name="status"><option value="">全部状态</option>{% for key,label in order_statuses.items() %}<option value="{{ key }}"{% if order_filters.status == key %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+  <div><label for="order-since">下单开始日期</label><input id="order-since" type="date" name="since" value="{{ order_filter_date(order_filters.since) }}"></div>
+  <div><label for="order-until">下单结束日期（不含当天）</label><input id="order-until" type="date" name="until" value="{{ order_filter_date(order_filters.until) }}"></div>
+  <div class="order-actions"><button class="btn" type="submit">筛选</button><a class="btn btn-ghost" href="/wallet">重置</a><a class="btn btn-ghost" href="/wallet/export.csv{% if order_export_query %}?{{ order_export_query }}{% endif %}">导出当前筛选 CSV</a></div>
+</form>
+{% if orders %}
+<div class="table-scroll">
+  <table class="table">
+    <thead><tr><th>订单号</th><th>套餐</th><th>金额</th><th>状态</th><th>时间</th></tr></thead>
+    <tbody>
+      {% for o in orders %}
+      <tr>
+        <td class="num"><a href="/orders/{{ o.order_id }}">{{ o.order_id }}</a></td>
+        <td>{{ o.plan_label }}</td>
+        <td class="num">¥{{ o.amount }}</td>
+        <td>{{ o.status_text }}</td>
+        <td class="num">{{ o.created_at }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+{# 记录为空（§3.11 第二类）：说明订单从哪来、以后在这里能做什么。 #}
+<section class="state" data-empty-state="no-orders">
+  <h2 class="state-title">{{ "没有符合筛选条件的订单" if order_filter_active else "还没有订单" }}</h2>
+  <p class="state-body">下单之后，订单号、金额与支付状态会出现在这里，可用于付款核对。
+    待支付的订单不会被丢掉，可以从支付结果页继续支付。</p>
+  <div class="state-actions">
+    <a class="plan-cta" href="/store">选购套餐 <span class="arr">→</span></a>
+  </div>
+</section>
+{% endif %}
+
+{% endif %}
+{% endblock %}

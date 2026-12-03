@@ -1,0 +1,154 @@
+{# 支付设置（``INTERFACE_DESIGN.md`` §4.7）：能力不变，只换成同一套设计系统。
+
+   密钥类字段沿用既有口径：值**从不回显**，只显示「已配置 / 未配置」；留空表示保留
+   原值，清除要显式勾选。写入走 ``x-payment-csrf``（与 ``admin_payments.py`` 同一套
+   HMAC），表单本身没有 method 属性 —— 提交由脚本走 fetch，不是浏览器原生提交。 #}
+{% extends "admin_base.html" %}
+
+{% set nav_active = 'payments' %}
+
+{% block admin_body %}
+<div class="admin-title">
+  <div>
+    <h1>支付设置</h1>
+    <p class="sub">选择收款渠道，保存后立即应用到结算页面，无需重启服务。</p>
+  </div>
+  <div class="meta">
+    <span class="badge" id="source">正在加载</span>
+  </div>
+</div>
+
+<div id="message" class="notice" role="status" aria-live="polite">正在读取支付配置…</div>
+<button class="btn btn-ghost btn-sm" id="retryLoad" type="button" hidden>重试加载</button>
+
+<form id="settingsForm" autocomplete="off">
+  <fieldset id="fields" disabled>
+    <section class="admin-card" style="margin-bottom:22px">
+      <div class="admin-panel-title">通用设置 · 人民币 CNY</div>
+      <div class="field">
+        <label for="payment_public_url">网站公网地址</label>
+        <input id="payment_public_url" type="url" placeholder="https://shop.example.com" maxlength="2048">
+        <div class="hint">填写用户访问本站的 HTTPS 地址，用于支付完成返回和异步通知。当前商城仅支持人民币结算。</div>
+      </div>
+    </section>
+
+    <div class="admin-split">
+      <section class="admin-card">
+        <div class="admin-panel-title">易支付</div>
+        <div class="admin-toolbar"><label><input id="enable_epay" type="checkbox"> 启用易支付</label></div>
+        <p class="admin-note">接入易支付商户，支持支付宝和微信支付。</p>
+        <div class="field">
+          <label for="epay_url">网关地址</label>
+          <input id="epay_url" type="url" placeholder="https://pay.example.com" maxlength="2048">
+          <div class="hint">填写基础地址，不包含 /submit.php。</div>
+        </div>
+        <div class="field">
+          <label for="epay_pid">商户 ID</label>
+          <input id="epay_pid" type="text" placeholder="商户 PID" maxlength="2048">
+        </div>
+        <div class="field">
+          <label for="epay_timezone">渠道完成时间的时区</label>
+          <input id="epay_timezone" type="text" placeholder="例如 Asia/Shanghai" maxlength="128">
+          <div class="hint">向支付网关确认后填写 IANA 时区。留空时仍记录收款，但成功时间待核实，暂不开通套餐。</div>
+        </div>
+        <div class="field">
+          <label for="epay_key">商户密钥 <span class="admin-note" id="epay_key_status"></span></label>
+          <input id="epay_key" type="password" autocomplete="new-password" maxlength="2048">
+          <div class="hint"><label><input type="checkbox" id="clear_epay_key"> 清除已保存的商户密钥</label></div>
+        </div>
+        <div class="field">
+          <label>支付方式</label>
+          <div class="admin-toolbar">
+            <label><input id="alipay" type="checkbox"> 支付宝</label>
+            <label><input id="wxpay" type="checkbox"> 微信支付</label>
+          </div>
+        </div>
+        <p class="admin-note">异步通知地址（下单时自动传入）<br><code id="epay_callback">填写网站公网地址后生成</code></p>
+      </section>
+
+      <section class="admin-card">
+        <div class="admin-panel-title">Stripe</div>
+        <div class="admin-toolbar"><label><input id="enable_stripe" type="checkbox"> 启用 Stripe</label></div>
+        <p class="admin-note">使用 Stripe Checkout 收银台收款。</p>
+        <div class="field">
+          <label for="stripe_secret_key">API 密钥 <span class="admin-note" id="stripe_secret_key_status"></span></label>
+          <input id="stripe_secret_key" type="password" autocomplete="new-password"
+                 placeholder="sk_… 或 rk_…" maxlength="2048">
+          <div class="hint"><label><input type="checkbox" id="clear_stripe_secret_key"> 清除已保存的 API 密钥</label></div>
+        </div>
+        <div class="field">
+          <label for="stripe_webhook_secret">Webhook 签名密钥 <span class="admin-note" id="stripe_webhook_secret_status"></span></label>
+          <input id="stripe_webhook_secret" type="password" autocomplete="new-password"
+                 placeholder="whsec_…" maxlength="2048">
+          <div class="hint"><label><input type="checkbox" id="clear_stripe_webhook_secret"> 清除已保存的签名密钥</label></div>
+        </div>
+        <p class="admin-note">
+          在 Stripe 后台添加 Webhook 端点<br><code id="stripe_callback">填写网站公网地址后生成</code><br>
+          订阅事件：<code>checkout.session.completed</code> / <code>checkout.session.async_payment_succeeded</code><br>
+          测试和正式环境需使用各自匹配的 API 密钥与 Webhook 签名密钥。
+        </p>
+      </section>
+    </div>
+
+    <div class="admin-toolbar" style="margin-top:22px; justify-content:space-between">
+      <span class="admin-note">
+        密钥留空表示保留原值。仅关闭渠道开关时，停止新下单，已创建订单仍可接收付款通知。<br>
+        更换商户或密钥前，请先处理未完成订单。
+      </span>
+      <span class="admin-actions">
+        <button class="btn btn-ghost btn-sm" type="button" id="reload">重新加载</button>
+        <button class="btn btn-sm" type="submit" id="save">保存设置</button>
+      </span>
+    </div>
+  </fieldset>
+</form>
+{% endblock %}
+
+{% block admin_scripts %}
+<script>
+(() => {
+  const base = {{ (('/' + api_prefix) if api_prefix else '') | tojson }};
+  const $ = id => document.getElementById(id);
+  const secrets = ['epay_key', 'stripe_secret_key', 'stripe_webhook_secret'];
+  let revision = '', csrf = '';
+  function message(text, kind = '') { $('message').textContent = text; $('message').className = kind === 'error' ? 'error' : 'notice'; }
+  function callbacks() {
+    const url = $('payment_public_url').value.trim().replace(/\/+$/, '');
+    $('epay_callback').textContent = url ? url + '/api/payment/epay/notify' : '填写网站公网地址后生成';
+    $('stripe_callback').textContent = url ? url + '/api/payment/stripe/webhook' : '填写网站公网地址后生成';
+  }
+  function apply(data) {
+    revision = data.revision; csrf = data.csrf_token;
+    ['payment_public_url', 'epay_url', 'epay_pid', 'epay_timezone'].forEach(k => $(k).value = data[k]);
+    ['epay', 'stripe'].forEach(k => $('enable_' + k).checked = data.payment_provider.split(',').includes(k));
+    ['alipay', 'wxpay'].forEach(k => $(k).checked = data.epay_methods.includes(k));
+    secrets.forEach(k => { $(k).value = ''; $('clear_' + k).checked = false; $(k).placeholder = data.secrets_configured[k] ? '已配置，留空保留' : '未配置，请填写'; $(k + '_status').textContent = data.secrets_configured[k] ? '已配置' : '未配置'; });
+    $('source').textContent = data.source === 'database' ? '后台配置 · 已保存' : '当前使用环境变量';
+    callbacks();
+  }
+  async function request(path, options = {}) {
+    const response = await fetch(base + '/admin/payments/' + path, {credentials: 'same-origin', cache: 'no-store', ...options});
+    if (response.status === 401) throw new Error('登录已过期，请返回管理后台重新登录');
+    let data; try { data = await response.json(); } catch { throw new Error('服务器响应异常，请稍后重试'); }
+    if (!response.ok) throw new Error(data.detail || '操作失败，请稍后重试');
+    return data;
+  }
+  async function load() {
+    $('fields').disabled = true;
+    try { apply(await request('data')); $('retryLoad').hidden = true; message('配置已加载。修改后点击「保存设置」生效。'); }
+    catch (error) { $('retryLoad').hidden = false; message(error.message, 'error'); }
+    finally { $('fields').disabled = !csrf; }
+  }
+  $('settingsForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    const payload = {revision, payment_currency: 'CNY', payment_provider: ['epay', 'stripe'].filter(k => $('enable_' + k).checked).join(','), epay_methods: ['alipay', 'wxpay'].filter(k => $(k).checked), clear_secrets: secrets.filter(k => $('clear_' + k).checked)};
+    ['payment_public_url', 'epay_url', 'epay_pid', 'epay_timezone', ...secrets].forEach(k => payload[k] = $(k).value);
+    $('fields').disabled = true;
+    try { apply(await request('save', {method:'POST', headers:{'Content-Type':'application/json', 'X-Payment-CSRF':csrf}, body:JSON.stringify(payload)})); message('支付设置已保存并生效。'); }
+    catch (error) { message(error.message, 'error'); }
+    finally { $('fields').disabled = false; }
+  });
+  $('retryLoad').addEventListener('click', load); $('reload').addEventListener('click', load); $('payment_public_url').addEventListener('input', callbacks); load();
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,31 @@
+/** Production proxy workbench smoke: one real probe, no route/data deletion. */
+const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),assert=require('node:assert/strict');
+const {launchBackgroundBrowser}=require(path.join(os.homedir(),'.codex/skills/playwright-skill/lib/background-browser.cjs'));
+const site=process.env.CHATSHARE_E2E_SITE||'https://chatshare.tv',prefix=process.env.CHATSHARE_ADMIN_PREFIX||'/h71zniu0qh';
+const out=path.resolve(process.env.CHATSHARE_E2E_OUTPUT||path.join(__dirname,'../../work/proxy-workspace/live'));fs.mkdirSync(out,{recursive:true,mode:0o700});
+(async()=>{const browser=await launchBackgroundBrowser();let page;const result={passed:false,checks:[]};try{
+  page=await browser.newPage({viewport:{width:1440,height:1000}});page.setDefaultTimeout(45000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(site+prefix+'/admin/login',{waitUntil:'domcontentloaded'});
+  const creds=JSON.parse(fs.readFileSync(path.join(os.homedir(),'.chatshare-ops/release-20260919/admin.json'),'utf8'));
+  await page.locator('#admin-password').fill(creds.password);await page.getByRole('button',{name:'登录后台',exact:true}).click();await page.waitForURL(site+prefix+'/admin');
+  await page.goto(site+prefix+'/admin/nodes',{waitUntil:'domcontentloaded'});await page.locator('.px-card').first().waitFor();
+  const data=await page.evaluate(async url=>await(await fetch(url)).json(),prefix+'/admin/api/nodes/workspace');
+  assert(data.rows.length>0);assert(data.rows.every(r=>r.unique_accounts===r.accounts.length));
+  const strings=x=>typeof x==='string'?[x]:x&&typeof x==='object'?Object.values(x).flatMap(strings):[];
+  assert(!strings(data).some(s=>/[a-z]+:\/\/[^:@\s]+:[^•*@\s]{4,}@/i.test(s)),'credential URL leaked');
+  assert.equal(Number(await page.locator('#px-summary strong').first().innerText()),data.rows.length);
+  result.checks.push('live fleet counts and identity aggregation; credential URLs masked');
+  await page.locator('#px-health').selectOption('healthy');assert.equal(await page.locator('.px-card').count(),Math.min(20,data.rows.filter(r=>r.health==='healthy').length));await page.locator('[data-action=reset]').click();
+  await page.locator('[data-action=view]').click();await page.locator('.px-table').waitFor();await page.locator('[data-action=view]').click();
+  const target=data.rows.find(r=>r.health==='healthy'&&r.admission==='yes');assert(target,'need a currently passing node for real probe');
+  await page.locator('#px-search').fill(target.id);await page.locator('.px-card [data-action=detail]').first().click();await page.locator('[data-tab=accounts]').click();await page.locator('[data-tab=history]').click();await page.locator('[data-close]').click();
+  const started=page.waitForResponse(r=>r.url().endsWith('/api/nodes/test')&&r.request().method()==='POST');await page.locator('.px-card [data-action=test]').click();const task=await(await started).json();assert(task.task_id);await page.locator('[data-close]').click();
+  await page.reload({waitUntil:'domcontentloaded'});await page.locator('.px-card').waitFor();await page.locator('[data-action=tasks]').click();
+  await page.waitForFunction(id=>[...document.querySelectorAll('.px-task')].some(t=>t.textContent.includes(id)&&t.textContent.includes('已完成')),task.task_id,{timeout:120000});
+  const completed=await page.evaluate(async url=>await(await fetch(url)).json(),prefix+'/admin/tasks/'+task.task_id);assert.equal(completed.status,'done');assert.equal(completed.done,1);assert.equal(completed.results[0].latency_state,'ok','real node probe should pass');
+  result.checks.push('real node probe passes; durable task survives page reload');
+  await page.screenshot({path:out+'/task-desktop.png'});await page.locator('[data-close]').click();await page.locator('[data-action=reset]').click();await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:out+'/desktop.png'});
+  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:out+'/mobile.png'});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  await page.locator('.px-card [data-action=detail]').first().click();await page.screenshot({path:out+'/mobile-detail.png'});assert.equal(await page.evaluate(()=>document.querySelector('#px-dialog').scrollWidth>innerWidth),false);assert.deepEqual(errors,[]);
+  result.checks.push('desktop/mobile views, filters and drawers without JS errors or page overflow');result.nodes=data.rows.length;result.passed=true;
+}catch(e){result.error=e.message.split('\n')[0];if(page)await page.screenshot({path:out+'/failure.png'}).catch(()=>{});throw e;}finally{fs.writeFileSync(out+'/results.json',JSON.stringify(result,null,2),{mode:0o600});await browser.close();}console.log(JSON.stringify(result));})().catch(e=>{console.error(e.message.split('\n')[0]);process.exitCode=1});

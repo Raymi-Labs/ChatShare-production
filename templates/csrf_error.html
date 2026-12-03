@@ -1,0 +1,9 @@
+{% extends "base_auth.html" %}
+{% block title %}表单已过期 · Chat-Share{% endblock %}
+{% block content %}
+<div class="brand"><span class="mark"></span>Chat-Share</div>
+<h1>表单已过期</h1>
+<p class="sub">这次提交没有通过来源校验，操作未生效。</p>
+<p class="sub">常见原因是页面停留太久，或从旧标签页重复提交。重新登录后再试一次即可。</p>
+<a class="btn btn-block" href="/signin">去登录</a>
+{% endblock %}

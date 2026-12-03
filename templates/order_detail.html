@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% from "reference_copy.html" import reference_copy, reference_copy_style, reference_copy_script %}
+{% block title %}订单详情 · Chat-Share{% endblock %}
+{% block content %}
+<div class="mono-label">订单详情</div>
+<h1>订单凭证</h1>
+<p class="lede">查看付款状态、金额与有效期。</p>
+
+{% if error %}<div class="error" style="max-width:760px">{{ error }}</div>{% endif %}
+
+<div class="receipt" aria-label="订单信息">
+  <div class="receipt-head">
+    <span class="brand"><span class="mark"></span>Chat-Share</span>
+    <span class="receipt-kind">订单凭证</span>
+  </div>
+  <table class="table receipt-table">
+    <tbody>
+      <tr><th scope="row">订单号</th><td class="mono">{% if not error %}{{ reference_copy(value.order_id, '复制订单号') }}{% else %}{{ value.order_id }}{% endif %}</td></tr>
+      <tr><th scope="row">套餐</th><td>{{ value.plan }}</td></tr>
+      <tr><th scope="row">金额</th><td class="num">¥{{ value.amount }}</td></tr>
+      <tr><th scope="row">下单时间</th><td class="num">{{ value.created }}</td></tr>
+      <tr><th scope="row">支付方式</th><td>{{ value.method }}</td></tr>
+      <tr><th scope="row">状态</th><td>{{ value.status }}</td></tr>
+      {% if state == 'success' %}
+      <tr><th scope="row">付款时间</th><td class="num">{{ value.paid }}</td></tr>
+      <tr><th scope="row">服务开始</th><td class="num">{{ value.service_start }}</td></tr>
+      <tr><th scope="row">有效期至</th><td class="num">{{ value.expires }}</td></tr>
+      {% endif %}
+    </tbody>
+  </table>
+  <div class="receipt-foot">
+    <span>金额以下单时为准。</span>
+    <span class="mono">一次付费，到期不自动扣费。</span>
+  </div>
+</div>
+
+{% if state == 'pending' %}
+{# 待支付订单在订单详情页也要能接着付（§3.1）：这是「支付方式管理」的替代品。 #}
+<div class="summary order-actions">
+  <div>
+    <div class="mono-label">等待支付</div>
+    <p class="muted" style="margin:6px 0 0">这张订单还没有收到付款确认，权益尚未开通。在有效时间内完成支付，金额与套餐不会变动。</p>
+  </div>
+  <form method="post" action="/api/payment/resume">
+    {{ csrf_field() }}
+    <input type="hidden" name="order_id" value="{{ order_id }}">
+    <button class="btn" type="submit">继续支付</button>
+  </form>
+</div>
+{% elif state == 'success' %}
+<div class="summary order-actions">
+  <div>
+    <div class="mono-label">支付已确认</div>
+    <p class="muted" style="margin:6px 0 0">套餐有效期至 {{ value.expires }}。同档续费会在当前到期时间上顺延，跨档购买各自独立计算。</p>
+  </div>
+  <a class="btn" href="/dashboard">进入 ChatGPT</a>
+</div>
+{% elif state == 'failed' %}
+<div class="summary order-actions">
+  <div>
+    <div class="mono-label">订单已结束</div>
+    <p class="muted" style="margin:6px 0 0">这张订单没有收到付款，权益不会开通。需要这份套餐可以重新支付，金额按当前定价生成新的订单。</p>
+  </div>
+  <a class="btn" href="{{ retry_url }}">重新支付</a>
+</div>
+{% else %}
+{# 退款处理中 / 已退款 / 状态待确认：**不给**重新支付入口 —— 这些单收过钱，
+   再引导一次下单是在诱导重复购买。只保留客服与返回。 #}
+<div class="summary order-actions">
+  <div>
+    <div class="mono-label">{{ result_title }}</div>
+    <p class="muted" style="margin:6px 0 0">{{ result_description }}</p>
+  </div>
+  <a class="btn" href="{{ support_url }}">联系客服</a>
+</div>
+{% endif %}
+
+<div class="order-tools">
+  <a class="btn btn-ghost" href="javascript:window.print()">打印凭证</a>
+  <a class="btn btn-ghost" href="/wallet">返回套餐与订单</a>
+  <a class="btn btn-ghost" href="/store">继续选购</a>
+</div>
+
+<div class="divider"></div>
+<p class="muted order-support">
+  对这笔订单有疑问（金额、有效期、退款）？
+  请先记下订单号 <span class="mono">{{ order_id }}</span>，再通过<a href="{{ support_url }}">帮助与客服</a>联系我们。
+</p>
+
+{{ reference_copy_script() }}
+{% endblock %}
+{% block extra_css %}
+{{ reference_copy_style() }}
+.receipt { border: 1px solid var(--black); border-radius: 0; padding: 26px 24px 20px; max-width: 760px; }
+.receipt-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--black); padding-bottom: 14px; margin-bottom: 4px; }
+.receipt-head .brand { font-size: 16px; }
+.receipt-kind { font-family: var(--mono); font-size: 11px; color: var(--gray); letter-spacing: 0.08em; text-transform: uppercase; }
+.receipt-table th { width: 132px; padding-left: 0; text-transform: none; letter-spacing: 0.04em; }
+.receipt-table td { font-size: 15px; }
+.receipt-foot { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 12px; display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; color: var(--gray); font-size: 12px; }
+.order-actions { margin-top: 30px; max-width: 760px; }
+.order-actions form { display: inline; }
+.order-tools { display: flex; flex-wrap: wrap; gap: 0; margin-top: 24px; max-width: 760px; }
+.order-tools .btn { border-right: none; }
+.order-tools .btn:last-child { border-right: 1px solid var(--black); }
+.order-support { font-size: 13px; max-width: 760px; }
+.order-support a { color: var(--black); }
+@media (max-width: 620px) {
+  .receipt { padding: 20px 16px 16px; }
+  .receipt-table th { width: 96px; }
+  .order-tools { flex-direction: column; align-items: stretch; }
+  .order-tools .btn { border-right: 1px solid var(--black); border-bottom: none; min-height: 44px; }
+  .order-tools .btn:last-child { border-bottom: 1px solid var(--black); }
+}
+/* 可打印形态：屏幕上仍是同一条页面，打印时去掉导航与操作按钮，只留凭证本身。 */
+@media print {
+  .nav, .order-tools, .order-actions, .lede, .order-support, .divider, .mono-label, h1 { display: none; }
+  body { background: #fff; }
+  .page { padding: 0; max-width: none; }
+  .receipt { border-color: #000; max-width: none; }
+  .receipt-table th, .receipt-table td { padding-top: 8px; padding-bottom: 8px; }
+}
+{% endblock %}

@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chat Share · 公益试运营</title><link rel="stylesheet" href="/static/public.css?v=d3bcffce61"><script src="/static/public-entry.js" defer></script><script src="/static/public-queue.js" defer></script></head>
+<body><header><a href="/">Chat Share</a><span>公益试运营</span></header>
+<main><div class="eyebrow">分享资源，自由探索</div><h1>打开，就开始聊。</h1>
+<p class="intro">无需注册或购买。选择 Free、Plus 或 Pro，有空位即可进入。资源共享，繁忙时请稍后再试。</p>
+{% if queue_enabled %}<p><a href="#queue-title">暂时满员？预约空位邮件通知 ↓</a></p>{% endif %}
+{% if message %}<div role="status" class="notice">{{ message }}{% if request_id %}<br><small>诊断编号：{{ request_id }}</small>{% endif %}<br><a href="/">刷新容量</a></div>{% endif %}
+{% if resume %}<form method="post" action="/resume/{{ resume }}"><button type="submit" class="secondary">继续原对话</button></form>{% endif %}
+{% if fresh_tier %}<form method="post" action="/enter/{{ fresh_tier }}?fresh=true"><button type="submit" class="secondary">另开 {{ fresh_tier.title() }} 新对话</button></form>{% endif %}
+<div id="entry-status" role="status" aria-live="polite"></div><noscript><p>请启用 JavaScript，以安全保留同一浏览器的匿名身份。</p></noscript>
+<div class="tiers">{% for tier, value in capacity.items() %}<article><h2>{{ tier.title() }}</h2><span class="number">{{ value.free }}</span><span class="muted"> / {{ value.total }} 席空余</span>
+<form method="post" action="/enter/{{ tier }}"><button type="submit" {% if value.free == 0 and tier not in held %}disabled{% endif %}>{% if tier in held %}继续使用 {{ tier.title() }}{% elif value.free == 0 %}暂时满员，请刷新{% else %}进入 {{ tier.title() }}{% endif %}</button></form>
+{% if tier in held %}<form method="post" action="/release/{{ held[tier] }}"><button type="submit" class="secondary">释放席位</button></form>{% endif %}</article>{% endfor %}</div>
+{% if queue_enabled %}<section class="queue-panel" aria-labelledby="queue-title"><div><span class="eyebrow">不用一直刷新</span><h2 id="queue-title">满员了？有空位时通知你。</h2><p>Plus、Pro 支持邮件预约，Free 请刷新查看空位。邮箱确认后按顺序预约。轮到你时，席位会保留10分钟；不注册、不绑定聊天历史。</p></div><form id="queue-form"><div class="queue-fields"><label>通知邮箱<input name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required></label><label>预约档位<select name="tier"><option value="plus">Plus</option><option value="pro">Pro</option></select></label><button type="submit">预约空位通知</button></div><p id="queue-status" role="status" aria-live="polite"></p><small>请先点击邮件确认入队。预约7天有效，可随时通过邮件取消。提交的邮箱将存档，用于预约及公益服务重要通知；取消预约不会删除邮箱档案。</small></form></section>{% else %}<section class="queue-panel"><h2>空位邮件预约</h2><p>邮件预约暂未开放，请稍后刷新查看空位。</p></section>{% endif %}
+<footer>你的历史仅在当前浏览器身份下可见。清除 Cookie 或更换设备后，不承诺找回。<br>连续 15 分钟无业务活动且没有进行中任务时释放席位，历史保留。<br>Chat Share 独立运营，非 OpenAI 官方网站。</footer></main></body></html>

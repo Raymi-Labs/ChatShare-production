@@ -1,0 +1,285 @@
+{# 订单与支付（``INTERFACE_DESIGN.md`` §4.7）：订单运营与权益处理入口。
+
+   这一页**不新增任何真相源**：状态与金额原样来自订单表，异常标记是审计记录，
+   补单走 ``utils.payment_*``，退款迁移至具体权益预览。前端只做筛选、展示与触发。 #}
+{% extends "admin_base.html" %}
+
+{% set nav_active = 'orders' %}
+
+{% block extra_css %}{{ super() }}
+#exportOrders[hidden] { display: none; }
+{% endblock %}
+
+{% block admin_body %}
+<div class="admin-title">
+  <div>
+    <h1>订单与支付</h1>
+    <p class="sub">查询订单、核对支付，处理异常。</p>
+  </div>
+  <div class="meta">
+    <button class="btn btn-ghost btn-sm" id="reconcileBtn" type="button">立即对账</button>
+  </div>
+</div>
+
+<div class="admin-toolbar">
+  <select id="statusFilter" aria-label="按状态筛选">
+    <option value="">全部状态</option>
+    <option value="pending">待支付</option>
+    <option value="paid">已支付</option>
+    <option value="refunding">退款处理中</option>
+    <option value="refunded">已退款</option>
+    <option value="failed">失败</option>
+    <option value="expired">已过期</option>
+  </select>
+  <input id="keyword" type="search" placeholder="订单号 / 邮箱 / 套餐 ID" aria-label="关键字">
+  <button class="btn btn-sm" id="searchBtn" type="button">筛选</button>
+  <a class="btn btn-ghost btn-sm" id="exportOrders" href="{{ ('/' ~ api_prefix if api_prefix else '') }}/admin/api/orders/export.csv" title="导出全部匹配订单，不限列表当前显示行数" hidden>导出 CSV</a>
+  <span class="admin-note">
+    共 <span class="admin-stat" id="orderTotal">--</span> 张
+    <span id="scanNote"></span>
+    · 异常标记 <span class="admin-stat" id="flaggedCount">--</span>
+    <span id="reconcileNote"></span>
+  </span>
+</div>
+
+<div class="admin-split">
+  <section>
+    <table class="table">
+      <thead>
+        <tr>
+          <th>订单号</th><th>用户</th><th>套餐</th><th>金额</th>
+          <th>渠道</th><th>状态</th><th>创建</th>
+        </tr>
+      </thead>
+      <tbody id="ordersTable">
+        <tr><td colspan="7" class="admin-empty">加载中…</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <div class="admin-panel-title">订单详情</div>
+    <p class="admin-note" id="detailHint">点击左侧任意订单查看详情、审计链与可执行动作。</p>
+    <div id="detailBody" hidden></div>
+  </section>
+</div>
+{% endblock %}
+
+{% block admin_scripts %}
+<script>
+    const basePath = {{ (('/' ~ api_prefix ~ '/admin') if api_prefix else '/admin') | tojson }};
+    const FLAG_LABELS = {
+        amount_mismatch: '金额不符',
+        payment_lost: '回调/支付丢失',
+        account_issue: '账号派发异常',
+        user_dispute: '用户申诉',
+        other: '其它',
+    };
+    const STATUS_LABELS = {
+        pending: '待支付', paid: '已支付', failed: '失败', expired: '已过期',
+        refunding: '退款处理中', refunded: '已退款',
+    };
+    // 终态用灰徽章，进行中的用实边框徽章：形状与文案区分，不靠色相（§2.3）。
+    const TERMINAL_STATUS = { failed: 1, expired: 1, refunded: 1 };
+    let currentOrder = null;
+    let listRevision = 0;
+
+    function esc(value) {
+        return String(value === null || value === undefined ? '' : value)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function badge(row) {
+        const cls = 'badge' + (TERMINAL_STATUS[row.status] ? ' badge--muted' : '');
+        return `<span class="${cls}">${esc(row.status_label)}</span>`;
+    }
+
+    async function api(path, options) {
+        const response = await fetch(basePath + path, Object.assign({headers: {'Content-Type': 'application/json'}}, options || {}));
+        const body = await response.json().catch(function () { return {}; });
+        if (!response.ok) {
+            throw new Error(body.detail || ('请求失败 (' + response.status + ')'));
+        }
+        return body;
+    }
+
+    function renderRows(rows) {
+        const table = document.getElementById('ordersTable');
+        if (!rows.length) {
+            table.innerHTML = '<tr><td class="admin-empty" colspan="7">没有符合条件的订单</td></tr>';
+            return;
+        }
+        table.innerHTML = rows.map(function (row) {
+            const flag = row.flag
+                ? `<span class="admin-flag">${esc(FLAG_LABELS[row.flag.code] || row.flag.code)}</span>`
+                : '';
+            return `<tr data-order-id="${esc(row.order_id)}">
+                <td class="mono">${esc(row.order_id)} ${flag}</td>
+                <td>${esc(row.email)}</td>
+                <td>${esc(row.plan_label)}</td>
+                <td class="mono">${esc(row.amount)} ${esc(row.currency)}</td>
+                <td class="muted">${esc(row.provider || '—')}<br>${esc(row.method || '')}</td>
+                <td>${badge(row)}</td>
+                <td class="muted mono">${esc(row.created_on)}</td>
+            </tr>`;
+        }).join('');
+        table.querySelectorAll('tr[data-order-id]').forEach(function (tr) {
+            tr.addEventListener('click', function () { loadDetail(tr.dataset.orderId); });
+        });
+    }
+
+    async function loadOrders() {
+        const revision = ++listRevision;
+        const status = document.getElementById('statusFilter').value;
+        const keyword = document.getElementById('keyword').value.trim();
+        const query = new URLSearchParams({status: status, q: keyword}).toString();
+        try {
+            const body = await api('/orders/data?' + query);
+            if (revision !== listRevision) { return; }
+            renderRows(body.orders || []);
+            document.getElementById('orderTotal').textContent = body.total;
+            document.getElementById('scanNote').textContent =
+                body.scan_limit ? '（扫描最近 ' + body.scan_limit + ' 张）' : '';
+            document.getElementById('flaggedCount').textContent =
+                (body.orders || []).filter(function (row) { return !!row.flag; }).length;
+            document.getElementById('reconcileNote').textContent = '';
+            // Export the last successfully displayed filters, not unsubmitted inputs.
+            const exportLink = document.getElementById('exportOrders');
+            exportLink.href = basePath + '/api/orders/export.csv?' + query;
+            exportLink.hidden = false;
+        } catch (error) {
+            if (revision !== listRevision) { return; }
+            document.getElementById('reconcileNote').textContent = error.message;
+        }
+    }
+
+    function trailHtml(events) {
+        if (!events.length) { return '<p class="admin-empty">暂无审计记录</p>'; }
+        return '<ul>' + events.map(function (event) {
+            const detail = Object.keys(event.detail || {}).map(function (key) {
+                return key + '=' + esc(event.detail[key]);
+            }).join(' ');
+            return `<li class="admin-event">
+                <div class="admin-event-head">
+                    <span class="admin-event-kind">${esc(event.action)}</span>
+                    <span class="admin-event-time">${esc(event.at_on)}</span>
+                </div>
+                <div class="admin-event-body">${detail}</div>
+            </li>`;
+        }).join('') + '</ul>';
+    }
+
+    async function loadDetail(orderId) {
+        try {
+            const body = await api('/orders/detail?order_id=' + encodeURIComponent(orderId));
+            currentOrder = body.order;
+        } catch (error) {
+            document.getElementById('detailHint').textContent = error.message;
+            return;
+        }
+        const order = currentOrder;
+        document.getElementById('detailHint').hidden = true;
+        const flagOptions = Object.keys(FLAG_LABELS).map(function (code) {
+            return `<option value="${code}">${FLAG_LABELS[code]}</option>`;
+        }).join('');
+        const detailBody = document.getElementById('detailBody');
+        detailBody.hidden = false;
+        detailBody.innerHTML = `
+            <div class="admin-detail">
+                <div class="admin-event-head">
+                    <span class="mono">${esc(order.order_id)}</span>
+                    ${badge(order)}
+                </div>
+                <dl>
+                    <dt>用户</dt><dd>${esc(order.email)}</dd>
+                    <dt>套餐</dt><dd>${esc(order.plan_label)}</dd>
+                    <dt>计费周期</dt><dd>${esc(order.billing_cycle_label || order.billing_cycle || '—')} · ${esc(order.billing_days || '—')} 天</dd>
+                    <dt>周期单价</dt><dd>${order.unit_price === null || order.unit_price === undefined ? '—' : esc(order.unit_price) + ' ' + esc(order.currency || '')}</dd>
+                    <dt>金额</dt><dd>${esc(order.amount)} ${esc(order.currency)}</dd>
+                    <dt>渠道</dt><dd>${esc(order.provider || '—')} / ${esc(order.method || '—')}</dd>
+                    <dt>创建</dt><dd>${esc(order.created_on)}</dd>
+                    <dt>到期</dt><dd>${esc(order.expires_on || '—')}</dd>
+                    <dt>渠道流水</dt><dd>${order.channel_transaction_known ? '已记录' : '无记录'}</dd>
+                    <dt>权益生效中</dt><dd>${
+                        order.entitlement_active === null ? '未知' : (order.entitlement_active ? '是' : '否')}</dd>
+                </dl>
+                ${order.flag ? `<p class="admin-note">异常标记：${esc(FLAG_LABELS[order.flag.code] || order.flag.code)}</p>` : ''}
+            </div>
+            <div class="admin-actions">
+                <button class="btn btn-sm" id="fulfilBtn" type="button" ${order.fulfillable ? '' : 'disabled'}>手工补单</button>
+                <a class="btn btn-sm btn-ghost" href="${esc(basePath + '/entitlement-ops?' + new URLSearchParams({query: order.order_id}))}">预览并处理权益</a>
+            </div>
+            <div class="admin-actions">
+                <select id="flagCode" aria-label="异常原因">${flagOptions}</select>
+                <button class="btn btn-sm btn-ghost" id="flagBtn" type="button">标记异常</button>
+            </div>
+            <div id="actionResult" hidden></div>
+            <div class="admin-sub">审计链</div>
+            ${trailHtml(order.audit_trail || [])}`;
+        document.getElementById('fulfilBtn').addEventListener('click', doFulfil);
+        document.getElementById('flagBtn').addEventListener('click', doFlag);
+    }
+
+    function showResult(message, ok) {
+        const box = document.getElementById('actionResult');
+        box.className = ok ? 'notice' : 'error';
+        box.textContent = message;
+        box.hidden = false;
+    }
+
+    async function post(path, payload) {
+        return api(path, {method: 'POST', body: JSON.stringify(payload)});
+    }
+
+    async function doFulfil() {
+        if (!currentOrder) { return; }
+        const ok = window.confirm('确认手工补单 ' + currentOrder.order_id + '？\n\n' +
+            '只有在你能独立确认这笔钱确实到账时才继续。该操作会写入 source=manual 的审计记录。');
+        if (!ok) { return; }
+        try {
+            const body = await post('/orders/fulfil', {order_id: currentOrder.order_id, confirm: true});
+            const result = body.result || {};
+            showResult('补单结论：' + result.status + '（' + (result.reason || '') + '）', result.status === 'settled');
+        } catch (error) {
+            showResult(error.message, false);
+        }
+        await loadOrders();
+        await loadDetail(currentOrder.order_id);
+    }
+
+    async function doFlag() {
+        if (!currentOrder) { return; }
+        const code = document.getElementById('flagCode').value;
+        try {
+            await post('/orders/flag', {order_id: currentOrder.order_id, code: code});
+            showResult('已标记：' + (FLAG_LABELS[code] || code), true);
+        } catch (error) {
+            showResult(error.message, false);
+        }
+        await loadOrders();
+        await loadDetail(currentOrder.order_id);
+    }
+
+    document.getElementById('reconcileBtn').addEventListener('click', async function () {
+        const note = document.getElementById('reconcileNote');
+        note.textContent = '对账中…';
+        try {
+            const body = await post('/orders/reconcile', {});
+            const summary = body.summary || {};
+            note.textContent = '本轮：确认 ' + (summary.confirmed || 0) + ' / 结算 ' + (summary.settled || 0) +
+                ' / 作废 ' + (summary.expired || 0) + ' / 异常 ' + (summary.anomaly || 0) +
+                ' / 失败 ' + (summary.errors || 0);
+        } catch (error) {
+            note.textContent = error.message;
+        }
+        await loadOrders();
+    });
+
+    document.getElementById('searchBtn').addEventListener('click', loadOrders);
+    document.getElementById('keyword').addEventListener('keydown', function (event) {
+        if (event.key === 'Enter') { loadOrders(); }
+    });
+    loadOrders();
+</script>
+{% endblock %}

@@ -1,0 +1,68 @@
+{% extends "admin/base.html" %}
+{% block title %}总览{% endblock %}
+{% block body %}
+
+<div class="card">
+  <h2>① 要你处理的事</h2>
+  {% if home.todo %}
+    <table>
+      <tr><th>类型</th><th>对象</th><th>说明</th><th>时间</th></tr>
+      {% for item in home.todo %}
+        <tr>
+          <td><span class="pill warn">{{ item.kind }}</span></td>
+          <td><code>{{ item.subject }}</code></td>
+          <td>{{ item.detail }}</td>
+          <td class="muted">{{ item.created_at | moment }}</td>
+        </tr>
+      {% endfor %}
+    </table>
+  {% else %}
+    <p class="empty">没有待办。</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>② 车队健康</h2>
+  <table>
+    <tr><th>状态</th><th>号数</th><th>影响付费乘客</th><th>影响试用</th></tr>
+    {% for row in home.fleet %}
+      <tr>
+        <td>
+          {% if row.status == 'normal' %}<span class="pill good">正常</span>
+          {% elif row.status == 'busy' %}<span class="pill warn">繁忙</span>
+          {% else %}<span class="pill bad">{{ row.status }}</span>{% endif %}
+        </td>
+        <td>{{ row.accounts }}</td>
+        <td>{{ row.passengers }}</td>
+        <td>{{ row.trials }}</td>
+      </tr>
+    {% endfor %}
+  </table>
+  <p class="muted">状态读的是状态卡（方案 1.4），打开这个页面不会去探测上游。</p>
+</div>
+
+<div class="card">
+  <h2>③ 近 24 小时</h2>
+  <table>
+    <tr><th>新注册</th><th>首次用完一条对话</th><th>付款笔数</th><th>金额</th></tr>
+    <tr>
+      <td>{{ home.business.signups }}</td>
+      <td>{{ home.business.first_chats }}</td>
+      <td>{{ home.business.payments }}</td>
+      <td>{{ home.business.revenue_minor | money }}</td>
+    </tr>
+  </table>
+  <p class="muted">「首次用完一条对话」不含付费席位用户——他们走的是席位不扣体验次数，
+     所以这个数是「有多少新人真的用上了」，不是活跃用户数。</p>
+</div>
+
+<div class="card">
+  <h2>④ 事故提示</h2>
+  {% if home.incidents %}
+    {% for line in home.incidents %}<p class="err">{{ line }}</p>{% endfor %}
+  {% else %}
+    <p class="empty">没有正在进行的事故。</p>
+  {% endif %}
+</div>
+
+{% endblock %}

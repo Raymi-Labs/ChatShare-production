@@ -1,0 +1,9 @@
+{% extends "base_auth.html" %}
+{% block title %}{{ error_title }} · Chat-Share{% endblock %}
+{% block content %}
+<div class="brand"><span class="mark"></span>Chat-Share</div>
+<div class="mono-label">{{ error_code }}</div>
+<h1>{{ error_title }}</h1>
+<p class="muted">请返回套餐入口重试。如果问题持续，请通过下方客服入口联系我们。</p>
+<a class="btn" href="/dashboard">返回概览</a>
+{% endblock %}

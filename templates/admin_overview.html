@@ -1,0 +1,278 @@
+{# 系统总览（``INTERFACE_DESIGN.md`` §4.1）：运营者打开的第一页。
+   四组计数 + 告警条 + 三块面板（实时吞吐 / 拒绝原因分布 / 近期事件）。
+
+   页面完全服务端渲染：没有 CDN、没有图表库、没有前端模板。数字全部来自
+   ``gateway/admin.py`` 里那份只读快照（见 ``_collect_overview``），取不到的
+   一律写「不可用」而不是填 0 —— 面板上的 0 会被读成「一切正常」。 #}
+{% extends "admin_base.html" %}
+
+{% set event_kinds = {
+  'circuit_open': '熔断', 'account_dead': '死号', 'denial': '拒绝',
+  'node_degraded': '节点降级', 'node_unusable': '节点不可用',
+  'migration': '账号迁移', 'evacuation': '账号迁出',
+} %}
+
+{# 时间跨度：不足两分钟就按秒写。四舍五入到「0.0 分钟」等于没写。 #}
+{% macro duration(seconds) -%}
+{%- if seconds is none -%}—
+{%- elif seconds < 120 -%}{{ seconds|round(0)|int }} 秒
+{%- else -%}{{ (seconds / 60)|round(1) }} 分钟
+{%- endif -%}
+{%- endmacro %}
+
+{% block extra_css %}
+{{ super() }}
+.funnel-section { border-top:1px solid var(--line); margin:28px 0; padding-top:24px; }
+.funnel-section h2 { font-size:20px; margin:0 0 12px; }
+.funnel-form { display:flex; flex-wrap:wrap; gap:16px; align-items:end; margin:18px 0; }
+.funnel-form label { display:block; color:var(--gray); font-size:13px; margin-bottom:6px; }
+.funnel-form input { font:inherit; min-height:44px; padding:9px 12px; background:var(--white); color:var(--ink); border:1px solid var(--line); }
+.funnel-form .btn { min-height:44px; }
+.funnel-counts { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:20px; margin:20px 0; }
+.funnel-section [hidden] { display:none; }
+.funnel-counts dt { color:var(--gray); font-size:13px; }.funnel-counts dd { margin:6px 0 0; font-size:28px; font-variant-numeric:tabular-nums; }
+@media(max-width:640px) { .funnel-counts { grid-template-columns:1fr 1fr; }.funnel-form>div,.funnel-form input { width:100%; } }
+{% endblock %}
+
+{% block admin_body %}
+<div class="admin-title">
+  <div>
+    <h1>系统总览</h1>
+    <p class="sub">供给、服务状态与待处理事项。</p>
+  </div>
+  <div class="meta">
+    采集于 {{ generated_at }}<br>
+    antiban {{ '已启用' if overview.antiban_enabled else '未启用' }}
+  </div>
+</div>
+
+{# ---------------------------------------------------------------- 告警条 #}
+{% if overview.alerts %}
+<div class="admin-alerts">
+  {% for alert in overview.alerts %}
+  <div class="admin-alert {% if alert.level == 'info' %}admin-alert--info{% endif %}">
+    <span class="shape">{% if alert.level == 'info' %}○{% else %}■{% endif %}</span>
+    <span>{{ alert.text }}</span>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+{# 无告警也要有一行：空着的区域与「这块区域还没接上」在页面上长得一样。 #}
+<div class="admin-alerts">
+  <div class="admin-alert admin-alert--info">
+    <span class="shape">●</span><span>当前无待处理告警</span>
+  </div>
+</div>
+{% endif %}
+
+{# ---------------------------------------------------------------- 四组计数 #}
+<div class="admin-actions"><a class="btn" href="{{ admin_root }}/pool">管理号池</a><a class="btn btn-ghost" href="{{ admin_root }}/capacity">查看可售容量</a><a class="btn btn-ghost" href="{{ admin_root }}/entitlement-ops">处理用户权益</a></div>
+<div class="admin-counters">
+  <div class="admin-counter">
+    <div class="admin-counter-k">账号</div>
+    <div class="admin-counter-v">
+      {% if overview.seats.available %}
+        <span class="st"><span class="num">{{overview.seats.accounts.healthy}}</span>正常</span>
+        <span class="st"><span class="num">{{overview.seats.accounts.attention}}</span>需要关注</span>
+        <span class="st st--muted"><span class="num">{{overview.seats.accounts.total}}</span>在役</span>
+      {% else %}<span class="st st--muted">号池数据暂不可用</span>{% endif %}
+    </div>
+  </div>
+
+  <div class="admin-counter">
+    <div class="admin-counter-k">节点</div>
+    <div class="admin-counter-v">
+      {% if overview.nodes.available %}
+        <span class="st"><span class="shape">●</span><span class="num">{{ overview.nodes.healthy }}</span>健康</span>
+        <span class="st"><span class="shape">◐</span><span class="num">{{ overview.nodes.degraded }}</span>降级</span>
+        <span class="st st--muted"><span class="shape">○</span><span class="num">{{ overview.nodes.unusable }}</span>不可用</span>
+        <span class="st st--muted"><span class="num">{{ overview.nodes.total }}</span>在册</span>
+      {% else %}
+        <span class="st st--muted">不可用（{{ overview.nodes.reason }}）</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="admin-counter">
+    <div class="admin-counter-k">席位</div>
+    <div class="admin-counter-v">
+      {% if overview.seats.available %}
+        <span class="st"><span class="shape">●</span><span class="num">{{ overview.seats.occupied }}</span>占位</span>
+        <span class="st"><span class="shape">○</span><span class="num">{{ overview.seats.vacant }}</span>现有可售余位</span><span class="st"><span class="num">{{overview.seats.idle}}</span>空闲账号</span>
+      {% else %}
+        <span class="st st--muted"><span class="shape">○</span><span class="num">—</span>号池数据不可用（{{ overview.seats.reason }}）</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="admin-counter">
+    <div class="admin-counter-k">请求</div>
+    <div class="admin-counter-v">
+      {% if overview.requests.available %}
+        <span class="st"><span class="shape">●</span>通过率 <span class="num">{{ '%.1f'|format(overview.requests.pass_rate * 100) }}%</span></span>
+        <span class="st st--muted"><span class="shape">○</span>拒绝率 <span class="num">{{ '%.1f'|format(overview.requests.denial_rate * 100) }}%</span></span>
+        <span class="st st--muted">
+          {% if overview.requests.basis == 'window' %}
+            近 {{ duration(overview.requests.span_s) }}（{{ overview.requests.attempts }} 次准入）
+          {% else %}
+            进程累计（{{ overview.requests.attempts }} 次准入 · 采样点不足，尚不能算窗口）
+          {% endif %}
+        </span>
+      {% else %}
+        <span class="st st--muted">不可用（{{ overview.requests.reason }}）</span>
+      {% endif %}
+    </div>
+  </div>
+</div>
+<p class="admin-note" style="margin-top:12px">
+  死号数取自熔断死号登记，可能包含已经移出号池的账号，因此它与其余四档之和不等于「在册」。
+</p>
+
+<details class="funnel-section" aria-labelledby="funnel-heading" data-funnel><summary id="funnel-heading">首次注册、体验与付款</summary>
+
+  <p class="admin-note">按用户去重，分别统计首次注册、首次试用提交、首次成功交付和首次已验证付款。各阶段只计算首次事件落在所选时间内的人数；续费与重复体验不重复计数。这不是同一批注册用户的转化率，各列不能相除。</p>
+  <form class="funnel-form" id="funnel-form">
+    <div><label for="funnel-since">开始日期</label><input id="funnel-since" name="since" type="date" required></div>
+    <div><label for="funnel-until">结束日期（不含当天）</label><input id="funnel-until" name="until" type="date" required></div>
+    <button class="btn" type="submit">查看统计</button>
+  </form>
+  <p class="admin-note">日期按本浏览器当地时间转换。以首次事件时间为准，不按注册批次筛选。</p>
+  <p id="funnel-state" role="status" aria-live="polite">正在读取首次事件统计…</p>
+  <dl class="funnel-counts" id="funnel-counts" hidden>
+    {% for key,label in [('registered','首次注册'),('trial_started','首次试用提交'),('trial_succeeded','首次成功交付'),('first_paid','首次验证付款')] %}
+    <div><dt>{{ label }}</dt><dd data-funnel-count="{{ key }}">—</dd></div>
+    {% endfor %}
+  </dl>
+  <p class="admin-note" id="funnel-unknown" hidden>存在历史事件时间缺失。缺失记录无法归入日期窗口；首次时间不确定的用户不计入对应阶段。未用最后更新时间补造事件，已确认人数可能小于历史实际人数。</p>
+</details>
+<script>
+(function () {
+  const form = document.getElementById('funnel-form');
+  const since = document.getElementById('funnel-since');
+  const until = document.getElementById('funnel-until');
+  const state = document.getElementById('funnel-state');
+  const counts = document.getElementById('funnel-counts');
+  const unknown = document.getElementById('funnel-unknown');
+  const url = new URL(location.href);
+  const dateText = date => date.getFullYear() + '-' + String(date.getMonth()+1).padStart(2,'0') + '-' + String(date.getDate()).padStart(2,'0');
+  const end = new Date(); end.setHours(0,0,0,0); end.setDate(end.getDate()+1);
+  const start = new Date(end); start.setDate(start.getDate()-30);
+  since.value = url.searchParams.get('funnel_since') || dateText(start);
+  until.value = url.searchParams.get('funnel_until') || dateText(end);
+  let sequence = 0;
+  async function load() {
+    const current = ++sequence;
+    counts.hidden = true; unknown.hidden = true;
+    if (!form.reportValidity()) return;
+    const sinceDate = since.value, untilDate = until.value;
+    const low = Math.floor(new Date(sinceDate+'T00:00:00').getTime()/1000);
+    const high = Math.floor(new Date(untilDate+'T00:00:00').getTime()/1000);
+    if (!Number.isFinite(low) || !Number.isFinite(high) || high <= low) {
+      state.textContent = '请选择有效日期，结束日期应晚于开始日期。'; return;
+    }
+    state.textContent = '正在读取首次事件统计…';
+    url.searchParams.set('funnel_since',sinceDate); url.searchParams.set('funnel_until',untilDate);
+    history.replaceState(null,'',url);
+    try {
+      const response = await fetch({{ (admin_root ~ '/api/funnel') | tojson }}+'?'+new URLSearchParams({since:low,until:high}), {credentials:'same-origin',cache:'no-store'});
+      if (!response.ok) throw new Error('unavailable');
+      const value = await response.json();
+      if (current !== sequence) return;
+      if (value.window.basis !== 'first_event') throw new Error('invalid basis');
+      counts.querySelectorAll('[data-funnel-count]').forEach(node => {
+        const count = value.counts[node.dataset.funnelCount];
+        if (!Number.isSafeInteger(count) || count < 0) throw new Error('invalid count');
+        node.textContent = count.toLocaleString();
+      });
+      counts.hidden = false; unknown.hidden = value.unknown_history !== true;
+      state.textContent = '已读取 '+sinceDate+' 至 '+untilDate+'（不含结束日）的首次事件人数。';
+    } catch (_) {
+      if (current !== sequence) return;
+      counts.hidden = true; unknown.hidden = true;
+      state.textContent = '暂时无法读取统计，请检查管理员登录状态后重试。这不代表人数为零。';
+    }
+  }
+  form.addEventListener('submit', event => { event.preventDefault(); load(); });
+  load();
+})();
+</script>
+
+{# ---------------------------------------------------------------- 三块面板 #}
+<div class="admin-panels">
+  {# 实时吞吐。折线由服务端算坐标，模板不引任何图表库（§2.2 关键路径零外网依赖）。 #}
+  <section>
+    <div class="admin-panel-title">实时吞吐</div>
+    {% if overview.series.available %}
+      <svg class="admin-spark" viewBox="0 0 520 120" role="img"
+           aria-label="准入尝试速率折线">
+        <line x1="0" y1="119" x2="520" y2="119"></line>
+        <polyline points="{{ overview.series.polyline }}"></polyline>
+      </svg>
+      <p class="admin-spark-note">
+        {{ overview.series.rates|length }} 个速率点 · 跨度 {{ duration(overview.series.span_s) }} ·
+        峰值 {{ '%.2f'|format(overview.series.max_per_s) }} 次/秒
+      </p>
+    {% else %}
+      <p class="admin-empty">不可用（{{ overview.series.reason }}）</p>
+    {% endif %}
+  </section>
+
+  {# 拒绝原因分布。分母与计数来自准入层的有界枚举。 #}
+  <section>
+    <div class="admin-panel-title">拒绝原因分布</div>
+    {% if overview.rejections.available %}
+      {% set categories = overview.rejections.by_category.items()|list %}
+      {% set ranked = categories|sort(attribute='1', reverse=True) %}
+      {% set peak = ranked[0][1] if ranked and ranked[0][1] else 0 %}
+      {% if overview.rejections.denied %}
+        {% for name, count in ranked[:8] %}
+          {% if count %}
+          <div class="admin-bar-row">
+            <span class="admin-bar-name">{{ name }}</span>
+            <span class="admin-bar-num">{{ count }} · {{ '%.1f'|format(overview.rejections.rate_by_category.get(name, 0) * 100) }}%</span>
+            <span class="admin-bar-track">
+              <span class="admin-bar-fill" style="width: {{ (count / peak * 100)|round(1) }}%"></span>
+            </span>
+          </div>
+          {% endif %}
+        {% endfor %}
+        <p class="admin-spark-note">分母 {{ overview.rejections.attempts }} 次准入（进程累计）</p>
+      {% else %}
+        <p class="admin-empty">窗口内没有拒绝记录</p>
+      {% endif %}
+    {% else %}
+      <p class="admin-empty">不可用（{{ overview.rejections.reason }}）</p>
+    {% endif %}
+  </section>
+
+  {# 近期事件：降级 / 熔断 / 迁移 / 拒绝。行来自算法层自己写的匿名日志。 #}
+  <section>
+    <div class="admin-panel-title">近期事件</div>
+    {% if overview.events.available and overview.events.events %}
+      {% for event in overview.events.events %}
+      <div class="admin-event">
+        <div class="admin-event-head">
+          <span class="admin-event-kind">{{ event_kinds.get(event.kind, event.kind) }}</span>
+          <span class="admin-event-time">{{ event.time }}</span>
+        </div>
+        <div class="admin-event-body">{{ event.text }}</div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <p class="admin-empty">
+        {% if overview.events.available %}暂无可读事件（运行日志缓冲里还没有降级 / 熔断 / 迁移 / 拒绝行）
+        {% else %}不可用（{{ overview.events.reason }}）{% endif %}
+      </p>
+    {% endif %}
+  </section>
+</div>
+
+<script>
+  // §8 明确本轮不做 SSE —— 轮询够用。页面本身就是渲染器，所以轮询只做一件事：
+  // 可见时重新取一次这一页。隐藏的标签页不刷新，免得后台开着十几个运营页对着
+  // 服务端空转。
+  setInterval(function () {
+    if (!document.hidden) { window.location.reload(); }
+  }, 30000);
+</script>
+{% endblock %}

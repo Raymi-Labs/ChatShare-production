@@ -1,0 +1,86 @@
+{# 使用记录。只给三样（PRD Q64）：体验次数明细、深度研究额度、最近失败。
+
+   排障用的内部状态（处理中、已取消之类）不在这里出现，那是管理员侧的东西。
+#}
+{% extends "base.html" %}
+{% block title %}使用记录 · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<h1>使用记录</h1>
+
+<div class="card">
+  <div class="section-head">
+    <h2 style="margin:0">Plus 体验次数</h2>
+    <span class="badge {{ 'good' if balance else '' }}">当前余额 {{ balance }} 次</span>
+  </div>
+  <p class="muted">
+    1 次 = 1 条成功的回复或 1 次深度研究，<strong>失败不扣</strong>。
+    先扣最早到期的那一笔。
+  </p>
+  <table>
+    <thead>
+      <tr><th>时间</th><th>来源</th><th class="num">变化</th><th>到期日</th><th>请求号</th></tr>
+    </thead>
+    <tbody>
+      {% for move in movements %}
+      <tr>
+        <td class="nowrap">{{ move.at|moment }}</td>
+        <td>{{ move.label }}</td>
+        <td class="num nowrap">
+          {% if move.amount > 0 %}+{{ move.amount }}{% else %}{{ move.amount }}{% endif %}
+        </td>
+        <td class="nowrap muted">{{ move.expires_at|day }}</td>
+        <td>
+          {% if move.request_id %}
+          <input type="text" readonly value="{{ move.request_id }}" aria-label="请求号"
+                 style="max-width:230px;font-size:13px" onfocus="this.select()">
+          {% else %}<span class="faint">—</span>{% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="empty">还没有体验次数的流水。</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>深度研究额度</h2>
+  {% if seats %}
+  <table>
+    <thead><tr><th>权益</th><th>剩余次数</th><th>下次恢复</th></tr></thead>
+    <tbody>
+      {% for seat in seats %}
+      <tr>
+        <td>{{ seat['tier']|tier }} · {{ seat['vehicle']|vehicle }}</td>
+        {# 上游没有把准确的剩余数值给到本站时如实说，不显示 0——
+           写 0 会让人以为用完了，而实际情况可能是有额度但我们读不到。 #}
+        <td class="muted">暂时无法获取</td>
+        <td class="muted">暂时无法获取</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="faint" style="margin-top:12px">
+    深度研究按上游账号给每份权益的额度算，试用用户只能用账号上没分配出去的部分。
+    上游没有把准确数值给到本站时，这一栏只能写「暂时无法获取」——我们不猜一个数字。
+  </p>
+  {% else %}
+  <p class="muted">还没有付费权益，所以没有深度研究额度。免费和试用只走 Plus 体验次数。</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>最近失败</h2>
+  <p class="muted">
+    <strong>失败不扣次数。</strong>上面那张表里只有成功的那一次，
+    所以这里看不到失败记录不等于没有发生过。
+  </p>
+  <p class="muted">
+    如果你遇到回复中断或者报错，请把当时的现象和大致时间发到 QQ 群，
+    我们会按时间在服务端日志里定位（日志保留 7 天）。
+  </p>
+  <div class="btn-row">
+    <a class="btn btn-ghost" href="/help">帮助与 QQ 群</a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,272 @@
+{# 共享主题与内容blocks；独立运营导航由模板block替换，不输出消费者入口。 #}
+{% extends "base.html" %}
+
+{% macro _csrf_fallback() %}{% endmacro %}
+{% set csrf_field = csrf_field if csrf_field is defined else _csrf_fallback %}
+
+{% block navigation %}{% endblock %}
+
+{% set admin_root = ('/' ~ api_prefix ~ '/admin') if api_prefix else '/admin' %}
+{% set admin_page = nav_active | default('', true) %}
+{% if not admin_page and request is defined %}
+  {% set admin_path = request.url.path.removeprefix(admin_root).strip('/') %}
+  {% set admin_page = admin_path.split('/')[0] or 'overview' %}
+{% endif %}
+
+{# 图标集：同一线宽（1.5）、同一网格（16×16）、只用 currentColor。 #}
+{% macro icon(name) -%}
+<svg class="ico" width="16" height="16" viewBox="0 0 16 16" fill="none"
+     stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true">
+  {%- if name == 'overview' -%}
+  <rect x="2" y="2" width="5" height="5"/><rect x="9" y="2" width="5" height="5"/>
+  <rect x="2" y="9" width="5" height="5"/><rect x="9" y="9" width="5" height="5"/>
+  {%- elif name == 'orders' -%}
+  <path d="M3 2h10v12l-5-2.5L3 14z"/><path d="M6 6h4"/>
+  {%- elif name == 'payments' -%}
+  <rect x="1" y="3.5" width="14" height="9"/><path d="M1 6.5h14"/><path d="M4 10.5h3"/>
+  {%- elif name == 'pool' -%}
+  <path d="M8 2l5.5 3L8 8 2.5 5z"/><path d="M2.5 8L8 11l5.5-3"/><path d="M2.5 11L8 14l5.5-3"/>
+  {%- elif name == 'nodes' -%}
+  <rect x="2" y="2.5" width="12" height="4.5"/><rect x="2" y="9" width="12" height="4.5"/>
+  <path d="M4.5 4.75h.01M4.5 11.25h.01"/>
+  {%- elif name == 'capacity' -%}
+  <path d="M2 13V7M6 13V3M10 13V9M14 13V5"/>
+  {%- elif name == 'lock' -%}
+  <rect x="3" y="7" width="10" height="7"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2"/>
+  {%- elif name == 'users' -%}
+  <circle cx="6" cy="5.5" r="2"/><path d="M2.5 12.5c.5-2 1.8-3 3.5-3s3 1 3.5 3"/>
+  <circle cx="11.5" cy="6" r="1.5"/><path d="M10.2 12.5c.3-1.4 1.2-2.2 2.3-2.2"/>
+  {%- elif name == 'config' -%}
+  <circle cx="8" cy="8" r="2.5"/><path d="M8 2.5v1.5M8 12v1.5M2.5 8h1.5M12 8h1.5M4.1 4.1l1.1 1.1M10.8 10.8l1.1 1.1M4.1 11.9l1.1-1.1M10.8 5.2l1.1-1.1"/>
+  {%- elif name == 'logs' -%}
+  <path d="M3 3h10v10H3z"/><path d="M5 6h6M5 8.5h6M5 11h4"/>
+  {%- elif name == 'audit' -%}
+  <rect x="3" y="2.5" width="10" height="11"/><path d="M6 6h4M6 8.5h4M6 11h2"/>
+  {%- else -%}
+  <circle cx="8" cy="8" r="6"/><path d="M8 5v3.5l2 2"/>
+  {%- endif -%}
+</svg>
+{%- endmacro %}
+
+{# 导航项：只列**已存在**的页面。设计文档 §4.0 里的用户 / 日志 / 审计 / 参数配置
+   由 W6-J..L 建，建好之前不在这里放死链接。
+
+   ``active`` 与 ``name`` 分开：图标名与页面自报的 ``nav_active`` 不是同一个词
+   （访问保护页自报 ``antiban``，而它的图标复用 ``lock``）。合成一个参数会让
+   「当前页」在导航里不变黑 —— 那正是导航要回答的唯一问题。 #}
+{% macro nav_link(href, name, label, active=None) -%}
+<a class="admin-nav-link {% if admin_page == (active or name) %}is-active{% endif %}" href="{{ href }}"{% if admin_page == (active or name) %} aria-current="page"{% endif %}>
+  {{ icon(name) }}<span>{{ label }}</span>
+</a>
+{%- endmacro %}
+
+{% block extra_css %}
+/* ---------------------------------------------------------------- 运营外壳 */
+.admin-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 20px;
+  border-bottom: 1px solid var(--line-strong); padding-bottom: 14px; margin-bottom: 28px;
+}
+.admin-bar-brand {
+  display: flex; align-items: center; gap: 10px; text-decoration: none;
+  font-weight: 700; font-size: 16px; letter-spacing: -0.02em;
+}
+.admin-bar-brand .mark { width: 11px; height: 11px; background: var(--black); display: inline-block; }
+.admin-bar-scope {
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--gray-2);
+}
+.admin-bar-right { display: flex; align-items: center; gap: 18px; font-size: 13px; color: var(--gray); }
+.admin-bar-right a { color: var(--gray); text-decoration: none; }
+.admin-bar-right a:hover { color: var(--black); }
+.admin-shell { display:grid; grid-template-columns:200px minmax(0,1fr); gap:32px; align-items:start; }
+.admin-shell--bare { display:block; max-width:460px; margin:64px auto; }
+.admin-nav { position:sticky; top:24px; min-width:0; }
+.admin-nav-link { display:flex; align-items:center; gap:10px; padding:9px 12px; min-height:44px; font-size:14px; color:var(--gray); text-decoration:none; border-left:2px solid transparent; }
+.admin-nav-link:hover { color:var(--black); background:var(--paper); }
+.admin-nav-link.is-active { color:var(--black); background:var(--paper); border-color:var(--black); font-weight:600; }
+.admin-nav-group { margin-bottom:8px; }
+.admin-nav-group-title { min-height:36px; padding:6px 12px; font-size:13px; font-weight:500; color:var(--gray); }
+.admin-nav-menu { display:grid; gap:2px; }
+.admin-mobile-toggle { display:none; }
+.admin-nav-group-title:focus-visible, .admin-nav-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.admin-nav-link .ico { flex: none; }
+.admin, .admin-shell, .admin-nav, .admin-main { min-width: 0; max-width: 100%; }
+.admin-title > *, .admin-counter-v, .admin-event-head > * { min-width: 0; overflow-wrap: anywhere; }
+.admin-title { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 32px; }
+.admin-title h1 { font-size: 30px; margin: 0 0 6px; }
+.admin-title .sub { color: var(--gray); font-size: 14px; margin: 0; }
+.admin-title .meta { font-family: var(--mono); font-size: 12px; color: var(--gray-2); text-align: right; white-space: nowrap; }
+/* 列表 + 详情两栏（订单页；号池页接入后同样用它） */
+.admin-split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 40px; align-items: start; }
+.admin-split > section { min-width: 0; max-width: 100%; overflow-x: auto; }
+
+/* 状态指示：§2.3「形状 + 文案」，不用色相。 */
+.st { display: inline-flex; align-items: baseline; gap: 7px; font-size: 13px; color: var(--gray); }
+.st .shape { font-family: var(--mono); font-size: 13px; color: var(--black); }
+.st .num { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--black); font-weight: 600; }
+.st--muted .shape, .st--muted .num { color: var(--gray-2); font-weight: 400; }
+
+/* 计数块 / 面板 */
+.admin-counters { border-top: 1px solid var(--line-strong); }
+.admin-counter {
+  display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 20px; align-items: baseline;
+  padding: 14px 0; border-bottom: 1px solid var(--line);
+}
+.admin-counter-k { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--gray-2); }
+.admin-counter-v { display: flex; flex-wrap: wrap; gap: 8px 26px; }
+.admin-panels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; margin-top: 40px; }
+.admin-panel-title {
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--gray-2); padding-bottom: 10px; border-bottom: 1px solid var(--line); margin-bottom: 16px;
+}
+.admin-alert {
+  display: flex; align-items: baseline; gap: 10px; padding: 10px 12px; border: 1px solid var(--line);
+  border-left: 2px solid var(--black); margin-bottom: 8px; font-size: 13px;
+}
+.admin-alert--info { border-left-color: var(--gray-3); color: var(--gray); }
+.admin-alert .shape { font-family: var(--mono); }
+.admin-empty { color: var(--gray-2); font-size: 13px; padding: 12px 0; }
+
+/* 条形（拒绝原因分布） */
+.admin-bar-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; margin-bottom: 12px; }
+.admin-bar-name { font-size: 12px; color: var(--gray); overflow-wrap: anywhere; }
+.admin-bar-num { font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums; }
+.admin-bar-track { grid-column: 1 / -1; height: 6px; background: var(--line); }
+.admin-bar-fill { height: 6px; background: var(--black); }
+
+/* 折线（实时吞吐） */
+.admin-spark { display: block; width: 100%; height: auto; border-bottom: 1px solid var(--line); }
+.admin-spark polyline { fill: none; stroke: var(--black); stroke-width: 1.5; }
+.admin-spark line { stroke: var(--line); stroke-width: 1; }
+.admin-spark-note { font-family: var(--mono); font-size: 11px; color: var(--gray-2); margin-top: 8px; }
+
+/* 事件流 */
+.admin-event { padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.admin-event:last-child { border-bottom: none; }
+.admin-event-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.admin-event-kind { font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; }
+.admin-event-time { font-family: var(--mono); font-size: 11px; color: var(--gray-2); }
+.admin-event-body { color: var(--gray); overflow-wrap: anywhere; }
+
+/* 表单（登录页与筛选） */
+.admin-card { border: 1px solid var(--black); padding: 28px 26px; }
+.admin-card h1 { font-size: 22px; letter-spacing: -0.02em; }
+.admin-card .sub { color: var(--gray); font-size: 14px; margin: 0 0 24px; }
+.admin-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 20px; }
+.admin-toolbar .field { margin: 0; }
+.admin-toolbar select, .admin-toolbar input {
+  border: 1px solid var(--line); border-radius: 0; background: var(--white); color: var(--ink);
+  font-family: var(--sans); font-size: 13px; padding: 9px 11px;
+}
+.admin-toolbar select:focus, .admin-toolbar input:focus { outline: none; border-color: var(--black); }
+.admin-toolbar input[type="checkbox"] { accent-color: #000; }
+.admin-note { font-size: 12px; color: var(--gray-2); line-height: 1.7; }
+.admin-note code { font-family: var(--mono); overflow-wrap: anywhere; }
+.admin-stat { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.admin-detail { border: 1px solid var(--line); padding: 16px; margin-bottom: 14px; }
+.admin-detail dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 12px 0 0; font-size: 12px; }
+.admin-detail dt { color: var(--gray-2); }
+.admin-detail dd { margin: 0; text-align: right; }
+.admin-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+.admin-sub { font-weight: 600; font-size: 14px; margin: 20px 0 10px; }
+.admin-flag { font-family: var(--mono); font-size: 11px; border: 1px solid var(--black); padding: 1px 6px; }
+@media (max-width: 960px) {
+  .admin-shell { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .admin-counter { grid-template-columns: 64px minmax(0, 1fr); gap: 16px; }
+  .admin-split { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .admin-panels { grid-template-columns: minmax(0, 1fr); }
+  .admin-title { flex-direction: column; align-items: flex-start; }
+  .admin-title .meta { text-align: left; }
+}
+@media(max-width:960px) {
+  .admin-nav { position:static; border-block:1px solid var(--line); }
+  .admin-mobile-toggle { display:flex; justify-content:space-between; align-items:center; width:100%; min-height:44px; border:0; background:transparent; font:inherit; text-align:left; cursor:pointer; }
+  .admin-nav-groups { display:none; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+  .admin-nav[data-expanded="true"] .admin-nav-groups { display:grid; }
+  .admin-nav-group { margin-bottom:8px; }
+}
+.admin-bar-right a { display: inline-flex; align-items: center; min-height: 44px; }
+.admin-card, .admin-detail { border-color: var(--line); border-radius: 0; background: var(--white); }
+.admin-toolbar select, .admin-toolbar input { border-radius:2px; min-height: 44px; }
+.admin-toolbar input[type="checkbox"] { min-height: auto; accent-color: var(--accent); }
+.admin-toolbar select:focus-visible, .admin-toolbar input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+{% endblock %}
+
+{% block content %}
+<div class="admin">
+  {% block admin_header %}
+  <header class="admin-bar">
+    <a class="admin-bar-brand" href="{{ admin_root }}">
+      <span class="mark"></span>Chat-Share
+      <span class="admin-bar-scope">运营台</span>
+    </a>
+    <div class="admin-bar-right">
+      <form class="inline-form" method="post" action="{{ admin_root }}/logout">
+        {{ csrf_field() }}
+        <button class="nav-signout" type="submit">退出</button>
+      </form>
+    </div>
+  </header>
+  {% endblock %}
+
+  <div class="admin-shell {% block admin_shell_mod %}{% endblock %}">
+    {% block admin_nav %}
+    <nav class="admin-nav" aria-label="管理导航"><button class="admin-mobile-toggle" type="button" aria-expanded="false" aria-controls="admin-nav-groups">管理导航 <span aria-hidden="true">＋</span></button><div class="admin-nav-groups" id="admin-nav-groups">
+      <section class="admin-nav-group {% if admin_page == 'overview' %}is-active{% endif %}">
+        <div class="admin-nav-group-title">总览</div>
+        <div class="admin-nav-menu">
+        {{ nav_link(admin_root, 'overview', '系统总览') }}
+        </div>
+      </section>
+      <section class="admin-nav-group {% if admin_page in ['users', 'orders', 'entitlement-ops', 'usage'] %}is-active{% endif %}">
+        <div class="admin-nav-group-title">用户与交易</div>
+        <div class="admin-nav-menu">
+        {{ nav_link(admin_root ~ '/users', 'users', '用户管理') }}
+        {{ nav_link(admin_root ~ '/entitlement-ops', 'entitlement-ops', '权益处置') }}
+        {{ nav_link(admin_root ~ '/usage', 'usage', '使用记录') }}
+        {{ nav_link(admin_root ~ '/orders', 'orders', '订单管理') }}
+        </div>
+      </section>
+      <section class="admin-nav-group {% if admin_page in ['pool', 'nodes', 'capacity', 'routing', 'antiban', 'logs'] %}is-active{% endif %}">
+        <div class="admin-nav-group-title">资源与运行</div>
+        <div class="admin-nav-menu">
+        {{ nav_link(admin_root ~ '/pool', 'pool', '号池管理') }}
+        {{ nav_link(admin_root ~ '/nodes', 'nodes', '代理管理') }}
+        <details><summary class="admin-note">高级诊断</summary>
+        {{ nav_link(admin_root ~ '/routing', 'pool', '路由诊断', active='routing') }}
+        </details>
+        {{ nav_link(admin_root ~ '/antiban', 'lock', '访问保护', active='antiban') }}
+        {{ nav_link(admin_root ~ '/logs', 'logs', '运行日志') }}
+        </div>
+      </section>
+      <section class="admin-nav-group {% if admin_page in ['payments', 'catalog', 'communications', 'config', 'audit'] %}is-active{% endif %}">
+        <div class="admin-nav-group-title">内容与设置</div>
+        <div class="admin-nav-menu">
+        {{ nav_link(admin_root ~ '/payments', 'payments', '支付设置') }}
+        {{ nav_link(admin_root ~ '/catalog', 'catalog', '商品目录') }}
+        {{ nav_link(admin_root ~ '/communications', 'communications', '公告管理') }}
+        {{ nav_link(admin_root ~ '/promotions', 'promotions', '活动与福利池') }}
+        {{ nav_link(admin_root ~ '/config', 'config', '参数配置') }}
+        {{ nav_link(admin_root ~ '/audit', 'audit', '操作审计') }}
+        </div>
+      </section>
+    </div></nav>
+    {% endblock %}
+
+    <main class="admin-main">
+      {% block admin_body %}{% endblock %}
+    </main>
+  </div>
+</div>
+<script>
+(() => {
+ const nav=document.querySelector('.admin-nav'), button=document.querySelector('.admin-mobile-toggle');
+ if(!nav||!button)return;
+ function toggle(open){nav.dataset.expanded=String(open);button.setAttribute('aria-expanded',String(open));}
+ button.addEventListener('click',()=>toggle(button.getAttribute('aria-expanded')!=='true'));
+ nav.addEventListener('keydown',event=>{if(event.key==='Escape'){toggle(false);button.focus();}});
+})();
+</script>
+{% block admin_scripts %}{% endblock %}
+{% endblock %}

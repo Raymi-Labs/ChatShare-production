@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}隐私 · ChatShare{% endblock %}
+
+{#
+  隐私。
+
+  <strong>这一页是「我们实际存了什么」的清单，不是一份法律文本。</strong> 每一行都对着库里真实
+  的一张表或一条决定，可以逐条核对：邮箱与密码哈希在 `users`，订单在 `orders`，
+  席位在 `seat_bindings`，对话的<strong>编号/标题/归属</strong>在 `conversations`（没有正文，
+  见 PRD Q56），请求日志留 7 天、审计留 30 天。
+
+  为什么值得写：本站向第三方支付、也替用户登录上游账号，用户有权知道我们手里有什么。
+  写成清单比写成承诺有用——承诺会过期，清单可以核对。
+#}
+
+{% block body %}
+<div class="stack">
+
+<section class="card">
+  <div class="card-head"><h1>隐私</h1></div>
+  <p class="lead">
+    一句话：<strong>我们存「谁买了什么、坐在哪里」，不存「他说了什么」。</strong>
+  </p>
+</section>
+
+<section class="card">
+  <div class="card-head"><h3>我们存的</h3></div>
+  <div class="stack-tight muted">
+    <p>· <strong>邮箱</strong>与密码的哈希（不是密码本身）。邮箱是订单与权益的归属依据，
+       所以不能自助修改。</p>
+    <p>· <strong>订单与支付流水</strong>：金额、时间、渠道给我们的流水号。这些是财务记录，
+       会按法规保留。</p>
+    <p>· <strong>席位与车型</strong>：你坐在哪个账号的第几个座位、什么时候到期。</p>
+    <p>· <strong>对话的编号、标题、时间和归属</strong>——正文在你自己那个上游账号上。
+       保存这些是为了让「这条对话是谁的」有据可查，换号之后也找得回来。</p>
+    <p>· <strong>请求日志</strong>：谁在什么时候请求了哪一条路径、成没成，<strong>留 7 天</strong>，
+       可按请求号检索。里面<strong>没有</strong>你输入的内容。</p>
+    <p>· <strong>管理操作审计</strong>：谁改了谁、改了什么，<strong>留 30 天</strong>。</p>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head"><h3>我们不存的</h3></div>
+  <div class="stack-tight muted">
+    <p>· <strong>对话正文</strong>。你发的话和模型的回复都在那个上游账号上，我们只转发，
+       不做副本。这也是为什么「重要内容请自己另存一份」——原账号出问题时，我们手里
+       没有可以还给你的东西。</p>
+    <p>· <strong>明文密码</strong>。只存哈希。</p>
+    <p>· <strong>你的支付信息</strong>。付款在支付渠道那一侧完成，我们不接触卡号。</p>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head"><h3>上游账号是怎么用的</h3></div>
+  <div class="stack-tight muted">
+    <p>一辆车上的几个人<strong>共用同一个上游账号</strong>，这是拼车的含义。所以：</p>
+    <p>· 那台账号能看到账号级的东西（比如它自己的设置与订阅），我们把这些对你关闭了，
+       只让你用对话；</p>
+    <p>· 你的对话与上传的文件<strong>只有你这个席位看得见</strong>——镜像按席位判定归属，
+       同车其他人看不到；</p>
+    <p>· 上游账号被封或限流时，同车的人会一起受影响。这是拼车的代价，页面上不会藏着。</p>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head"><h3>删除与保留</h3></div>
+  <div class="stack-tight muted">
+    <p>在<a href="/account">账户设置</a>可以申请注销：<strong>账号立刻不能用</strong>（所有设备退出登录），
+       经过 <strong>7 到 15 天</strong>的等待期才真正删除，期间可以用邮件里的链接撤销。
+       等待期的长短按你买过的天数算。</p>
+    <p>删除之后订单、席位与对话归属都会消失，不可恢复。财务记录按法规另行保留。</p>
+  </div>
+</section>
+
+</div>
+{% endblock %}

@@ -1,0 +1,94 @@
+<script>
+(()=>{'use strict';
+const root={{pool_root|tojson}}, $=id=>document.getElementById(id);
+let selected=new Set(), purposePreview=null, batch=null, busy=false, dirty=false, updating=false, auto=true, lastFocus=null, loadController=null, loadId=0;
+const message=text=>{$('inventory-message').textContent=text;};
+function state(){const el=$('inventory-state');return el?JSON.parse(el.textContent):{ids:[],query:{},total:0};}
+function csrf(){return $('pool-csrf').querySelector('[name=csrf_token]').value;}
+function columns(){let value={};try{value=JSON.parse(localStorage.getItem('pool-table-settings')||'{}');}catch{}document.querySelectorAll('[data-column]').forEach(x=>x.hidden=!(value.columns||[]).includes(x.dataset.column));document.querySelectorAll('[data-column-toggle]').forEach(x=>x.checked=(value.columns||[]).includes(x.dataset.columnToggle));if($('inventory-density'))$('inventory-density').value=value.density||'comfortable';$('pool-table-view')?.classList.toggle('compact',value.density==='compact');}
+function dates(){columns();document.querySelectorAll('[data-ts]').forEach(el=>{const ts=Number(el.dataset.ts);el.textContent=ts?new Date(ts*1000).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}):'尚无记录';});}
+async function post(body){const response=await fetch(root+'/operate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,csrf_token:csrf()})});if(!response.ok){const error=await response.json();throw Error(typeof error.detail==='string'?error.detail:'操作未确认，请核对结果');}return response.json();}
+function selection(){document.querySelectorAll('.inventory-select').forEach(e=>e.checked=selected.has(e.value));const bar=$('inventory-selection');if(bar){bar.hidden=!selected.size;$('inventory-selection-label').textContent='已选 '+selected.size+' 个账号';$('inventory-select-all').hidden=selected.size===state().total;}const page=$('inventory-select-page');if(page){const ids=[...new Set([...document.querySelectorAll('.inventory-select')].map(e=>e.value))];page.checked=ids.length>0&&ids.every(id=>selected.has(id));page.indeterminate=!page.checked&&ids.some(id=>selected.has(id));}}
+window.poolSelection=()=>({ids:[...selected]});window.poolSelectIds=ids=>{selected=new Set(ids);selection();};
+function mode(value,persist=true){value=value==='table'?'table':'fleet';if(!$('pool-fleet'))return;$('pool-fleet').hidden=value!=='fleet';$('pool-table-view').hidden=value!=='table';document.querySelectorAll('[data-view]').forEach(e=>e.setAttribute('aria-pressed',String(e.dataset.view===value)));$('pool-filters').elements.view.value=value;if(persist){localStorage.setItem('pool-view-mode',value);const url=new URL(location.href);url.searchParams.set('view',value);history.replaceState({},'',url);}}
+function activateTab(value,focus=false){const tabs=[...document.querySelectorAll('[data-tab]')];tabs.forEach(e=>{const active=e.dataset.tab===value;e.setAttribute('aria-selected',String(active));e.tabIndex=active?0:-1;$(e.getAttribute('aria-controls')).hidden=!active;if(active&&focus)e.focus();});const url=new URL(location.href);url.searchParams.set('tab',value);history.replaceState({},'',url);}
+function initialize(focus=false){dates();selection();mode(new URL(location.href).searchParams.get('view')||localStorage.getItem('pool-view-mode')||'fleet',false);const drawer=document.querySelector('.inventory-drawer');if(drawer&&focus){drawer.focus({preventScroll:true});if(location.hash){activateTab('users');const node=document.getElementById(decodeURIComponent(location.hash.slice(1)));if(node)node.scrollIntoView({block:'center'});}}}
+async function navigate(target,{push=true,refresh=false}={}){
+ if(busy||(updating&&refresh))return false;
+ if(refresh&&dirty){message('后台结果已保存；当前资料尚未保存，暂不刷新。保存或关闭详情后可更新。');return false;}
+ const next=new URL(target,location.href),current=new URL(location.href);
+ if(next.origin!==current.origin||next.pathname!==root){location.assign(next);return false;}
+ if(dirty&&!refresh&&!confirm('有未保存的资料，离开并丢弃修改？'))return false;
+ const purposes=(next.searchParams.get('purpose')||'').split(',').filter(Boolean);
+ const clear=[];if(purposes.length&&purposes.every(x=>['benefits','free'].includes(x))){if((next.searchParams.get('vehicle')||'').split(',').some(x=>x&&x!=='na'))clear.push(['vehicle','正式车型']);if((next.searchParams.get('occupancy')||'').split(',').some(x=>['vacant','nearly','full'].includes(x)))clear.push(['occupancy','正式余位']);}
+ if(next.searchParams.get('state')==='archived'&&next.searchParams.get('admission'))clear.push(['admission','新增分配']);
+ if(clear.length){if(!confirm('当前用途／视图不适用 '+clear.map(x=>x[1]).join('、')+'，应用时将清除这些条件。继续？'))return false;clear.forEach(x=>next.searchParams.delete(x[0]));}
+
+ const filterChanged=[...new Set([...next.searchParams.keys(),...current.searchParams.keys()])].some(k=>!['account','tab','view','page'].includes(k)&&next.searchParams.get(k)!==current.searchParams.get(k));
+ if(filterChanged&&selected.size&&!confirm('筛选条件即将改变，清除已选择的账号？'))return false;
+ if(loadController)loadController.abort();loadController=new AbortController();const myLoad=++loadId;
+ updating=true;const old=$('inventory-main');old.setAttribute('aria-busy','true');
+ try{const response=await fetch(next,{signal:loadController.signal,headers:{'X-Requested-With':'inventory'}});if(response.redirected){location.assign(response.url);return false;}if(!response.ok){let detail;try{detail=(await response.json()).detail;}catch{}throw Error(typeof detail==='string'?detail:'数据未更新，请稍后重试；原有列表已保留。');}
+ const doc=new DOMParser().parseFromString(await response.text(),'text/html'),fresh=doc.getElementById('inventory-main');
+ if(!fresh||!fresh.querySelector('#inventory-state'))throw Error('数据未更新，不能据此判断为零库存。');
+ const hadDrawer=!!old.querySelector('.inventory-drawer');if(filterChanged)selected.clear();if(push)history.pushState({},'',next);old.replaceWith(fresh);dirty=false;initialize(!refresh&&!!fresh.querySelector('.inventory-drawer'));
+ if(hadDrawer&&!fresh.querySelector('.inventory-drawer')&&lastFocus){const el=document.querySelector(lastFocus);if(el)el.focus({preventScroll:true});}
+ if(refresh)message('已更新 · '+new Date().toLocaleTimeString('zh-CN'));return true;
+ }catch(error){if(error.name!=='AbortError')message(error.message);return false;}finally{if(myLoad===loadId){updating=false;$('inventory-main').removeAttribute('aria-busy');}}
+}
+window.poolReload=()=>navigate(location.href,{push:false,refresh:true});
+function formURL(){const params=new URLSearchParams(),form=$('pool-filters'),fields=new FormData(form);for(const key of new Set(fields.keys())){const values=fields.getAll(key).map(String).filter(Boolean);if(values.length)params.set(key,values.join(','));}params.set('page','1');return root+'?'+params;}
+function showBatch(value){batch=value;sessionStorage.setItem('pool-switch-batch',value.batch_id);const list=$('inventory-switch-results');list.replaceChildren();let ready=0;value.items.forEach(item=>{const el=document.createElement('div');el.className='inventory-switch-item';const title=document.createElement('strong');title.textContent=item.email;const terms=document.createElement('p');terms.textContent=(item.tier||'').toUpperCase()+' · 原截止 '+(item.expires_at?new Date(item.expires_at*1000).toLocaleString('zh-CN'):'未获取')+' · 换号保留原订单和截止时间';const text=document.createElement('p');text.textContent=item.status==='completed'?'已完成换号':item.status==='ready'?'将分配至 '+(item.target_email||item.target_id):(item.reason||'未完成');const quota=document.createElement('p');quota.textContent=Number.isInteger(item.research_remaining_cap)?'深度研究：沿用原周期剩余上限 '+item.research_remaining_cap+' 次，并受目标车位实际余量限制；换号不补满。':'深度研究：原周期余量待同步，换号不会重置已记用量。';el.append(title,terms,text,quota);list.append(el);if(item.status==='ready')ready++;});if(!value.items.length)list.textContent='没有可换号的有效权益。';$('inventory-switch-commit').hidden=!ready;if(!$('inventory-switch-dialog').open)$('inventory-switch-dialog').showModal();}
+function savedViews(){try{return JSON.parse(localStorage.getItem('pool-saved-views')||'[]');}catch{return [];}}
+function showSaved(){const list=$('inventory-saved-list');list.replaceChildren();savedViews().forEach((view,index)=>{const row=document.createElement('div');row.className='inventory-actions';const link=document.createElement('a');link.className='btn btn-sm btn-ghost';link.textContent=view.name;link.href=root+'?'+view.query;link.addEventListener('click',event=>{event.preventDefault();$('inventory-saved-dialog').close();if(view.table)localStorage.setItem('pool-table-settings',view.table);navigate(link.href);});const remove=document.createElement('button');remove.className='btn btn-sm btn-ghost';remove.textContent='移除此视图';remove.onclick=()=>{const values=savedViews();values.splice(index,1);localStorage.setItem('pool-saved-views',JSON.stringify(values));showSaved();};row.append(link,remove);list.append(row);});if(!list.children.length)list.textContent='尚无保存视图。在筛选后点击「保存视图」。';if(!$('inventory-saved-dialog').open)$('inventory-saved-dialog').showModal();}
+document.addEventListener('input',e=>{if(e.target.closest('#inventory-metadata'))dirty=true;});
+document.addEventListener('change',e=>{
+ if(e.target.matches('[data-column-toggle],#inventory-density')){localStorage.setItem('pool-table-settings',JSON.stringify({columns:[...document.querySelectorAll('[data-column-toggle]:checked')].map(x=>x.dataset.columnToggle),density:$('inventory-density').value}));columns();}
+ if(e.target.id==='inventory-select-page'){document.querySelectorAll('.inventory-select').forEach(x=>{if(e.target.checked)selected.add(x.value);else selected.delete(x.value);});selection();}
+ if(e.target.matches('.inventory-select')){if(e.target.checked)selected.add(e.target.value);else selected.delete(e.target.value);selection();}
+ if(e.target.closest('#pool-filters')&&['sort','dir','size'].includes(e.target.name))navigate(formURL());
+});
+document.addEventListener('submit',async e=>{
+ if(e.target.id==='pool-filters'){e.preventDefault();await navigate(formURL());}
+ if(e.target.id==='inventory-metadata'){e.preventDefault();const drawer=document.querySelector('.inventory-drawer'),form=new FormData(e.target);form.set('csrf_token',csrf());form.set('return_to',location.pathname+location.search);const button=e.target.querySelector('button');button.disabled=true;try{const response=await fetch(root+'/accounts/'+encodeURIComponent(drawer.dataset.anon)+'/edit',{method:'POST',body:form});if(!response.ok)throw Error('保存失败，请核对资料。');dirty=false;await window.poolReload();message('资料已保存。');}catch(error){$('inventory-action-status').textContent=error.message;}finally{button.disabled=false;}}
+});
+document.addEventListener('click',async e=>{
+ const link=e.target.closest('#inventory-main a');if(link&&link.id==='inventory-saved-open'){e.preventDefault();showSaved();return;}
+ if(link&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey){const url=new URL(link.href,location.href);if(url.origin===location.origin&&url.pathname===root){e.preventDefault();if(link.closest('[data-account]'))lastFocus='[data-account="'+link.closest('[data-account]').dataset.account+'"] .account-email';if(link.dataset.filter)url.searchParams.set(link.dataset.filter,link.dataset.value);if(link.dataset.offer){url.searchParams.set('purpose','paid');url.searchParams.set('vehicle',link.dataset.offer);url.searchParams.set('admission','ready');}await navigate(url);return;}}
+ const b=e.target.closest('button');if(!b)return;
+ try{
+ if(b.id==='inventory-columns-reset'){localStorage.removeItem('pool-table-settings');columns();return;}
+ if(b.dataset.view){mode(b.dataset.view);return;}
+ if(b.dataset.tab){activateTab(b.dataset.tab);return;}
+ if(b.id==='inventory-refresh'){await window.poolReload();return;}
+ if(b.id==='inventory-auto'){auto=!auto;b.setAttribute('aria-pressed',String(auto));b.textContent='自动更新 · '+(auto?'开':'关');return;}
+ if(b.id==='inventory-mobile-filter'){const form=$('pool-filters');form.classList.toggle('is-open');b.setAttribute('aria-expanded',String(form.classList.contains('is-open')));return;}
+ if(b.dataset.clearFacet){document.querySelectorAll('[name="'+b.dataset.clearFacet+'"]').forEach(el=>el.checked=false);return;}
+ if(b.dataset.removeFilter){const url=new URL(location.href),key=b.dataset.removeFilter;const values=(url.searchParams.get(key)||'').split(',').filter(v=>v!==b.dataset.value);if(values.length)url.searchParams.set(key,values.join(','));else url.searchParams.delete(key);url.searchParams.set('page','1');await navigate(url);return;}
+ if(b.id==='inventory-select-all'){selected=new Set(state().ids);selection();return;}
+ if(b.id==='inventory-clear-selection'){selected.clear();selection();return;}
+ if(b.dataset.inventoryBatch){await window.poolOpenBatch(b.dataset.inventoryBatch);return;}
+ if(b.hasAttribute('data-inventory-export')){document.querySelector('[data-pool-open="export"]').click();return;}
+ if(b.id==='inventory-save-view'){const name=prompt('为当前筛选命名');if(name&&name.trim()){const url=new URL(formURL(),location.href);url.searchParams.delete('page');const list=savedViews().filter(v=>v.name!==name.trim());list.push({name:name.trim().slice(0,60),query:url.searchParams.toString(),table:localStorage.getItem('pool-table-settings')});localStorage.setItem('pool-saved-views',JSON.stringify(list.slice(-20)));message('视图已保存到此浏览器。');}return;}
+ const drawer=document.querySelector('.inventory-drawer');
+ if(b.hasAttribute('data-quota-refresh')){b.disabled=true;try{await post({action:'quota-sync',account_id:drawer.dataset.id});await window.poolReload();message('额度已同步。');}finally{b.disabled=false;}return;}
+ if(b.dataset.purposePreview){b.disabled=true;purposePreview=null;$('inventory-purpose-confirm').hidden=true;$('inventory-purpose-status').textContent='正在核对供给和占用…';$('inventory-purpose-dialog').showModal();try{purposePreview=await post({action:'purpose-preview',account_id:drawer.dataset.id,purpose:b.dataset.purposePreview});const p=purposePreview;$('inventory-purpose-status').textContent=p.tier.toUpperCase()+'：正式账号 '+p.before.paid+' → '+p.after.paid+'，福利账号 '+p.before.benefits+' → '+p.after.benefits+'。同身份 '+p.credentials+' 份凭据同步调整；已有可售位减少 '+p.removed_sellable+'。';$('inventory-purpose-confirm').hidden=false;}catch(error){$('inventory-purpose-status').textContent=error.message;}return;}
+ if(b.id==='inventory-purpose-confirm'&&purposePreview){b.disabled=true;try{await post({...purposePreview,action:'purpose-commit',confirmed:true});purposePreview=null;$('inventory-purpose-confirm').hidden=true;$('inventory-purpose-status').textContent='用途已更新，与活动管理同步。';await window.poolReload();}catch(error){$('inventory-purpose-confirm').hidden=true;$('inventory-purpose-status').textContent=error.message+' 请关闭后重新预览。';}return;}
+ if(b.dataset.control){if(b.dataset.control==='archive'&&!confirm('归档后退出在役列表，恢复后仍停止新增。确认？'))return;b.disabled=true;await post({action:b.dataset.control,account_id:drawer.dataset.id});await window.poolReload();message('操作已完成。');return;}
+ if(b.id==='inventory-switch-preview'){b.disabled=true;showBatch(await post({action:'switch-preview',account_id:drawer.dataset.id,selected:[...document.querySelectorAll('.switch-seat:checked')].map(x=>x.value)}));}
+ if(b.id==='inventory-switch-close'){$('inventory-switch-dialog').close();}
+ if(b.id==='inventory-switch-commit'){b.disabled=true;busy=true;try{showBatch(await post({action:'switch-commit',batch_id:batch.batch_id,confirmed:true}));}finally{busy=false;}await window.poolReload();}
+ }catch(error){const target=b.id.startsWith('inventory-switch')?$('inventory-switch-results'):$('inventory-action-status')||$('inventory-message');const p=document.createElement('p');p.setAttribute('role','alert');p.textContent=error.message;target.append(p);}finally{b.disabled=false;}
+});
+document.addEventListener('keydown',e=>{const drawer=document.querySelector('.inventory-drawer');if(!drawer||document.querySelector('dialog[open]'))return;
+ if(e.key==='Escape'){e.preventDefault();navigate(document.querySelector('.inventory-backdrop').href);}
+ if(['ArrowLeft','ArrowRight'].includes(e.key)&&e.target.matches('[data-tab]')){e.preventDefault();const tabs=[...document.querySelectorAll('[data-tab]')],idx=tabs.indexOf(e.target);activateTab(tabs[(idx+(e.key==='ArrowRight'?1:tabs.length-1))%tabs.length].dataset.tab,true);}
+ if(e.key==='Tab'){const nodes=[...drawer.querySelectorAll('a,button:not([disabled]),input,select,summary')].filter(x=>x.offsetParent!==null&&x.tabIndex!==-1),first=nodes[0],last=nodes[nodes.length-1];if(e.shiftKey&&(document.activeElement===first||document.activeElement===drawer)){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}
+});
+window.addEventListener('popstate',()=>navigate(location.href,{push:false}));
+window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});
+setInterval(()=>{if(auto&&!document.hidden&&!busy&&!dirty&&!updating&&!selected.size&&!document.querySelector('dialog[open],.inventory-drawer,details[open]')&&!$('pool-filters')?.contains(document.activeElement))window.poolReload();},15000);
+initialize(true);
+const saved=sessionStorage.getItem('pool-switch-batch');if(saved)fetch(root+'/switch-result?batch_id='+encodeURIComponent(saved)).then(r=>r.ok?r.json():Promise.reject()).then(value=>{batch=value;if(value.items.some(i=>i.status==='ready'))showBatch(value);}).catch(()=>message('换号结果暂未读回，请稍后核对。'));
+})();
+</script>

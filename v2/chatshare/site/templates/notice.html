@@ -1,0 +1,23 @@
+{# 一句话结果页。
+
+   验证链接、重置链接这类一次性链接失败时用它。做成通用模板是因为这些页面
+   只有一个标题、一句话和一两个出口，各写一份只会让文案散在四处。
+#}
+{% extends "base.html" %}
+{% block title %}{{ title }} · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="narrow" style="margin:0 auto">
+  <div class="card">
+    <h1>{{ title }}</h1>
+    <p class="muted">{{ message }}</p>
+    <div class="btn-row" style="margin-top:20px">
+      {% for action in actions %}
+      <a class="btn {{ 'btn-ghost' if not loop.first else '' }}" href="{{ action.href }}">{{ action.label }}</a>
+      {% else %}
+      <a class="btn" href="/dashboard">回到概览</a>
+      <a class="btn btn-ghost" href="/help">需要帮忙</a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

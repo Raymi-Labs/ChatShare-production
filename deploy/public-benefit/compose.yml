@@ -1,0 +1,34 @@
+# Use a new dedicated directory. Never share production env, state or networks.
+name: chatshare-public-benefit
+services:
+  site:
+    image: chatshare-public-site:${PUBLIC_REVISION:?full immutable Git SHA required}
+    command: [python, -m, uvicorn, 'carpool.public_web:application', --factory, --host, 0.0.0.0, --port, '8900', --no-access-log]
+    restart: unless-stopped
+    cpus: 1.0
+    mem_limit: 768m
+    environment:
+      CARPOOL_PUBLIC_STATE_DIR: /public-state
+      CARPOOL_DB: /public-state/public.sqlite3
+      CARPOOL_ORIGIN: ${PUBLIC_SITE_ORIGIN:?HTTPS site origin required}
+      CARPOOL_MIRROR_ORIGIN: ${PUBLIC_MIRROR_ORIGIN:?HTTPS mirror origin required}
+    env_file: [./secrets.env]
+    volumes: [./site-state:/public-state]
+    ports: ['127.0.0.1:60422:8900']
+  mirror:
+    image: chatshare-public-mirror:${PUBLIC_REVISION:?full immutable Git SHA required}
+    restart: unless-stopped
+    cpus: 2.0
+    mem_limit: 1536m
+    environment:
+      MIRROR_PUBLIC_BENEFIT: '1'
+      MIRROR_PUBLIC_ORIGIN: ${PUBLIC_MIRROR_ORIGIN:?HTTPS mirror origin required}
+      MIRROR_CARPOOL_PUBLIC: ${PUBLIC_SITE_ORIGIN:?HTTPS site origin required}
+      MIRROR_RUNNER_PUBLIC: ${PUBLIC_RUNNER_HOST:?isolated runner hostname required}
+      MIRROR_CARPOOL: http://site:8900
+      MIRROR_STATE: /public-state
+      MIRROR_SEAT_PAGE: '0'
+    env_file: [./secrets.env]
+    volumes: [./mirror-state:/public-state]
+    ports: ['127.0.0.1:60421:8899']
+    depends_on: [site]

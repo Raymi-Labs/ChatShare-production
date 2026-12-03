@@ -1,0 +1,29 @@
+{% extends "admin_base.html" %}
+
+{% block admin_shell_mod %}admin-shell--bare{% endblock %}
+{% block admin_nav %}{% endblock %}
+
+{% block admin_body %}
+<div class="admin-card">
+
+  <h1>{{ icon('lock') }} 管理后台</h1>
+
+
+  {% if error %}
+  <div class="error">{{ error }}</div>
+  {% endif %}
+
+  <form method="post" action="{{ admin_root }}/login" autocomplete="off">
+    <div class="field">
+      <label for="admin-password">管理员密码</label>
+      <input id="admin-password" name="password" type="password" required
+             autocomplete="current-password" placeholder="输入管理员密码">
+    </div>
+    <button class="btn btn-block" type="submit">登录后台</button>
+  </form>
+
+  <p class="admin-note" style="margin-top:22px">
+    仅限管理员使用。
+  </p>
+</div>
+{% endblock %}

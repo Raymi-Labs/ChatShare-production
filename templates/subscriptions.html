@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}套餐与订单 · Chat-Share{% endblock %}
+{% block content %}
+<div class="mono-label">套餐 / 有效期</div>
+<h1>套餐与订单</h1>
+<p class="lede">同档有效期内续费从原到期日顺延；到期后从成功付款起算。不同档位各自独立计算。</p>
+
+{% if error %}
+<div class="error" style="max-width:760px">{{ error }}</div>
+{% elif not windows %}
+{# §3.11 空状态：从未购买 → 引导去超市；系统状态与下一步都要写清楚。 #}
+<div class="empty">还没有订阅记录。<a href="/store" style="color:#000">选购套餐 →</a></div>
+{% else %}
+<p><a class="btn btn-ghost" href="/wallet">查看全部订单与付款状态</a></p>
+
+<div class="subs">
+  {% for w in windows %}
+  <section class="sub" aria-label="{{ w.plan }} 的订阅窗口">
+    <div class="sub-head">
+      <h2>{{ w.plan }}</h2>
+      <span class="badge {{ 'badge--muted' if w.state != 'active' }}">{{ w.state_text }}</span>
+    </div>
+
+    <div class="sub-window">
+      <span class="sub-kind">{{ w.window_label }}</span>
+      <span class="mono sub-range"><span title="{{ w.window_start }} → {{ w.window_end }}">{{ w.window_start[:16] }} → {{ w.window_end[:16] }}</span></span>
+    </div>
+
+    {% if w.stacked %}
+    <p class="sub-stack">其中含续费叠加 {{ w.overlay_days }} 天（原到期 {{ w.base_expiry }}）</p>
+    <div class="sub-parts">
+      <div class="mono-label">叠加来源</div>
+      <ul class="sub-part-list">
+        {% for p in w.parts %}
+        <li>
+          <span class="mono">{{ p.order_id }}</span>
+          <span>{{ p.label }}</span>
+          <span class="mono">{{ p.range }}</span>
+          <span class="sub-source">{{ p.source }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    {% if w.state == 'active' %}
+    <p class="sub-meta">续费从当前到期时间顺延。</p>
+    {% elif w.state == 'holding' %}
+    <p class="sub-meta">已到期，数据保留至 {{ w.hold_until }}（保留期 {{ w.hold_days }} 天）。保留期内席位仍为你占用，续费即回到原账号。</p>
+    {% else %}
+    <p class="sub-meta">服务已结束。现在续费会从成功付款时间起算一个新的窗口，不再延续原到期日。</p>
+    {% endif %}
+
+    <div class="sub-actions">
+      <a class="btn" href="{{ w.renew_url }}">续费</a>
+      <a class="btn btn-ghost" href="{{ support_url }}">联系客服</a>
+    </div>
+  </section>
+  {% endfor %}
+</div>
+{% endif %}
+
+{# 续费语义的说明只在真有窗口时出现：空态与故障态要短，别拿一段用不上的规则凑数。 #}
+{% if windows %}
+<div class="divider"></div>
+<p class="muted subs-support">
+  同档有效期内续费从原到期日顺延；已到期从成功付款时起算，跨档购买各自独立。
+  普通购买不退款。对有效期或金额有疑问，请先记下订单号，再通过<a href="{{ support_url }}">帮助与客服</a>联系我们。
+</p>
+{% endif %}
+{% endblock %}
+{% block extra_css %}
+.subs { display: grid; gap: 0; max-width: 760px; margin-top: 8px; }
+.sub { border: 1px solid var(--line); border-radius: 0; background:var(--white); margin-bottom:16px; padding: 24px 22px 20px; }
+.sub:last-child { border-bottom: 1px solid var(--line); }
+.sub-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.sub-head h2 { font-size: 18px; margin: 0; }
+.sub-window { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-top: 10px; }
+.sub-kind { font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; color: var(--gray); }
+.sub-range { font-size: 15px; min-width:0; overflow-wrap:anywhere; }
+.sub-stack { margin: 10px 0 0; font-size: 14px; }
+.sub-parts { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+.sub-part-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.sub-part-list li {
+  display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px;
+  padding: 7px 0; border-bottom: 1px solid var(--line);
+}
+.sub-part-list li:last-child { border-bottom: none; }
+.sub-part-list span { min-width:0; overflow-wrap:anywhere; }
+.subs-timezone { font-size:12px; }
+.sub-source { color: var(--gray); }
+.sub-meta { margin: 14px 0 0; font-size: 13px; color: var(--gray); }
+.sub-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+
+
+.subs-support { font-size: 13px; max-width: 760px; }
+.subs-support a { color: var(--black); }
+@media (max-width: 620px) {
+  .sub { padding: 20px 16px 16px; }
+  .sub-head { flex-direction: column; gap: 8px; }
+  .sub-actions { flex-direction: column; align-items: stretch; }
+  .sub-actions .btn { border-right: 1px solid var(--black); border-bottom: none; min-height: 44px; }
+  .sub-actions .btn:last-child { border-bottom: 1px solid var(--line); }
+}
+{% endblock %}

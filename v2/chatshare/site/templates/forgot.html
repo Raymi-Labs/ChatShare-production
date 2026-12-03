@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}找回密码 · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="narrow" style="margin:0 auto">
+  <div class="card">
+    <h1>找回密码</h1>
+    {% if sent %}
+    <div class="alert good" role="status">{{ said }}</div>
+    <p class="muted">链接一小时有效，只能用一次。改好密码后，其他设备会被自动下线。</p>
+    {% else %}
+    <p class="muted">填注册用的邮箱，我们把重置链接发过去。</p>
+    <form class="form" method="post" action="/forgot">
+      <div class="field">
+        <label for="email">邮箱</label>
+        <input id="email" name="email" type="email" autocomplete="email" required>
+      </div>
+      <button class="btn btn-block" type="submit">发送重置链接</button>
+    </form>
+    {% endif %}
+  </div>
+
+  <p class="muted" style="margin-top:16px">
+    想起来了？<a href="/login">回去登录</a>
+  </p>
+</div>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "admin_base.html" %}
+{% block title %}商品目录 · Chat-Share 管理{% endblock %}
+{% block extra_css %}{{ super() }}
+.catalog-workspace { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(300px,1fr); gap:32px; align-items:start; }
+.catalog-list { list-style:none; padding:0; margin:0; }
+.catalog-item { border-bottom:1px solid var(--line); padding:16px 0; display:flex; justify-content:space-between; gap:16px; align-items:center; }
+.catalog-item h3 { font-size:15px; margin:0 0 5px; }
+.catalog-item p { color:var(--gray); margin:0; font-size:12px; overflow-wrap:anywhere; }
+.catalog-item a { min-height:44px; display:flex; align-items:center; flex:none; }
+.catalog-editor { background:var(--white); border:1px solid var(--line); border-radius:2px; padding:24px; }
+.catalog-editor h2 { margin:0 0 8px; font-size:20px; }
+.catalog-fields { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:22px 0; }
+.catalog-fields label { font-size:13px; display:flex; flex-direction:column; gap:8px; min-width:0; }
+.catalog-fields .wide { grid-column:1/-1; }
+.catalog-fields input,.catalog-fields select { min-height:44px; width:100%; box-sizing:border-box; font:inherit; padding:10px; border:1px solid var(--line); border-radius:2px; background:var(--white); color:var(--ink); }
+.catalog-confirm { display:flex; align-items:start; gap:10px; font-size:13px; line-height:1.6; margin:16px 0; }
+.catalog-confirm input { width:18px; height:18px; flex:none; margin-top:2px; }
+.catalog-editor .btn { min-height:44px; }
+@media(max-width:900px) { .catalog-workspace { grid-template-columns:1fr; } .catalog-editor { grid-row:1; } }
+@media(max-width:480px) { .catalog-fields { grid-template-columns:1fr; } .catalog-editor { padding:18px; } }
+{% endblock %}
+{% block admin_body %}
+<div class="admin-title"><div><h1>商品目录</h1><p class="sub">管理 Plus / Pro 的人数、时长、价格和上架状态。</p></div><a class="btn btn-ghost" href="{{ catalog_root }}">新建商品</a></div>
+{% if saved %}<div class="notice" role="status">套餐已保存，目录已更新。</div>{% endif %}
+<div class="catalog-workspace">
+<section aria-label="现有商品"><h2>现有商品 <span class="muted">{{ offers|length }}</span></h2><ul class="catalog-list">
+{% for offer in offers %}<li class="catalog-item"><div><h3>{{ offer.name.removesuffix(' 队列') }} · {{ offer.sharing_label }} · {{ offer.days }} 天</h3><p>¥{{ offer.price }} · {{ '已上架' if offer.listed else '已下架' }} · 版本 {{ offer.version }}</p><p>{{ offer.id }}</p></div><a href="{{ catalog_root }}?plan_id={{ offer.id|urlencode }}">编辑</a></li>{% else %}<li class="notice">尚无商品。</li>{% endfor %}
+</ul></section>
+<section class="catalog-editor" aria-labelledby="catalog-editor-title"><h2 id="catalog-editor-title">{{ '编辑商品' if selected else '新建商品' }}</h2><p class="muted">变更只影响新的购买。已有订单保留原人数、时长和价格。</p>
+<form id="catalog-form" method="post" action="{{ catalog_root }}/save">
+{{ csrf_field() }}
+<div class="catalog-fields">
+<label class="wide">商品 ID<input name="plan_id" maxlength="160" required value="{{ selected.id if selected else '' }}"{% if selected %} readonly{% endif %} placeholder="如 plus-three-month"></label>
+<label>账号档次<select name="tier">{% for tier in ['plus','pro'] %}<option value="{{ tier }}"{% if selected and selected.tier==tier %} selected{% endif %}>{{ tier|capitalize }}</option>{% endfor %}</select></label>
+<label>使用方式<select name="density"><option value="shared"{% if not selected or selected.density=='shared' %} selected{% endif %}>拼车</option><option value="solo"{% if selected and selected.density=='solo' %} selected{% endif %}>独享</option></select></label>
+<label>正式用户人数<input name="seat_count" type="number" min="1" step="1" required value="{{ selected.seat_count if selected else 3 }}"></label>
+<label>席位时长<select name="duration_days">{% for days,label in [(1,'1 天'),(7,'1 周 · 7 天'),(30,'1 个月 · 30 天'),(90,'1 季 · 90 天'),(365,'1 年 · 365 天')] %}<option value="{{ days }}"{% if selected and selected.days==days %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+<label>价格（分，人民币）<input name="amount_minor" type="number" min="1" step="1" required value="{{ selected.amount_minor if selected else '' }}" placeholder="1000 = ¥10.00"></label>
+<label>上架状态<select name="listed"><option value="true"{% if not selected or selected.listed %} selected{% endif %}>上架</option><option value="false"{% if selected and not selected.listed %} selected{% endif %}>下架</option></select></label>
+</div><input type="hidden" name="currency" value="CNY">
+<p class="muted">独享人数为 1；拼车至少 2 人。同档同人数的长周期，日均价格须低于短周期。</p>
+<label class="catalog-confirm"><input type="checkbox" name="confirm" value="1" required><span>确认以上人数、时长、价格与上架状态，保存后用于新订单。</span></label>
+<button class="btn" type="submit">保存商品</button>
+</form></section>
+</div>
+<script>
+(() => {
+  const form = document.getElementById('catalog-form');
+  const snapshot = () => JSON.stringify(Array.from(new FormData(form).entries()));
+  const initial = snapshot();
+  let submitting = false;
+  form.addEventListener('submit', () => { submitting = true; });
+  window.addEventListener('beforeunload', event => {
+    if (!submitting && snapshot() !== initial) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
+  });
+})();
+</script>
+{% endblock %}

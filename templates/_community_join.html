@@ -1,0 +1,21 @@
+<style>
+.community-dialog{width:min(600px,calc(100vw - 32px));max-height:calc(100dvh - 32px);box-sizing:border-box;overflow:auto;border:1px solid var(--line);border-radius:24px;background:var(--white);color:var(--ink);padding:28px;box-shadow:0 20px 70px #12352b26}
+.community-dialog::backdrop{background:#132e2866}.community-dialog header{display:flex;gap:16px;align-items:start;justify-content:space-between}.community-dialog h2{font-size:28px;line-height:1.25;margin:8px 0 12px}.community-dialog p{font-size:14px;line-height:1.65;margin:8px 0;color:var(--gray)}
+.community-kicker{color:var(--accent);font-size:12px;font-weight:700;letter-spacing:.08em}.community-close{background:transparent;border:1px solid var(--line);border-radius:50%;min-width:44px;min-height:44px;cursor:pointer;color:var(--ink);font-size:24px}.community-layout{display:grid;grid-template-columns:180px minmax(0,1fr);gap:24px;align-items:center;margin:16px 0}.community-qr{display:block;width:180px;max-width:100%;height:auto;border-radius:12px}.community-actions{display:flex;gap:10px;flex-wrap:wrap}.community-actions .btn{min-height:44px;flex:1;white-space:nowrap}.community-number{display:block;width:100%;box-sizing:border-box;font:600 22px var(--mono);background:transparent;border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0 12px;color:var(--ink)}.community-dialog footer{display:flex;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:16px}.community-dialog footer button{min-height:44px;background:transparent;border:0;cursor:pointer;font:inherit;font-size:14px;color:var(--gray);padding:8px}.community-dialog footer button:last-child{margin-left:auto;color:var(--accent)}.community-status{min-height:24px}.community-save{display:inline-block;min-height:44px;padding:10px 0;font-size:13px}.community-mobile-note{display:none}
+@media(max-width:600px){.community-dialog{padding:20px;border-radius:20px}.community-dialog h2{font-size:24px}.community-layout{grid-template-columns:1fr;gap:10px;margin:10px 0}.community-qr{width:130px;margin:auto}.community-mobile-note{display:block}.community-desktop-note{display:none}.community-dialog footer{gap:0}.community-dialog footer button{font-size:13px}.community-number{margin:4px 0 10px}}
+</style>
+<dialog class="community-dialog" id="community-join-dialog" aria-labelledby="community-join-title" aria-describedby="community-join-description" data-authenticated="{{ '0' if public_guest else '1' }}" data-auto-community="{{ '1' if email and request.url.path in ['/dashboard','/benefits','/announcements','/help','/settings','/wallet','/usage'] else '0' }}">
+  <header><div><span class="community-kicker">CHATSHARE · QQ 交流群</span><h2 id="community-join-title">加入 QQ 群，<br>使用问题有人帮</h2></div><button type="button" class="community-close" data-community-close aria-label="关闭入群提醒" autofocus>×</button></header>
+  <p id="community-join-description">客服就在群里。使用答疑、故障通知、活动消息，在这里一起看。</p>
+  <div class="community-layout">
+    <img class="community-qr" data-community-qr data-src="{{ community_qr_url }}" width="1084" height="1500" alt="QQ 群二维码，群号 {{ community_group_number }}">
+    <div><label for="community-number">QQ 群号</label><input class="community-number" id="community-number" value="{{ community_group_number }}" readonly aria-label="可复制的 QQ 群号">
+      <div class="community-actions"><a class="btn" data-community-event="open" href="{{ community_join_url }}" target="_blank" rel="noopener noreferrer">打开 QQ 加群</a><button class="btn btn-ghost" type="button" data-community-copy>复制群号</button></div>
+      <p class="community-desktop-note">用手机 QQ 扫码，或点击按钮打开加群页面。</p><p class="community-mobile-note">没有打开 QQ？复制群号，在 QQ 中搜索群；也可保存二维码后在 QQ 扫一扫中识别。</p>
+      <a class="community-save" data-community-event="download" href="{{ community_qr_url }}" download="ChatShare-QQ群.png">保存入群二维码 ↓</a>
+    </div>
+  </div>
+  <p class="community-status" data-community-status role="status" aria-live="polite"></p>
+  <footer><button type="button" data-community-close>稍后加入，先去使用</button>{% if not public_guest %}<button type="button" data-community-joined>已加入，不再提醒</button>{% endif %}</footer>
+  <p>入群自愿。关闭后，仍可从概览或“帮助与客服”找到入口。</p>
+</dialog>

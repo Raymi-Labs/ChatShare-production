@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}帮助 · ChatShare{% endblock %}
+
+{#
+  帮助页。
+
+  **文案照搬现有站点**（chatshare.v2 的 /help），但只留我们真的提供的东西：
+  现有站点上「体验次数怎么算」「每日签到」「活动码」「好友邀请」那几块是福利，
+  这一期不做（已确认决定：福利整块不做），所以整块拿掉了——照抄会变成
+  「页面上写着，用起来没有」，而那比不写更糟。
+
+  同理，现有站点写「独享开放得更多：设置、个性化……」——这一期的决定是
+  独享**不开放**记忆与个性化，所以那一句按我们的实际来写。
+#}
+
+{% block body %}
+<div class="stack">
+
+<section class="card">
+  <div class="card-head"><h1>帮助</h1></div>
+  <p class="lead">
+    <strong>重要内容请自己另存一份。</strong>
+    本站不保存对话正文，正文留在你自己那个上游账号上。原账号被限流时历史要等，
+    原账号被封时那条历史就再也打不开了。所以重要的工作内容、论文材料、代码片段，
+    请在对话里复制出来，自己存好。
+  </p>
+</section>
+
+<section class="card">
+  <div class="card-head"><h3>拼车关闭了哪些功能</h3></div>
+  <div class="stack-tight muted">
+    <p>关闭的标准只有一条：<strong>会不会影响同车的其他人</strong>。不会影响的都开着。</p>
+    <p>拼车以下功能不开放（按钮留在原处并置灰，不会点了没反应）：</p>
+    <p>· 账号级设置与个性化（改邮箱、改密码、双重验证、删除账号）<br>
+       · 记忆、Projects、Health、连接器等个人空间<br>
+       · 公开分享对话<br>
+       · 账单与支付<br>
+       · Work / Codex</p>
+    <p>独享同样是这些：一个号只归你一个人用，额度和并发全归你，
+       但<strong>记忆与个性化这一期不开放</strong>。</p>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head"><h3>常见问题</h3></div>
+  <div class="stack-tight muted">
+
+    <p><strong>点「进入聊天」之后要等多久？</strong><br>
+      打开过之后（缓存热）通常 2–3 秒能打字。全新的一次访问要走完整加载，
+       几秒到十几秒都出现过，页面会显示正在做哪一步。挂代理和大陆直连都可以，
+       直连慢一些但不影响能不能用。</p>
+
+    <p><strong>换号之后，原来的对话去哪了？</strong><br>
+      留在原来那个账号上。旧对话只读，顶部会说明无法继续，并提供复制内容。</p>
+
+    <p><strong>为什么有的档位买不了？</strong><br>
+      那是售罄。卖出去的车位和待付款的占位都算在内——<strong>不会先收钱再找座位</strong>。</p>
+
+    <p><strong>能退款吗？</strong><br>
+      不提供无理由退款，这是为了防止「用完即退」。因为我们的故障影响了你的使用，
+       会按补时规则把时间补回来。</p>
+
+    <p><strong>为什么改不了邮箱？</strong><br>
+      邮箱是订单和权益的归属依据，改邮箱涉及归属变更。需要改的请联系我们人工处理。</p>
+
+    <p><strong>登录状态保持多久？</strong><br>
+      30 天，有活动会自动续期。改密码或重置密码后，所有设备立即失效，需要重新登录。</p>
+
+    <p><strong>会给我发通知邮件吗？</strong><br>
+      只发三类：验证邮箱、找回密码、注销后的撤销链接。到期提醒、订单结果
+      都只在概览页的卡片上显示，不发邮件。</p>
+
+    <p><strong>一个号上有几个人？会不会挤？</strong><br>
+      按你买的车型来算：买 3 人拼车，和你共用这个号的人不会超过 2 个。
+       额度按车上的座位数等分，深度研究的额度不共用一口锅。</p>
+
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head"><h3>联系我们</h3></div>
+  <div class="stack-tight muted">
+    {% if support_qq %}
+      <p>遇到问题时，请带上「我的订单」里那条记录旁的订单号，我们能直接定位。报障入口在 QQ 群：<strong style="user-select:all">{{ support_qq }}</strong></p>
+      {#
+        下面这一块照搬 V1 帮助页（群号、二维码、扫码说明、保存图片四句）。
+        **二维码只有配了群号的服务器才有**，而且是按群号取文件名（见
+        `render.support_qr_url`）。没有图就只说群号——扫码是永远可用的那条路，
+        一键加群的链接可能过期，所以链接和码都给。
+      #}
+      {% if support_qr %}
+        <p>客服就在群里，使用答疑、故障通知都在那里。</p>
+        {% if support_join %}
+          <p><a class="btn" href="{{ support_join }}" target="_blank" rel="noopener noreferrer">打开入群方式</a></p>
+        {% endif %}
+        <a href="{{ support_qr }}" target="_blank" rel="noopener" aria-label="查看完整入群二维码"><img src="{{ support_qr }}" alt="ChatShare QQ 交流群二维码，群号 {{ support_qq }}" width="1084" height="1500" style="display:block;width:100%;height:auto" loading="lazy"></a>
+        <p>用 QQ 扫码加入；手机可保存图片后在 QQ 中识别，或搜索群号。</p>
+        <p><a href="{{ support_qr }}" download="ChatShare-QQ群.png">保存二维码</a></p>
+      {% endif %}
+    {% else %}
+      <p>遇到问题时，请带上「我的订单」里那条记录旁的订单号，我们能直接定位。
+         报障入口在 QQ 群，加入方式见购买后页面。</p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="card">
+  <div class="stack-tight faint">
+    <p>ChatShare 独立运营，并非 OpenAI 官方网站。ChatGPT 是 OpenAI 的产品名称。</p>
+    <p>本站提供 Chat 使用权限，不包含 Work / Codex。服务受上游功能、额度与可用性影响，不承诺无限使用。</p>
+    <p>重要内容请自己另存一份。</p>
+  </div>
+</section>
+
+</div>
+{% endblock %}

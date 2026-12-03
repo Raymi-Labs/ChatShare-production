@@ -1,0 +1,101 @@
+{# 福利中心。签到、活动码、邀请三件事发的是同一种东西：Plus 体验次数。
+
+   签到不要求连续、断签不清零、不补签；每轮从第一次签到起算 14 天内累计 7 次。
+#}
+{% extends "base.html" %}
+{% block title %}福利中心 · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<h1>福利中心</h1>
+
+{% if granted %}
+<div class="alert good" role="status">到账了 {{ granted }} 次 Plus 体验，可以在使用记录里看到。</div>
+{% endif %}
+{% if error %}
+<div class="alert warn" role="alert">{{ error }}</div>
+{% endif %}
+
+<div class="card">
+  <div class="section-head">
+    <h2 style="margin:0">每日签到</h2>
+    <span class="badge {{ 'good' if balance else '' }}">体验次数余额 {{ balance }}</span>
+  </div>
+  <p class="muted">
+    每次签到得 3 次 Plus 体验，30 天有效。<strong>不要求连续</strong>，断签不清零；
+    从第一次签到起 14 天内累计 7 次，一轮结束后不再自动重开。
+  </p>
+
+  <div class="progress" style="margin:14px 0" role="img"
+       aria-label="本轮已签到 {{ checkin.count }} / 7 次">
+    <span style="width:{{ (checkin.count * 100 / 7)|round(1) }}%"></span>
+  </div>
+  <p class="muted">
+    本轮已签到 <strong>{{ checkin.count }}</strong> / 7 次{% if checkin.window_ends_at %}，
+    窗口在 {{ checkin.window_ends_at|day }} 结束{% endif %}。
+  </p>
+
+  {% if checkin.already %}
+  <p class="badge good">今天已经签过了，明天再来。</p>
+  {% elif checkin.count >= 7 %}
+  <p class="badge">本轮 7 次已经签满。</p>
+  {% else %}
+  <form method="post" action="/benefits/checkin">
+    <button class="btn" type="submit">签到，领 3 次体验</button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>活动码</h2>
+  <p class="muted">
+    奖励直接进体验次数余额，没有「领取」「开启」这类多余的步骤。
+    一个码每人只能用一次。注册时没填的可以在这里补。
+  </p>
+  {% if codes %}
+  <p class="muted">已经用过的码：
+    {% for item in codes %}<span class="badge">{{ item['code'] }}</span>{% endfor %}
+  </p>
+  {% endif %}
+  <form class="form" method="post" action="/account/promo" style="max-width:380px">
+    <div class="field">
+      <label for="code">活动码</label>
+      <input id="code" name="code" type="text" autocomplete="off" required>
+    </div>
+    <button class="btn btn-ghost" type="submit">提交</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>邀请好友</h2>
+  <p class="muted">
+    每位用户默认就有邀请链接，不用申请。<br>
+    好友用你的链接注册后照常拿新人 10 次；他<strong>首次成功对话</strong>后再得 10 次，
+    文案写「某某送你的」。他<strong>首次付费</strong>之后，你得 3 天 Plus。
+  </p>
+  <input type="text" readonly value="{{ invite }}" aria-label="邀请链接"
+         onfocus="this.select()">
+
+  <ul class="rows" style="margin-top:16px">
+    {% for friend in referrals %}
+    <li>
+      <div class="what">
+        <strong>{{ friend['state']|referral }}</strong>
+        <span class="faint">注册于 {{ friend['created_at']|moment }}</span>
+      </div>
+    </li>
+    {% else %}
+    <li><span class="muted">还没有好友通过你的链接注册。</span></li>
+    {% endfor %}
+  </ul>
+  <p class="faint" style="margin-top:12px">
+    同设备、同支付账号的自邀不发奖励；同一出口的多个账号只做标记，交人工复核。
+  </p>
+</div>
+
+<div class="card">
+  <h2>Free 公益车队</h2>
+  <p class="muted">体验次数用完或过期之后，Free 入口一直开着，可以继续用。</p>
+  <div class="ent-actions">
+    <a class="btn btn-ghost" href="/chat/enter?tier=free">进入 Free</a>
+  </div>
+</div>
+{% endblock %}

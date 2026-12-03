@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block title %}确认订单 · Chat-Share{% endblock %}
+{% block content %}
+<div class="mono-label">结算</div>
+<h1>确认订单</h1>
+<p class="lede">确认使用人数、时长与金额。付款成功后开始计时，到期不自动扣费。</p>
+
+{% if error %}<div class="error" style="max-width:620px">{{ error }}</div>{% endif %}
+
+{% if order_state and order_state.status == 'paid' %}
+<div class="notice" style="max-width:620px">订单已支付成功，套餐已经生效。</div>
+{% elif order_state and order_state.status in ('expired', 'failed') %}
+<div class="error" style="max-width:620px">订单已失效，请重新选择周期下单。</div>
+{% elif order_state and order_state.status == 'pending' %}
+<div class="notice" style="max-width:620px">订单等待支付确认。支付完成后请刷新本页查看结果。订单号：<span class="mono">{{ order_state.order_id }}</span></div>
+{% endif %}
+
+<div class="card" style="margin-bottom:22px">
+  <div class="plan-kicker">{{ plan.kicker }}</div>
+  <div class="plan-name">{{ plan.label }}</div>
+  <p class="plan-desc" style="margin-bottom:0">{{ plan.sharing_label }} · {{ plan.days }} 天，从付款成功时起算。</p>
+</div>
+
+{% if not order_state or order_state.status == 'pending' %}
+<div class="card cycle-card" style="margin-bottom:22px">
+  <div class="mono-label" style="margin-bottom:14px">订购周期</div>
+  {% if order_state %}
+  <p class="muted" style="margin:0">本订单的人数、时长与金额已锁定。</p>
+  {% else %}
+  <div class="cycle-options" id="cycle-options">
+    {% for cycle in duration_options %}
+    <label class="cycle-option{% if cycle.id == plan.id %} is-selected{% endif %}" data-duration="{{ cycle.duration }}" data-plan-id="{{ cycle.id }}">
+      <input type="radio" name="cycle_choice" value="{{ cycle.id }}"{% if cycle.id == plan.id %} checked{% endif %}>
+      <span class="cycle-main"><span class="cycle-label">{{ cycle.label }}</span><span class="cycle-price">¥{{ cycle.price }}</span></span>
+      <span class="cycle-meta">{{ cycle.days }} 天 · ¥{{ "%.2f"|format(cycle.amount_minor / 100 / cycle.days) }}/天</span>
+    </label>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+
+<p class="notice" data-purchase-quota>深度研究按固定车位分配，继承本周期剩余次数，短套餐不额外补满，续费不重置。{% if quota_preview is defined and quota_preview.available %}当前可分配车位参考余量 {{quota_preview.minimum}}–{{quota_preview.maximum}} 次{% if quota_preview.unknown_accounts %}（部分账号尚待同步）{% endif %}，统计于 {{quota_preview.observed_label}}。{% else %}当前余量待同步。{% endif %}付款后按实际分配车位显示个人余额；上游额度恢复时间与套餐到期时间不同。</p>
+<div class="reconcile-summary" aria-label="订单金额汇总">
+  <div class="reconcile-title"><span class="mono-label">订单金额汇总</span><span class="reconcile-currency">CNY · 人民币</span></div>
+  <div class="reconcile-grid">
+    <div><span>套餐周期</span><strong id="summary-cycle">{{ plan.label }}</strong></div>
+    <div><span>周期天数</span><strong id="summary-days">{{ plan.days }} 天</strong></div>
+    <div><span>周期单价</span><strong id="summary-unit-price">¥{{ plan.price }}</strong></div>
+    <div class="reconcile-total"><span>本周期应付</span><strong id="summary-price">¥{{ order_state.amount if order_state else plan.price }}</strong></div>
+  </div>
+  {% if order_state %}<div class="reconcile-order">订单号：<span class="mono">{{ order_state.order_id }}</span></div>{% else %}<div class="reconcile-order">订单号：<span class="mono" id="preview-order-id">{{ preview_order_id }}</span></div>{% endif %}
+</div>
+
+<p class="notice" style="max-width:760px; margin-top:18px">到期不自动续费。虚拟服务，普通购买不退款。暂无正式空位时仍可付款，订单保留为已付款待开通，系统会继续尝试分配，请勿重复付款。</p>
+
+{% if not payable %}
+{% if not error %}<div class="error" style="max-width:620px">支付渠道暂未开通，请联系客服。开通后可回到此页完成购买。</div>{% endif %}
+<div class="summary"><a class="btn" href="/store">返回选购</a></div>
+{% else %}
+<form method="post" action="{{ '/api/payment/resume' if order_state else '/api/checkout' }}" id="checkout-form">
+  <input type="hidden" name="plan" id="checkout-plan" value="{{ plan.id }}">
+  <input type="hidden" name="duration" id="checkout-duration" value="{{ plan.duration }}">
+  <input type="hidden" name="checkout_intent" id="checkout-intent" value="{{ checkout_intent }}">
+  {% if order_state %}<input type="hidden" name="order_id" value="{{ order_state.order_id }}">{% endif %}
+  {{ csrf_field() }}
+
+  <div class="mono-label" style="margin:28px 0 14px">支付方式</div>
+  <div class="axis-options" style="max-width:340px; margin-bottom:30px">
+    {% for method in payment_methods %}
+    <label class="opt {% if (order_state and order_state.payment_method == method.value) or (not order_state and loop.first) %}is-selected{% endif %} pay-opt">
+      <span class="name">{{ method.label }}</span>
+      <input type="radio" name="method" value="{{ method.value }}" {% if (order_state and order_state.payment_method == method.value) or (not order_state and loop.first) %}checked{% endif %}>
+    </label>
+    {% endfor %}
+  </div>
+  {% if is_mock %}<p class="muted" style="font-size:13px; max-width:620px; margin:0 0 24px">演示环境：点击「确认支付」即视为支付成功，不会真实扣款。</p>{% endif %}
+
+  <div class="summary">
+    <div><div class="mono-label">本周期应付</div><div class="summary-price" id="summary-price-bottom">¥{{ order_state.amount if order_state else plan.price }} <small>CNY</small></div></div>
+    <button class="btn" type="submit">确认支付</button>
+  </div>
+</form>
+{% endif %}
+{% elif order_state.status == 'paid' %}
+<p class="notice" data-purchase-quota>深度研究按固定车位分配，继承本周期剩余次数，短套餐不额外补满，续费不重置。{% if quota_preview is defined and quota_preview.available %}当前可分配车位参考余量 {{quota_preview.minimum}}–{{quota_preview.maximum}} 次{% if quota_preview.unknown_accounts %}（部分账号尚待同步）{% endif %}，统计于 {{quota_preview.observed_label}}。{% else %}当前余量待同步。{% endif %}付款后按实际分配车位显示个人余额；上游额度恢复时间与套餐到期时间不同。</p>
+<div class="reconcile-summary" aria-label="已完成订单金额汇总">
+  <div class="reconcile-title"><span class="mono-label">订单金额汇总</span><span class="reconcile-currency">{{ order_state.currency or 'CNY' }} · 人民币</span></div>
+  <div class="reconcile-grid">
+    <div><span>套餐周期</span><strong>{{ plan.label }}</strong></div>
+    <div><span>周期天数</span><strong>{{ plan.days }} 天</strong></div>
+    <div><span>周期单价</span><strong>¥{{ plan.price }}</strong></div>
+    <div class="reconcile-total"><span>订单实付</span><strong>¥{{ order_state.amount }}</strong></div>
+  </div>
+  <div class="reconcile-order">订单号：<span class="mono">{{ order_state.order_id }}</span>{% if order_state.payment_method %} · 支付方式：{{ order_state.payment_method }}{% endif %}</div>
+</div>
+<div class="summary" style="margin-top:22px"><a class="btn" href="/dashboard">前往 Dashboard</a><a class="btn" href="/store">继续选购</a></div>
+{% else %}
+<p class="notice" data-purchase-quota>深度研究按固定车位分配，继承本周期剩余次数，短套餐不额外补满，续费不重置。{% if quota_preview is defined and quota_preview.available %}当前可分配车位参考余量 {{quota_preview.minimum}}–{{quota_preview.maximum}} 次{% if quota_preview.unknown_accounts %}（部分账号尚待同步）{% endif %}，统计于 {{quota_preview.observed_label}}。{% else %}当前余量待同步。{% endif %}付款后按实际分配车位显示个人余额；上游额度恢复时间与套餐到期时间不同。</p>
+<div class="reconcile-summary" aria-label="失效订单金额汇总">
+  <div class="reconcile-title"><span class="mono-label">订单已失效</span><span class="reconcile-currency">{{ order_state.currency or 'CNY' }} · 人民币</span></div>
+  <div class="reconcile-grid">
+    <div><span>套餐周期</span><strong>{{ plan.label }}</strong></div>
+    <div><span>周期天数</span><strong>{{ plan.days }} 天</strong></div>
+    <div><span>周期单价</span><strong>¥{{ plan.price }}</strong></div>
+    <div class="reconcile-total"><span>原订单金额</span><strong>¥{{ order_state.amount }}</strong></div>
+  </div>
+  <div class="reconcile-order">订单号：<span class="mono">{{ order_state.order_id }}</span></div>
+</div>
+<div class="summary" style="margin-top:22px"><a class="btn" href="/store?plan={{ plan.id|urlencode }}">重新选择周期</a><a class="btn" href="/store">返回选购</a></div>
+{% endif %}
+
+<script>
+  const CYCLES = {{ duration_options | tojson }};
+  const selectedTier = {{ plan.tier | tojson }};
+  const selectedDensity = {{ plan.density | tojson }};
+  const existingOrder = {{ "true" if order_state else "false" }};
+  const cycleOptions = document.querySelectorAll(".cycle-option");
+  const cycleById = Object.fromEntries(CYCLES.map(function (cycle) { return [cycle.id, cycle]; }));
+  let currentPlan = {{ plan.id | tojson }};
+
+  function renderCycle(planId) {
+    const cycle = cycleById[planId];
+    if (!cycle) return;
+    currentPlan = planId;
+    cycleOptions.forEach(function (option) {
+      const selected = option.dataset.planId === planId;
+      option.classList.toggle("is-selected", selected);
+      const input = option.querySelector("input");
+      if (input) input.checked = selected;
+    });
+    const planInput = document.getElementById("checkout-plan");
+    const durationInput = document.getElementById("checkout-duration");
+    if (planInput) planInput.value = planId;
+    if (durationInput) durationInput.value = cycle.duration;
+    const intentInput = document.getElementById("checkout-intent");
+    if (intentInput) intentInput.value = cycle.checkout_intent || "";
+    const summaryCycle = document.getElementById("summary-cycle");
+    const summaryDays = document.getElementById("summary-days");
+    const summaryUnitPrice = document.getElementById("summary-unit-price");
+    const summaryPrice = document.getElementById("summary-price");
+    const summaryPriceBottom = document.getElementById("summary-price-bottom");
+    if (summaryCycle) summaryCycle.textContent = cycle.label;
+    if (summaryDays) summaryDays.textContent = cycle.days + " 天";
+    if (summaryUnitPrice) summaryUnitPrice.textContent = "¥" + cycle.price;
+    if (summaryPrice) summaryPrice.textContent = "¥" + cycle.price;
+    if (summaryPriceBottom) summaryPriceBottom.innerHTML = "¥" + cycle.price + " <small>CNY</small>";
+  }
+
+  cycleOptions.forEach(function (option) {
+    option.addEventListener("click", function () { renderCycle(option.dataset.planId); });
+  });
+  document.querySelectorAll(".pay-opt").forEach(function (label) {
+    label.addEventListener("click", function () {
+      document.querySelectorAll(".pay-opt").forEach(function (item) { item.classList.remove("is-selected"); });
+      label.classList.add("is-selected");
+      label.querySelector("input").checked = true;
+    });
+  });
+  // Existing orders are immutable snapshots.  Never overwrite their displayed
+  // amount with a current catalog price after repricing.
+  if (!existingOrder) renderCycle(currentPlan);
+</script>
+{% endblock %}
+{% block extra_css %}
+.pay-opt input, .cycle-option input { accent-color:var(--accent); width:18px; height:18px; }
+.cycle-option:focus-within { outline:2px solid var(--accent); outline-offset:3px; }
+.cycle-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; max-width: 760px; }
+.cycle-option { display: flex; flex-direction: column; gap: 10px; padding: 17px 16px; border: 1px solid var(--line); border-radius:2px; cursor: pointer; transition: border-color .16s, background .16s, transform .16s; }
+.cycle-option:hover { border-color: #9aaec5; transform: translateY(-1px); }
+.cycle-option.is-selected { border-color: var(--ink); background: #f6f8fb; box-shadow: inset 0 0 0 1px var(--ink); }
+.cycle-main { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cycle-label { font-weight: 700; }
+.cycle-price { font-size: 20px; font-weight: 700; letter-spacing: -.03em; }
+.cycle-meta { color: var(--gray); font-size: 12px; }
+.reconcile-summary { border: 1px solid var(--line); border-radius:2px; padding: 20px; background: #fafbfc; max-width: 760px; }
+.reconcile-title { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.reconcile-currency { color: var(--gray); font-family: var(--mono); font-size: 12px; }
+.reconcile-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.reconcile-grid > div { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.reconcile-grid span { color: var(--gray); font-size: 12px; }
+.reconcile-grid strong { font-size: 16px; overflow-wrap: anywhere; }
+.reconcile-total { border-left: 1px solid var(--line); padding-left: 18px; }
+.reconcile-total strong { font-size: 25px; letter-spacing: -.04em; }
+.reconcile-order { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 14px; color: var(--gray); font-size: 12px; }
+@media (max-width: 620px) { .cycle-options, .reconcile-grid { grid-template-columns: 1fr; } .reconcile-total { border-left: 0; border-top: 1px solid var(--line); padding: 14px 0 0; } }
+{% endblock %}

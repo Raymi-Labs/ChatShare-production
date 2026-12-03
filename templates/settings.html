@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}账户设置 · Chat-Share{% endblock %}
+{% block extra_css %}
+.danger-zone { border: 1px solid var(--black); padding: 26px 24px; max-width: 620px; margin-top: 4px; }
+.danger-zone .danger-title { font-weight: 600; font-size: 16px; letter-spacing: -0.02em; margin: 0 0 10px; }
+.danger-zone p { font-size: 14px; margin: 0 0 14px; }
+.danger-zone .keep { color: var(--gray); }
+.pref { list-style: none; margin: 0 0 8px; padding: 0; max-width: 620px; }
+.pref li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.pref li:last-child { border-bottom: none; }
+.pref input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--black); margin: 0; }
+.pref .pref-meta { color: var(--gray-2); font-family: var(--mono); font-size: 11px; }
+.session-note { color: var(--gray-2); font-size: 12px; margin: 12px 0 0; max-width: 620px; }
+.session-actions { margin-top: 18px; }
+/* 窄屏下「当前设备」会被折成竖排（每个字一行），显式禁掉换行 */
+.session-current { font-family: var(--mono); font-size: 11px; color: var(--gray-2); white-space: nowrap; }
+.session-revoke { white-space: nowrap; }
+{% endblock %}
+{% block content %}
+<div class="mono-label">设置</div>
+<h1>账户设置</h1>
+<p class="lede">身份、登录设备、通知偏好与注销。</p>
+
+{% if msg %}<div class="notice" style="max-width:620px">{{ msg }}</div>{% endif %}
+
+<div class="section-label">身份</div>
+<table class="table" style="max-width:620px">
+  <tbody>
+    <tr>
+      <td style="width:120px" class="muted">邮箱</td>
+      <td class="num">{{ identity.email }}</td>
+    </tr>
+    <tr>
+      <td class="muted">注册时间</td>
+      <td class="num">{{ identity.created_text }}</td>
+    </tr>
+    <tr>
+      <td class="muted">账户状态</td>
+      <td>
+        <span class="{{ 'ok' if identity.status.kind == 'ok' else 'warn' }}">
+          <span class="sq"></span>{{ identity.status.label }}
+        </span>
+      </td>
+    </tr>
+
+  </tbody>
+</table>
+
+{% include '_benefits_invite.html' %}
+<div class="section-label">安全</div>
+{% if pw_msg %}<div class="error" style="max-width:620px">{{ pw_msg }}</div>{% endif %}
+
+<h2>修改密码</h2>
+<p class="muted" style="margin:0 0 16px;max-width:620px">
+  保存后<b>其它设备会立即下线</b>，本机不受影响。这是把账号从别人手里收回来的最快一步。
+</p>
+<form method="post" action="/api/password" style="max-width:420px">
+  <div class="field">
+    <label for="old">当前密码</label>
+    <input id="old" name="old" type="password" autocomplete="current-password" required>
+  </div>
+  <div class="field">
+    <label for="new">新密码</label>
+    <input id="new" name="new" type="password" autocomplete="new-password" minlength="8" required>
+    <div class="hint">至少 8 位</div>
+  </div>
+  {{ csrf_field() }}
+  <button class="btn" type="submit">保存</button>
+</form>
+
+<h2 style="margin-top:40px">登录设备</h2>
+<p class="muted" style="margin:0 0 16px;max-width:620px">
+  这个账号能直接进入 ChatGPT，被他人使用会占掉你的车位。看到不认识的设备就把它下线，
+  然后改一次密码。
+</p>
+{% if sessions %}
+<div class="table-scroll" role="region" aria-label="登录设备列表" tabindex="0">
+<table class="table">
+  <thead>
+    <tr><th>设备</th><th>最后活跃</th><th>来源</th><th>状态</th><th></th></tr>
+  </thead>
+  <tbody>
+    {% for s in sessions %}
+    <tr>
+      <td>{{ s.device }}</td>
+      <td class="num">{{ s.last_seen_text }}</td>
+      <td class="num">{{ s.source }}</td>
+      <td>{{ s.status_text }}</td>
+      <td style="text-align:right">
+        {% if s.live and not s.current %}
+        <form class="inline-form" method="post" action="/settings/sessions/revoke">
+          {{ csrf_field() }}
+          <input type="hidden" name="sid" value="{{ s.sid }}">
+          <button class="btn btn-sm btn-ghost session-revoke" type="submit">下线</button>
+        </form>
+        {% elif s.current %}
+        <span class="session-current">当前设备</span>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+<div class="session-actions">
+  <form class="inline-form" method="post" action="/settings/sessions/revoke-others">
+    {{ csrf_field() }}
+    <button class="btn btn-ghost btn-sm" type="submit">下线其它所有设备</button>
+  </form>
+</div>
+<p class="session-note">
+  来源为登录时的 IP 地址（内网地址显示为「本地网络」）；归属地反查未启用。
+  下线只作废那一台设备的登录状态，不改变密码；改密码则会让<b>所有</b>其它设备失效。
+</p>
+{% else %}
+<div class="empty">
+  暂时没有可管理的登录设备记录。发现异常时，可修改密码使其它登录状态失效。
+</div>
+{% endif %}
+
+<h2 style="margin-top:40px">退出登录</h2>
+<form method="post" action="/signout" style="margin-top:12px">
+  {{ csrf_field() }}
+  <button class="btn btn-ghost" type="submit">退出登录</button>
+</form>
+
+<div class="section-label">危险区</div>
+<div class="danger-zone">
+  <p class="danger-title">注销账号</p>
+  <p class="muted">
+    提交后<b>立即无法登录</b>；数据保留 {{ retention_days }} 天后删除，期间只能用发到你邮箱的
+    撤销链接恢复。删除后无法找回。
+  </p>
+  <p class="keep">
+    会被删除：账号（邮箱与密码）、登录会话、邮箱令牌、试用记录。<br>
+    会被保留：订单与支付记录（财务留存要求）；席位按既有的到期生命周期释放，不因注销提前释放。
+  </p>
+  <form method="post" action="/settings/delete-account" style="max-width:420px">
+    <div class="field">
+      <label for="del-pw">当前密码</label>
+      <input id="del-pw" name="password" type="password" autocomplete="current-password" required>
+    </div>
+    <div class="field">
+      <label for="del-confirm">确认词</label>
+      <input id="del-confirm" name="confirm" type="text" autocomplete="off"
+             placeholder="{{ confirm_word }}" required>
+      <div class="hint">输入 {{ confirm_word }} 以确认注销</div>
+    </div>
+    {{ csrf_field() }}
+    <button class="btn" type="submit">提交注销申请</button>
+  </form>
+</div>
+
+<p class="session-note" style="margin-top:28px">这里管理本站账户。聊天个性化请从独享套餐进入；拼车使用统一配置。</p>
+{% endblock %}
