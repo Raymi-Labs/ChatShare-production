@@ -1,0 +1,21 @@
+<div class="slot-facts">
+  <div class="section-heading"><h2>{{ slot.name }} <small class="mono">{{ slot.slot_id }} · {{ slot.vm_id }}</small></h2><span class="badge {{ 'healthy' if slot.available else 'unknown' }} status-dot">{{ {'running':'运行','paused':'暂停','stopped':'停止'}.get(slot.status,'未知') }}{% if slot.stale %} · {{ 'stale' if slot.last_synced_at else '未同步' }}{% endif %}</span></div>
+  {% if slot.drift %}<p class="warning">egress_drift · 观测出口与批准身份不一致；当前路由未自动切换，禁止新售。</p><form method="post" action="{{ prefix }}/slots/{{ slot.slot_id|urlencode }}/approve-egress" data-confirm="批准观测出口并同步所有该槽位账号的时区？须先配置一致的 runtime；批准后仍须重新验证才能新售。"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="confirmed" value="yes"><input type="hidden" name="revision" value="{{ slot.revision }}"><button>批准出口与身份变更</button></form>{% endif %}
+  <dl class="facts">
+    <div><dt>出口 IP / 时区</dt><dd>{{ slot.exit_ip or '未探测' }}<small>{{ slot.proxy_timezone or '未探测' }} · {{ slot.timezone_source or '来源未知' }}</small></dd></div>
+    <div><dt>代理</dt><dd>{{ slot.proxy_scheme or '—' }} · {{ slot.proxy_host or '—' }}:{{ slot.proxy_port or '—' }}<small>{{ slot.proxy_id or '—' }}</small></dd></div>
+    <div><dt>池成员 / 映射账号</dt><dd>{{ slot.pool_members|length if slot.last_synced_at else '—' }} / {{ slot.mapped_accounts|length }}</dd></div>
+    <div><dt>并发 / 容量 / 权重</dt><dd>{{ slot.inflight if slot.last_synced_at else '—' }} / {{ slot.max_concurrency if slot.last_synced_at else '—' }} / {{ slot.weight if slot.last_synced_at else '—' }}<small>可用并发 {{ slot.available_capacity if slot.last_synced_at else '—' }}</small></dd></div>
+    <div><dt>调度</dt><dd>{{ ('可调度' if slot.schedulable else '不可调度') if slot.last_synced_at else '还未同步' }}<small>{{ slot.schedule_disabled_reason or '—' }}</small></dd></div>
+    <div><dt>最近同步</dt><dd>{{ slot.last_synced_at|moment if slot.last_synced_at else '尚未同步' }}<small>{{ slot.sync_interval }} 秒周期{% if slot.stale %} · 已过期{% endif %}</small></dd></div>
+    <div><dt>VM 环境</dt><dd>{{ slot.region or '—' }} · {{ slot.timezone or '—' }}<small>{{ slot.locale or '—' }} / {{ slot.platform or '—' }} / {{ slot.family or '—' }} / {{ slot.runtime_type or '—' }}</small></dd></div>
+    <div><dt>最近错误</dt><dd class="{{ 'danger' if slot.last_error else 'muted' }}">{{ slot.last_error or '无' }}</dd></div>
+  </dl>
+  {% if slot.blocked_reason %}<p class="warning">{{ slot.blocked_reason }}</p>{% endif %}
+  <details><summary>池成员与映射账号</summary>
+    <div class="table-wrap"><table><thead><tr><th>池成员</th><th>concurrency</th><th>weight</th></tr></thead><tbody>{% for member in slot.pool_members %}<tr><td>{{ member.id }}</td><td>{{ member.concurrency }}</td><td>{{ member.weight }}</td></tr>{% else %}<tr><td colspan="3">暂无池成员</td></tr>{% endfor %}</tbody></table></div>
+    <p>同槽位 carpool 账号：{% for mapped in slot.mapped_accounts %}<a class="mono" href="{{ prefix }}/fleet/{{ mapped.account_id|urlencode }}">{{ mapped.account_id[:8] }} · {{ mapped.tier }}</a> {% else %}暂无{% endfor %}</p>
+  </details>
+  <div class="toolbar">{% for action,label in [('sync','刷新同步'),('probe','现在探活')] %}<form method="post" action="{{ prefix }}/slots/{{ slot.slot_id|urlencode }}/{{ action }}"><input type="hidden" name="_csrf" value="{{ csrf }}"><button>{{ label }}</button></form>{% endfor %}<a data-drawer data-kind="vm" data-id="{{ slot.slot_id }}" href="{{ prefix }}/slots/{{ slot.slot_id|urlencode }}">详情</a><button data-copy="{{ slot.slot_id }}">复制 ID</button></div>
+  {% if slot.pool_members %}<form class="vm-import toolbar" action="{{ prefix }}/imports" method="get"><input type="hidden" name="slot_id" value="{{ slot.slot_id }}"><input type="hidden" name="account_id" value=""><label>选择成员 <select name="profile_id" required><option value="">请选择</option>{% for member in slot.pool_members %}{% set owners=slot.mapped_accounts|selectattr('slot_webchat_id','equalto',member.id)|list %}<option value="{{ member.id }}" data-account="{{ owners[0].account_id if owners else '' }}">{{ member.id }}</option>{% endfor %}</select></label><button>打开 Chrome / 导入</button></form>{% else %}<p class="muted">还没有池成员数据，请先刷新同步。</p>{% endif %}
+</div>

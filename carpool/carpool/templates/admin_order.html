@@ -1,0 +1,147 @@
+{% extends "admin_base.html" %}
+{% block admin_title %}订单 {{ order.order_id }}{% endblock %}
+
+{#
+  订单详情（后台）。
+
+  两个动作，都不可逆，所以都**要写理由**：
+
+  * 退款：例外退款只限重复扣款 / 误扣 / 无法交付（PRD 09 Q81）。退款会
+    触发重算，退干净之后席位立刻放出来——所以它会连带影响同车的人。
+  * 补单：钱确认到了但回调没到（或者关单之后才到、当时没位子）。
+    流水号会被写成 `manual-…`，对账时一眼看得出这是人工介入的。
+
+  浏览器跳转不结算这条规则在这里同样成立：这一页上的按钮是**人**在按。
+#}
+
+{% block admin %}
+<div class="stack">
+
+<section class="card">
+  <div class="card-head">
+    <h1>{{ order.days }} 天{{ '（续费）' if order.kind == 'renewal' }}</h1>
+    {% if order.status == 'paid' %}<span class="tag tag--good">已付款</span>
+    {% elif order.status == 'pending' %}<span class="tag tag--warn">待支付</span>
+    {% else %}<span class="tag">已关闭</span>{% endif %}
+    {# 退款是另一条轴，所以它**加在**付款状态后面，不替掉它：后台看到的标签
+       必须和用户看到的一致，否则同一笔订单在两个页面上说法不同。 #}
+    {% if order.refund_state == 'refunded' %}<span class="tag">已退款</span>
+    {% elif order.refund_state == 'claimed' %}<span class="tag tag--warn">退款中</span>{% endif %}
+  </div>
+  <table>
+    <tbody>
+      <tr><td class="faint">订单号</td><td class="mono">{{ order.order_id }}</td></tr>
+      <tr><td class="faint">用户</td>
+          <td><a href="/admin/users/{{ order.user_id }}" class="mono">{{ order.user_id }}</a></td></tr>
+      <tr><td class="faint">商品</td>
+          <td>{{ order.tier.capitalize() }} · {{ '独享' if order.seats == 1 else order.seats ~ ' 人拼车' }}
+            · {{ order.days }} 天</td></tr>
+      <tr><td class="faint">金额</td><td class="num">{{ order.amount_minor | money }}</td></tr>
+      <tr><td class="faint">渠道</td><td>{{ order.provider }}</td></tr>
+      <tr><td class="faint">渠道流水号</td>
+          <td class="mono">{{ order.provider_txn if order.provider_txn else '—' }}</td></tr>
+      <tr><td class="faint">下单</td><td class="num">{{ order.created_at | moment }}</td></tr>
+      {% if order.paid_at %}<tr><td class="faint">付款</td>
+          <td class="num">{{ order.paid_at | moment }}</td></tr>{% endif %}
+      {% if order.refunded_at %}<tr><td class="faint">退款</td>
+          <td class="num">{{ order.refunded_minor | money }} · {{ order.refunded_at | moment }}</td></tr>{% endif %}
+      {% if order.refund_claimed_at and not order.refunded_at %}<tr><td class="faint">退款处理中</td>
+          <td class="num">自 {{ order.refund_claimed_at | moment }}</td></tr>{% endif %}
+      {% if order.entitlement_id %}<tr><td class="faint">权益</td>
+          <td class="mono">{{ order.entitlement_id }}</td></tr>{% endif %}
+    </tbody>
+  </table>
+</section>
+
+<section class="card">
+  <div class="card-head"><h3>能做什么</h3></div>
+
+  {% if order.status == 'paid' and not order.refunded_at %}
+  {% if order.refund_claimed_at %}
+  <p class="note note--warn" style="margin-bottom:var(--s3)">
+    这笔已标记「退款处理中」（{{ order.refund_claimed_at | moment }}），
+    用户在自己的订单页上看到的就是这一格。<strong>钱要在这里退完，再点下面的按钮</strong>——
+    两件事分开是为了让用户看得见进度，不是为了替代渠道那边的那一步。
+  </p>
+  {% endif %}
+  <form method="post" action="/admin/orders/{{ order.order_id }}/refund" class="btn-row"
+        style="flex-wrap:wrap"><input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+    <label class="field" style="flex:1">
+      <input type="text" name="reason" required maxlength="200"
+             placeholder="退款理由（必填：重复扣款 / 误扣 / 无法交付）">
+    </label>
+    <button class="btn" type="submit">原路退款</button>
+  </form>
+  <p class="hint">
+    退款会重算到期时间：退干净的那张权益立刻作废、席位放回池子（同车其他人不受影响）。
+    钱要**在渠道后台手动退**——这里只记账，因为自动退款要渠道的退款权限。
+  </p>
+  {% if order.refund_claimed_at %}
+  <form method="post" action="/admin/orders/{{ order.order_id }}/refund-unclaim"
+        class="btn-row" style="margin-top:var(--s4)"><input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+    <button class="btn btn--quiet" type="submit">撤销「退款处理中」</button>
+  </form>
+  <p class="hint">退款没谈成、或者这个标记点错了时用。撤销不动账，用户的订单页恢复原样。</p>
+  {% else %}
+  <form method="post" action="/admin/orders/{{ order.order_id }}/refund-claim" class="btn-row"
+        style="flex-wrap:wrap;margin-top:var(--s4)"><input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+    <label class="field" style="flex:1">
+      <input type="text" name="reason" required maxlength="200"
+             placeholder="标记理由（必填：和用户在群里约定了退 / 已提交渠道）">
+    </label>
+    <button class="btn btn--quiet" type="submit">标记「退款处理中」</button>
+  </form>
+  <p class="hint">
+    谈好了但钱还没退出去时点这个：<strong>不动账</strong>（不重算、不放座），
+    只是让用户的订单页上出现「退款中」。钱退完再点上面的「原路退款」。
+  </p>
+  {% endif %}
+  {% elif order.status == 'closed' and order.refund_claimed_at and not order.refunded_at %}
+  <form method="post" action="/admin/orders/{{ order.order_id }}/settlement-refund" class="btn-row">
+    <input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+    <label class="field">已在渠道退回的金额（分）<input type="number" name="amount_minor" required value="{{ order.amount_minor }}"></label>
+    <button class="btn" type="submit">确认已完成结算退款</button>
+  </form>
+  <p class="hint">仅记录已在渠道完成的退款；此款项没有开通权益。</p>
+  {% elif order.refunded_at %}
+  <p class="muted">这笔已经退过款了（{{ order.refunded_at | moment }}）。重复点不会重复动账。</p>
+  {% endif %}
+
+  {% if order.status != 'paid' and not order.refund_claimed_at and not order.refunded_at %}
+  <form method="post" action="/admin/orders/{{ order.order_id }}/mark-paid" class="btn-row"
+        style="flex-wrap:wrap;margin-top:var(--s4)"><input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+    <label class="field" style="flex:1">
+      <input type="text" name="reason" required maxlength="200"
+             placeholder="补单理由（必填：渠道后台已核实到账 <流水号>）">
+    </label>
+    <button class="btn btn--quiet" type="submit">补单（标记已付款并开通）</button>
+  </form>
+  <p class="hint">
+    **先在渠道后台确认钱到了再点。** 补单会开权益、绑席位，流水号写成
+    <span class="mono">manual-…</span>。
+  </p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <div class="card-head"><h3>这笔订单动过什么</h3></div>
+  {% if order_audit %}
+  <table>
+    <tbody>
+      {% for row in order_audit %}
+      <tr>
+        <td class="num faint">{{ row.created_at | moment }}</td>
+        <td>{{ row.action }}</td>
+        <td class="faint">{{ row.detail }}</td>
+        <td class="faint">{{ row.actor }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">没有管理动作。</p>
+  {% endif %}
+</section>
+
+</div>
+{% endblock %}

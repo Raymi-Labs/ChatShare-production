@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang xml:lang>
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>第 10 章 切换演练</title>
+  <style>
+
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+.display.math{display: block; text-align: center; margin: 0.5rem auto;}
+</style>
+  <style type="text/css">body {
+max-width: 920px;
+margin: 40px auto;
+padding: 0 24px;
+font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+font-size: 16px;
+line-height: 1.8;
+color: #1d1d1f;
+}
+h1 { font-size: 30px; border-bottom: 2px solid #1d1d1f; padding-bottom: 12px; }
+h2 { font-size: 23px; margin-top: 48px; border-bottom: 1px solid #d2d2d7; padding-bottom: 6px; }
+h3 { font-size: 19px; margin-top: 32px; }
+img { max-width: 100%; display: block; margin: 20px auto; border: 1px solid #e5e5ea; padding: 12px; background: #fff; }
+table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 15px; }
+th, td { border: 1px solid #d2d2d7; padding: 8px 10px; vertical-align: top; text-align: left; }
+th { background: #f5f5f7; }
+code { background: #f5f5f7; padding: 1px 5px; border-radius: 4px; font-size: 14px; }
+pre { background: #f5f5f7; padding: 14px; overflow-x: auto; border-radius: 6px; }
+blockquote { margin: 16px 0; padding: 10px 16px; background: #fffbe6; border-left: 4px solid #e0b400; }
+blockquote p { margin: 4px 0; }
+</style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">第 10 章 切换演练</h1>
+</header>
+<h1 id="第-10-章-切换演练">第 10 章 切换演练</h1>
+<blockquote>
+<p>状态：草稿，等待评审。需要拍板的事在 10.9。 依据：PRD 11（Q85–Q92
+已确认）、第 2 章（迁移）、第 9 章（测试体系）。</p>
+</blockquote>
+<h2 id="101-一句话">10.1 一句话</h2>
+<p><strong>切换不是「部署上线」，是「把所有人的东西原样搬过去，并且证明没搬坏」。</strong></p>
+<h2 id="102-你的底线翻译成可检查的条件">10.2
+你的底线，翻译成可检查的条件</h2>
+<p>你的原话：「切过去以后，用户的权益不能缩水，体验不能变差。」</p>
+<p>这两句都要能<strong>逐项检查</strong>，否则就是口号：</p>
+<table>
+<thead>
+<tr>
+<th>底线</th>
+<th>可检查的条件（缺一项就不能切）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>权益不缩水</td>
+<td>每个付费用户：到期时间不早于迁移前、车型不变、还坐原来的号、订单金额一致</td>
+</tr>
+<tr>
+<td>体验不变差</td>
+<td>性能分布与旧系统对照不劣化；每个功能至少走过一遍</td>
+</tr>
+</tbody>
+</table>
+<h2 id="103-切换步骤">10.3 切换步骤</h2>
+<ol type="1">
+<li><strong>新系统先在单独域名上线</strong>，只给测试账号用，完成切换前验收。</li>
+<li><strong>用生产数据副本做迁移演练</strong>，逐用户对账（10.4）。<strong>对账不过就不能切。</strong></li>
+<li><strong>切换当天选低峰时段</strong>：
+<ul>
+<li>旧系统停止接受新订单</li>
+<li>处理完「已付款、等待分配」的订单（必须为 0，见 10.4）</li>
+<li>最后一次导出 → 跑同一套迁移 → 再对账一次</li>
+<li>新系统上线，域名切换</li>
+</ul></li>
+<li><strong>切换后立刻做核心验收</strong>，你本人走一遍
+Free、Plus、Pro。</li>
+<li><strong>切换前一天在 Dashboard
+发维护公告</strong>，写明停机时段和免费用户的规则调整。</li>
+</ol>
+<p><strong>这是通知，不是征求意见</strong>（你的原话：所有用户直接切，不征求用户意见）。</p>
+<h2 id="104-权益不缩水付费用户逐项对账">10.4
+权益不缩水：付费用户逐项对账</h2>
+<p>只有 2 个真实付费用户（第 2
+章盘点），所以<strong>可以逐个人核对</strong>，不需要抽样：</p>
+<table>
+<thead>
+<tr>
+<th>核对什么</th>
+<th>为什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>到期时间<strong>不早于</strong>迁移前</td>
+<td>生产上有一位付费用户的到期时间里含 10
+天加赠，<strong>按订单天数重算会少给 10 天</strong>（第 2 章 2.6）</td>
+</tr>
+<tr>
+<td>车型不变（5 人车 / 3 人车 / 独享）</td>
+<td>车型决定他能坐几个人</td>
+</tr>
+<tr>
+<td>仍绑定原来的上游号</td>
+<td>换号会导致旧对话打不开</td>
+</tr>
+<tr>
+<td>旧对话能打开</td>
+<td>这是「体验不变差」里最容易被忽略的一条</td>
+</tr>
+<tr>
+<td>订单、支付记录、补时记录一条不少，金额一致</td>
+<td>账本不能丢</td>
+</tr>
+<tr>
+<td>「已付款、等待分配」的订单数为 0</td>
+<td>不为 0 就先处理完，否则这些人切换后没有服务</td>
+</tr>
+</tbody>
+</table>
+<p><strong>非付费用户</strong>按 PRD Q88
+统一进入新规则，只核对两件事：每人都有 10 次体验（7
+天）、没有人被当错身份。</p>
+<p><strong>对账结果以「用户数、通过数、失败明细」输出</strong>，失败明细里不出现邮箱明文。</p>
+<h2 id="105-体验不变差性能对照">10.5 体验不变差：性能对照</h2>
+<p><strong>做法</strong>：切换前，用同一批测试账号、同一台机器、同一个网络、<strong>同一套测量方法</strong>，在旧系统上测一次基线；切换后在新系统上再测一次。</p>
+<p><strong>比较的是分布，不是平均值</strong>（第 9 章原则三）：</p>
+<table>
+<thead>
+<tr>
+<th>测什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dashboard 打开</td>
+</tr>
+<tr>
+<td>点击入口到输入框可用</td>
+</tr>
+<tr>
+<td>发送到出现第一个字</td>
+</tr>
+<tr>
+<td>点历史到内容可读</td>
+</tr>
+<tr>
+<td>历史 429 次数</td>
+</tr>
+</tbody>
+</table>
+<p>每个入口冷启动至少 3 次、热启动至少 10
+次，<strong>保留全部原始数据</strong>。</p>
+<p><strong>两个条件都要满足</strong>：</p>
+<ol type="1">
+<li><strong>和旧系统比不变差</strong>（中位数和最差值都不能变差）</li>
+<li><strong>达到新系统自己的目标</strong>（第 6
+章定的目标，等取证后确定）</li>
+</ol>
+<p><strong>为什么两个都要</strong>：旧系统本身就很慢（222 次进入 0
+次达标），所以「不比旧系统差」这个标准太松。但它是底线——<strong>在达到新目标之前，先保证不倒退</strong>。</p>
+<h2 id="106-测试账号">10.6 测试账号</h2>
+<p>沿用现有台账（<code>~/.chatshare-ops/</code>），新增的标明：</p>
+<table>
+<thead>
+<tr>
+<th>角色</th>
+<th>用途</th>
+<th>状态</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A、B</td>
+<td>同一个 Free
+号上的两个用户：隔离对照；两人都有旧系统历史，验证切换后还能打开</td>
+<td>已有</td>
+</tr>
+<tr>
+<td>C、D</td>
+<td>同一辆 Plus 和同一辆 Pro 拼车上的两个付费用户：隔离对照。<strong>C
+在旧系统留有长期历史</strong>，是「切换后原对话能打开」的直接证据</td>
+<td>已有</td>
+</tr>
+<tr>
+<td>E</td>
+<td>独享（Plus、Pro 依次测）</td>
+<td>已有</td>
+</tr>
+<tr>
+<td>T、U</td>
+<td>每轮新建：新用户 10 次体验、签到、活动码、邀请（U 邀请 T）</td>
+<td>已有机制</td>
+</tr>
+<tr>
+<td>S</td>
+<td>一人独坐的 Plus 3 人车，测原地升级独享和差价</td>
+<td>新增</td>
+</tr>
+<tr>
+<td>演练号 ×2（Plus）</td>
+<td>管理员手动下线，验证自动换号、提示、补时、24
+小时后换回。<strong>不能拿有真实用户的号做</strong></td>
+<td>新增（PRD Q89）</td>
+</tr>
+<tr>
+<td>切换前测试号（Free、Plus、Pro 各 1）</td>
+<td>新系统在测试域名上单独使用</td>
+<td>新增</td>
+</tr>
+<tr>
+<td>你的账号</td>
+<td>最终验收和真实支付</td>
+<td>你提供</td>
+</tr>
+</tbody>
+</table>
+<p><strong>切换前最大的风险</strong>：新旧两套系统<strong>不能同时用同一个上游号</strong>——两边各自刷新凭据会互相作废，号直接掉线，影响真实用户。所以切换前的测试只用单独拨出的号。</p>
+<p>按现有号池（Plus 健康 10、Pro 5、Free 22），拨出 3 个 Plus、1 个
+Pro、1 个 Free 后，旧系统还剩 Plus 7、Pro 4，够服务现有 2
+个付费用户。</p>
+<h2 id="107-验收分工">10.7 验收分工</h2>
+<h3 id="我能验自动化每次发布都跑">我能验（自动化，每次发布都跑）</h3>
+<ul>
+<li>规则层：到期、保留、续费、升级差价、扣次、签到、邀请发奖、售罄、换号与换回、繁忙与故障判定、全局故障不换号、并发上限、发送失败不留空回复</li>
+<li>协议层：用测试账号在真实上游走通</li>
+<li>用户层：从 Dashboard 进入
+Free、Plus、Pro，发送两轮、刷新、看历史、退出重进；A/B、C/D
+双向隔离；独享他人拒绝；1440/390/320 三种宽度</li>
+<li>演练号上的换号与换回，以及 Dashboard 提示文案</li>
+<li>迁移演练与逐用户对账（生产数据只读授权已有）</li>
+<li>性能测量与旧系统对照</li>
+<li>日志：每次测试发送都能查到结局；演练号下线时「发不出消息」信号出现在后台首页</li>
+<li><strong>上线前重跑泄漏验证</strong>（见 10.8）</li>
+</ul>
+<h3 id="必须你验">必须你验</h3>
+<table>
+<thead>
+<tr>
+<th>项目</th>
+<th>为什么我不能验</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>真实支付宝付款：买 Plus 5 人车 7 天、续费一次、升级补差价一次</td>
+<td>要花真钱、要用手机扫码</td>
+</tr>
+<tr>
+<td>对其中一笔做例外退款，确认原路退回</td>
+<td>真实资金操作</td>
+</tr>
+<tr>
+<td>一台真实手机：系统浏览器和 QQ 内置浏览器</td>
+<td>用户从 QQ 群点链接，很多人用 QQ 内置浏览器</td>
+</tr>
+<tr>
+<td>聊天页和官方页面是否一样；拼车禁用按钮是否一看就懂</td>
+<td>你的判断标准</td>
+</tr>
+<tr>
+<td>走一遍 Free、Plus、Pro 的真实使用</td>
+<td>PRD 第 87 题约定由你完成</td>
+</tr>
+<tr>
+<td>后台是否好用</td>
+<td>你是唯一使用者</td>
+</tr>
+</tbody>
+</table>
+<p>注册邮件由我验（你提供测试邮箱）。我会把必须你验的部分整理成逐条清单，每项写明步骤和要记录的结果。</p>
+<h2 id="108-上线前的最后一道门泄漏类缺陷不许复发">10.8
+上线前的最后一道门：泄漏类缺陷不许复发</h2>
+<p>第 3
+章的泄漏事故（未列名单的页面路径会下发上游账号凭据）<strong>在旧系统上不修</strong>（你的决定）。但<strong>新系统不能带着同类缺陷上线</strong>。</p>
+<p>所以增加一道硬门，<strong>不通就不许上线</strong>：</p>
+<ol type="1">
+<li><strong>重跑泄漏验证</strong>：用测试账号对新系统请求一组「应该被拒绝」的路径，确认全部
+404，且返回内容里没有任何上游身份或凭据痕迹。</li>
+<li><strong>确认清洗覆盖所有下发 HTML 的路径</strong>，不只
+<code>backend-api</code> 开头的接口。</li>
+<li><strong>确认名单制是「默认拒绝」而不是「默认放行」</strong>——代码层面检查，不是靠测几条路径。</li>
+</ol>
+<p><strong>第 3 条尤其重要</strong>：如果新系统还是「默认放行 +
+拦截表」，那今天修好的路径明天又会冒出来新的。<strong>必须从结构上确认方向是对的。</strong></p>
+<h2 id="109-这一章要你拍板的事">10.9 这一章要你拍板的事</h2>
+<ol type="1">
+<li><strong>切换日期</strong>：建议定在 <strong>10 月 13
+日之后</strong>。那时旧规则的奖励和签到已经自然结束（第 2
+章盘点：生效奖励最晚 10 月 6 日、签到最晚 10 月 13
+日），受新规则影响的免费用户最少。</li>
+<li><strong>10.8
+那道门</strong>（泄漏类缺陷不许复发）作为上线的硬条件，同意吗？</li>
+<li><strong>切换当天的停机窗口</strong>：建议不超过 30
+分钟，提前一天公告。同意吗？</li>
+</ol>
+</body>
+</html>

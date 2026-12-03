@@ -1,0 +1,50 @@
+{% extends 'base.html' %}{% block page_class %}checkout-page{% endblock %}{% block content %}
+{% set existing = purchase_services.get(product.tier) if product and not entitlement else none %}
+<header class="sl-page-head">
+<h1>{% if existing %}已有 {{ product.tier|capitalize }} 服务{% elif entitlement %}确认续费{% else %}确认这一次选择。{% endif %}</h1>
+{% if not existing %}<ol class="steps" aria-label="购买步骤"><li>① 选择套餐</li><li aria-current="step"><strong>② 核对{% if entitlement %}续费{% else %}订单{% endif %}</strong></li><li>③ 支付{% if entitlement %}续费{% else %}开通{% endif %}</li></ol>{% endif %}
+</header>
+{% if existing %}
+<section class="sl-card" aria-label="现有服务与续费入口">
+<h2 class="card-title">续费现有服务，不重复购买</h2>
+{{ row('当前服务',existing.tier|capitalize+' · '+policy(existing.pool_policy)) }}
+{{ row('绑定账号',existing.account_alias|default('原账号',true)) }}
+<div class="detail-row"><span>当前有效期至</span>{{ time(existing.expires_at) }}</div>
+<p role="status">本页未创建订单，也未收款。</p>
+{% if existing.pool_policy == product.pool_policy %}
+<p>续费将为原服务增加 {{ duration(product.duration_seconds) }}，不会新增或更换账号。下一页会先核对原账号状态和续费金额。</p>
+<a class="button primary" href="/checkout?product_id={{ product.product_id|urlencode }}&amp;renew_grant_id={{ existing.grant_id|urlencode }}">核对原服务续费 · {{ duration(product.duration_seconds) }} →</a>
+{% else %}
+<p>你选择了不同的共享人数。当前不支持直接换车或再购一份同档服务；如需换车，请联系管理员。本次不会自动更改原服务。</p>
+<a class="button primary" href="/renew?id={{ existing.id|urlencode }}">查看现有服务续费 →</a>
+{% endif %}
+<a class="button" href="/app">返回我的服务</a>
+</section>
+{% elif product %}<div class="checkout-layout">
+<section class="sl-card checkout-main">
+<h2 class="card-title">{% if entitlement %}续费服务与规则{% else %}服务与规则{% endif %}</h2>
+{{ row('服务',product.tier|capitalize+' · '+policy(product.pool_policy)) }}{{ row('增加时长' if entitlement else ('购买时长' if campaign_quote else '使用期限'),duration(product.duration_seconds)) }}
+{% if campaign_quote %}<p class="notice">首购赠送 {{ 1 if product.duration_seconds==86400 else 2 }}天，共 {{ 2 if product.duration_seconds==86400 else 9 }}天。<a href="/campaign/rules">活动及退款规则</a></p>{% endif %}<p>一次性付款，不自动续费。{% if not entitlement %}支付确认且授权成功才开始计时。{% endif %}</p>
+{% if entitlement %}
+{{ row('绑定账号',entitlement.account_alias|default('原账号',true)) }}
+<div class="detail-row"><span>当前有效期至</span>{{ time(entitlement.expires_at) }}</div>
+{% if renewal_state and renewal_state.status == 'renewable_same_account' %}
+{% set expires = renewal_state.expires_at|default(entitlement.expires_at) %}
+<div class="detail-row"><span>预计续费至</span>{{ time((expires if expires > now else now)+product.duration_seconds) }}</div>
+{% endif %}
+<div class="notice">续费保留原账号和共享人数，不新增席位。未到期顺延剩余时间；到期后从开通成功起算。预计时间以当前状态估算，最终以付款确认并开通后的结果为准。</div>
+{% endif %}
+<p class="small-note">待支付库存限时保留；迟到付款需重新确认容量，无法开通时进入退款处理。</p>
+</section>
+<aside class="sl-card checkout-summary" aria-label="订单摘要">
+<h2 class="card-title">{% if entitlement %}续费摘要{% else %}订单摘要{% endif %}</h2>
+{% include 'components/renewal_status.html' %}
+{% if not renewal_state or renewal_state.status == 'renewable_same_account' %}
+{% if campaign_quote %}<p><strong>Plus · 五人共享</strong><br>购买{{ 1 if product.duration_seconds==86400 else 7 }}天＋赠送{{ 1 if product.duration_seconds==86400 else 2 }}天＝共<strong>{{ 2 if product.duration_seconds==86400 else 9 }}天</strong><br>开通成功后开始计时</p><p class="small-note">{{ invitation_summary }} · <a href="/campaign/rules">活动规则</a></p>{% endif %}
+<div class="detail-row total"><span>本次实付</span><strong class="price">{{ money(product.price_cents) }}</strong></div>
+<form action="/api/orders" method="post" data-api-form data-success="order"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="expected_price" value="{{ product.price_cents }}">{% if campaign_quote %}<input type="hidden" name="campaign_version" value="{{ campaign_quote.version }}">{% endif %}<input type="hidden" name="product_id" value="{{ product.product_id }}">{% if entitlement %}<input type="hidden" name="renew_grant_id" value="{{ entitlement.grant_id }}">{% endif %}<label class="checkbox-label"><input type="checkbox" name="acknowledged" required><span>已核对{% if entitlement %}原服务、增加时长{% else %}套餐、期限{% endif %}及<a href="/help">使用与售后说明</a>。</span></label>{% include 'components/errors.html' %}<button class="primary wide" type="submit" {% if not product.enabled or (product.available_seats is defined and product.available_seats == 0 and not entitlement) %}disabled{% endif %}>{% if not product.enabled %}该套餐已下架{% elif product.available_seats is defined and product.available_seats == 0 and not entitlement %}当前暂无席位{% elif entitlement %}创建续费订单并支付{% else %}创建订单并支付{% endif %}</button></form>
+{% if entitlement %}<a class="button wide" href="/renew?id={{ entitlement.id|urlencode }}" data-renewal-recovery hidden>重新核对原席位并查看替代方案</a>
+{% else %}<a class="button wide" href="/checkout?product_id={{ product.product_id|urlencode }}" data-renewal-recovery hidden>重新核对当前服务与购买方式</a>{% endif %}
+{% endif %}</aside>
+</div>{% else %}{{ empty('未找到可购买套餐','返回套餐页重新选择。','/plans','查看套餐') }}{% endif %}
+<p><a class="text-link" href="/plans">← 返回套餐</a></p>{% endblock %}

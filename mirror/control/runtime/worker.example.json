@@ -1,0 +1,38 @@
+{
+  "db": "/state/carpool.db",
+  "chrome_config": "/run/private/chrome-routes.json",
+  "vm2api": {
+    "base_url": "http://172.30.0.1:8787",
+    "panel_token": "REPLACE_PRIVATELY",
+    "admin_key": "REPLACE_PRIVATELY",
+    "pool_config_root": "/run/private/pool-metadata",
+    "bridge_host": "172.30.0.1"
+  },
+  "slot_routes": {
+    "vm-plus-pool-1": {
+      "tiers": [
+        "plus"
+      ]
+    },
+    "vm-plus-pool-2": {
+      "tiers": [
+        "plus"
+      ]
+    },
+    "vm-plus-pool-3": {
+      "tiers": [
+        "plus"
+      ]
+    },
+    "vm-plus-pool-4": {
+      "tiers": [
+        "plus"
+      ]
+    },
+    "vm-pro-dual": {
+      "tiers": [
+        "pro"
+      ]
+    }
+  }
+}

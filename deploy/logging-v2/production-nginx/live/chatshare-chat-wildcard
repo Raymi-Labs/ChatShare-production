@@ -1,0 +1,67 @@
+# The mcp-app sandbox hosts: `<label>.chat.chatshare.tv`.
+#
+# The research component iframe is served from
+# `mcp-app-<connectionId>.chat.chatshare.tv` — a label this process never learns
+# in advance, so the name cannot be enumerated the way the connector hosts are.
+# A wildcard DNS record (grey) plus a wildcard certificate (DNS-01) covers it.
+# Everything here goes to the mirror on 60411; the mirror treats any host that
+# is not its public origin as the credential-free sandbox path.
+server {
+    listen 80;
+    server_name *.chat.chatshare.tv;
+    location ^~ /.well-known/acme-challenge/ { root /var/www/html; }
+    location / { return 301 https://$host$request_uri; }
+}
+
+server {
+    listen 443 ssl http2;
+    server_name *.chat.chatshare.tv;
+
+    ssl_certificate     /etc/letsencrypt/live/chat-wildcard/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/chat-wildcard/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+
+    client_max_body_size 100m;
+
+    gzip on;
+    gzip_vary on;
+    gzip_proxied any;
+    gzip_comp_level 5;
+    gzip_min_length 1024;
+    gzip_types
+        text/plain text/css text/xml
+        application/javascript text/javascript application/json
+        application/xml application/rss+xml
+        image/svg+xml application/wasm application/manifest+json;
+
+    location ^~ /assets/ {
+        proxy_pass http://127.0.0.1:60431;
+        proxy_http_version 1.1;
+        proxy_buffering on;
+        proxy_buffers 16 64k;
+        proxy_busy_buffers_size 128k;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+
+    location ^~ /internal/ { return 404; }
+    location / {
+        proxy_pass http://127.0.0.1:60431;
+        proxy_http_version 1.1;
+        proxy_buffer_size 32k;
+        proxy_buffers 8 32k;
+        proxy_busy_buffers_size 64k;
+        proxy_buffering off;
+        proxy_request_buffering off;
+        proxy_cache off;
+        proxy_connect_timeout 15s;
+        proxy_send_timeout 3600s;
+        proxy_read_timeout 3600s;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+    }
+}

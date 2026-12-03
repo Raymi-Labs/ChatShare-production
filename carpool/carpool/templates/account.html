@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}账户设置 · ChatShare{% endblock %}
+{% block page_class %} page--focus{% endblock %}
+
+{#
+  账户页。
+
+  三块：邮箱（只读）、改密码、登录记录。
+
+  登录记录**包括失败的**，而且这一块是整页里最有用的东西——
+  用户来这一页，十次里有九次是因为他怀疑号被别人登了。
+  所以「退出其他设备」就放在它旁边，不藏在下面。
+#}
+
+{% block body %}
+<div class="stack">
+
+<section class="card">
+  <div class="card-head"><h1>账户</h1></div>
+  <table>
+    <tbody>
+      <tr><td class="muted">邮箱</td><td style="text-align:right">{{ user.email }}</td></tr>
+      <tr><td class="muted">状态</td><td style="text-align:right">
+        {% if user.verified %}<span class="tag tag--good">已验证</span>
+        {% else %}<span class="tag tag--warn">未验证</span>{% endif %}
+      </td></tr>
+      <tr><td class="muted">注册于</td>
+          <td style="text-align:right" class="num">{{ user.created_at | day }}</td></tr>
+    </tbody>
+  </table>
+  <p class="hint">邮箱是订单的归属依据，不能自助修改。需要换邮箱请联系客服。</p>
+</section>
+
+<section class="card">
+  <div class="card-head"><h3>修改密码</h3></div>
+  <form method="post" action="/account/password" class="stack">
+    <label class="field">
+      <span>当前密码</span>
+      <input type="password" name="current" required autocomplete="current-password">
+    </label>
+    <label class="field">
+      <span>新密码</span>
+      <input type="password" name="password" required minlength="6"
+             autocomplete="new-password" placeholder="至少 6 位">
+    </label>
+    <label class="field">
+      <span>再输一次</span>
+      <input type="password" name="again" required minlength="6"
+             autocomplete="new-password">
+    </label>
+    <div class="btn-row">
+      <button class="btn" type="submit">修改密码</button>
+      <span class="faint">改完其他设备全部退出登录</span>
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <h3>登录中的设备</h3>
+    {% if devices | length > 1 %}
+    <form method="post" action="/account/devices">
+      <button class="btn btn--quiet" type="submit">退出其他设备</button>
+    </form>
+    {% endif %}
+  </div>
+  <table>
+    <tbody>
+      {% for device in devices %}
+      <tr>
+        <td>
+          {{ device.user_agent | agent }}
+          {% if device.sid == this_sid %}<span class="tag tag--good">当前</span>{% endif %}
+        </td>
+        <td style="text-align:right" class="num faint">{{ device.last_seen | moment }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<details class="card">
+  <summary>最近 10 次登录（含失败）</summary>
+  <div class="body">
+    <table>
+      <tbody>
+        {% for event in logins %}
+        <tr>
+          <td class="num faint">{{ event.at | moment }}</td>
+          <td>{{ event.user_agent | agent }}</td>
+          <td style="text-align:right">
+            {% if event.ok %}<span class="tag tag--good">成功</span>
+            {% else %}<span class="tag tag--bad">失败</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="hint">
+      看到不是自己的登录？先改密码——它会把所有设备踢下线。
+    </p>
+  </div>
+</details>
+
+{# ---------------------------------------------------------------- 注销 #}
+
+{#
+  注销。
+
+  **等待期内这一页显示的是状态和一个撤销按钮，不是那句「我要注销」。**
+  一个已经提交过申请的人再看到一次入口，会以为申请没成功，然后再提交一次——
+  每次提交都会改掉撤销令牌，而他手里那封信就作废了。
+
+  这两块都收在折叠里：注销是低频且不可逆的动作，它不该和「修改密码」
+  在同一屏上并列。
+#}
+{% if pending_delete %}
+<section class="card">
+  <div class="card-head"><h3>注销申请处理中</h3></div>
+  <p class="note note--warn">
+    你的账号将在 <strong>{{ pending_delete.due_at | day }}</strong> 被注销。
+    在那之前一切都照常，随时可以撤销。
+  </p>
+  <p class="muted">
+    提交时会发一封确认邮件，信里有撤销链接；这封信请保留到那一天。
+    撤销之后账号恢复正常，什么都不变。
+  </p>
+  <form method="post" action="/account/delete/cancel" style="margin-top:var(--s4)">
+    <button class="btn btn--block" type="submit">撤销注销</button>
+  </form>
+</section>
+{% else %}
+<details class="card">
+  <summary>注销账号</summary>
+  <div class="body stack">
+    <p class="muted">
+      提交之后账号进入等待期（按你买过的天数算，7 到 15 天），
+      <strong>到期才真的删除，期间可以撤销</strong>。
+      删除之后订单、席位、对话归属都会消失，不可恢复。
+    </p>
+    <p class="muted">
+      只是暂时不想用？直接不用就行，不用注销——到期不会续费，
+      席位过了保留期才放出去。
+    </p>
+    <form method="post" action="/account/delete" class="stack">
+      <label class="field">
+        <span>当前密码</span>
+        <input type="password" name="password" required autocomplete="current-password">
+      </label>
+      <label class="field">
+        <span>确认框里输入「注销」两个字</span>
+        <input type="text" name="confirm" required autocomplete="off" placeholder="注销">
+      </label>
+      <button class="btn btn--block" type="submit">提交注销申请</button>
+    </form>
+  </div>
+</details>
+{% endif %}
+
+</div>
+{% endblock %}

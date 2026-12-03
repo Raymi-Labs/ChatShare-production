@@ -1,0 +1,12 @@
+flowchart LR
+  C["用户点击入口"] --> A1["① 跳转链<br/>1.5–2 秒<br/>95% 是网络"]
+  A1 --> A2["② 页面加载后<br/>等两个上游请求<br/>约 2 秒"]
+  A2 --> A3["③ 请求都回来了<br/>输入框还要等<br/>3.6 秒<br/>原因未知"]
+  A3 --> DONE["可以打字"]
+  A1 -. "把四跳并成一跳<br/>省约 0.8 秒" .-> F1["能改"]
+  A2 -. "预准备 + 减少重复请求" .-> F2["能改"]
+  A3 -. "先取证，再决定" .-> F3["原因未知"]
+  classDef ok fill:#e8f5e9,stroke:#2e7d32;
+  classDef unk fill:#fdecea,stroke:#c62828;
+  class F1,F2 ok;
+  class F3 unk;

@@ -1,0 +1,410 @@
+{
+  "scope": "Incremental route-hint comparison on beta78; both arms include bundled official composer icons; HTML interception/replay applied equally. Headful background 390x844, existing authorized owner entitlements, no messages sent. CDP limits are a controlled network experiment, not physical mobile CPU/radio measurements.",
+  "quantile": "nearest rank; p95 with n=10 is the largest sample",
+  "interrupted_attempts": 1,
+  "sources": [
+    "routes-paired.json",
+    "routes-paired-resume.json",
+    "routes-candidate-pro-extra.json",
+    "routes-mobile.json",
+    "startup-mobile-paired.json",
+    "startup-native-paired.json"
+  ],
+  "groups": [
+    {
+      "experiment": "route-only",
+      "kind": "benefits-plus",
+      "variant": "baseline",
+      "network": "unthrottled",
+      "cache": "cold",
+      "attempts": 10,
+      "successes": 10,
+      "failures": [],
+      "ready_ms": {
+        "p50": 11857,
+        "p75": 14746,
+        "p95": 30360
+      },
+      "usable_ms": {
+        "p50": 11910,
+        "p75": 14799,
+        "p95": 30452
+      },
+      "route_start_separation_ms": {
+        "p50": 426.7,
+        "p75": 450.8,
+        "p95": 578.5
+      },
+      "repeated_init_samples": 0
+    },
+    {
+      "experiment": "route-only",
+      "kind": "paid-pro",
+      "variant": "baseline",
+      "network": "unthrottled",
+      "cache": "cold",
+      "attempts": 10,
+      "successes": 10,
+      "failures": [],
+      "ready_ms": {
+        "p50": 11541,
+        "p75": 12250,
+        "p95": 14639
+      },
+      "usable_ms": {
+        "p50": 11610,
+        "p75": 12280,
+        "p95": 14702
+      },
+      "route_start_separation_ms": {
+        "p50": 420.3,
+        "p75": 450.9,
+        "p95": 635.2
+      },
+      "repeated_init_samples": 0
+    },
+    {
+      "experiment": "route-only",
+      "kind": "benefits-plus",
+      "variant": "candidate",
+      "network": "unthrottled",
+      "cache": "cold",
+      "attempts": 10,
+      "successes": 10,
+      "failures": [],
+      "ready_ms": {
+        "p50": 10568,
+        "p75": 13081,
+        "p95": 31196
+      },
+      "usable_ms": {
+        "p50": 10590,
+        "p75": 13160,
+        "p95": 31230
+      },
+      "route_start_separation_ms": {
+        "p50": 0.2,
+        "p75": 0.2,
+        "p95": 0.3
+      },
+      "repeated_init_samples": 1
+    },
+    {
+      "experiment": "route-only",
+      "kind": "paid-pro",
+      "variant": "candidate",
+      "network": "unthrottled",
+      "cache": "cold",
+      "attempts": 11,
+      "successes": 10,
+      "failures": [
+        {
+          "error": "locator.waitFor: Timeout 120000ms exceeded.",
+          "hint_found": false
+        }
+      ],
+      "ready_ms": {
+        "p50": 10175,
+        "p75": 10632,
+        "p95": 22643
+      },
+      "usable_ms": {
+        "p50": 10197,
+        "p75": 10653,
+        "p95": 22725
+      },
+      "route_start_separation_ms": {
+        "p50": 0.2,
+        "p75": 0.2,
+        "p95": 0.3
+      },
+      "repeated_init_samples": 0
+    },
+    {
+      "experiment": "route-only",
+      "kind": "benefits-plus",
+      "variant": "baseline",
+      "network": "4Mbps down / 1Mbps up / 150ms CDP latency",
+      "cache": "cold",
+      "attempts": 5,
+      "successes": 5,
+      "failures": [],
+      "ready_ms": {
+        "p50": 22049,
+        "p75": 23083,
+        "p95": 29450
+      },
+      "usable_ms": {
+        "p50": 22073,
+        "p75": 23128,
+        "p95": 29500
+      },
+      "route_start_separation_ms": {
+        "p50": 396.4,
+        "p75": 445.9,
+        "p95": 538.3
+      },
+      "repeated_init_samples": 0
+    },
+    {
+      "experiment": "route-only",
+      "kind": "benefits-plus",
+      "variant": "baseline",
+      "network": "4Mbps down / 1Mbps up / 150ms CDP latency",
+      "cache": "warm",
+      "attempts": 5,
+      "successes": 5,
+      "failures": [],
+      "ready_ms": {
+        "p50": 5490,
+        "p75": 5626,
+        "p95": 6264
+      },
+      "usable_ms": {
+        "p50": 5535,
+        "p75": 5670,
+        "p95": 6294
+      },
+      "route_start_separation_ms": {
+        "p50": 100.6,
+        "p75": 115.0,
+        "p95": 128.4
+      },
+      "repeated_init_samples": 0
+    },
+    {
+      "experiment": "route-only",
+      "kind": "paid-pro",
+      "variant": "baseline",
+      "network": "4Mbps down / 1Mbps up / 150ms CDP latency",
+      "cache": "cold",
+      "attempts": 5,
+      "successes": 5,
+      "failures": [],
+      "ready_ms": {
+        "p50": 20863,
+        "p75": 20898,
+        "p95": 21146
+      },
+      "usable_ms": {
+        "p50": 20904,
+        "p75": 20955,
+        "p95": 21169
+      },
+      "route_start_separation_ms": {
+        "p50": 384.8,
+        "p75": 420.8,
+        "p95": 479.9
+      },
+      "repeated_init_samples": 0
+    },
+    {
+      "experiment": "route-only",
+      "kind": "paid-pro",
+      "variant": "baseline",
+      "network": "4Mbps down / 1Mbps up / 150ms CDP latency",
+      "cache": "warm",
+      "attempts": 5,
+      "successes": 5,
+      "failures": [],
+      "ready_ms": {
+        "p50": 5529,
+        "p75": 5904,
+        "p95": 6043
+      },
+      "usable_ms": {
+        "p50": 5565,
+        "p75": 5936,
+        "p95": 6072
+      },
+      "route_start_separation_ms": {
+        "p50": 89.3,
+        "p75": 120.4,
+        "p95": 120.5
+      },
+      "repeated_init_samples": 0
+    },
+    {
+      "experiment": "route-only",
+      "kind": "benefits-plus",
+      "variant": "candidate",
+      "network": "4Mbps down / 1Mbps up / 150ms CDP latency",
+      "cache": "cold",
+      "attempts": 5,
+      "successes": 5,
+      "failures": [],
+      "ready_ms": {
+        "p50": 21829,
+        "p75": 22125,
+        "p95": 24468
+      },
+      "usable_ms": {
+        "p50": 21852,
+        "p75": 22148,
+        "p95": 24552
+      },
+      "route_start_separation_ms": {
+        "p50": 0.2,
+        "p75": 0.2,
+        "p95": 0.2
+      },
+      "repeated_init_samples": 0
+    },
+    {
+      "experiment": "route-only",
+      "kind": "benefits-plus",
+      "variant": "candidate",
+      "network": "4Mbps down / 1Mbps up / 150ms CDP latency",
+      "cache": "warm",
+      "attempts": 5,
+      "successes": 5,
+      "failures": [],
+      "ready_ms": {
+        "p50": 5766,
+        "p75": 6384,
+        "p95": 8359
+      },
+      "usable_ms": {
+        "p50": 5795,
+        "p75": 6408,
+        "p95": 8585
+      },
+      "route_start_separation_ms": {
+        "p50": 0.2,
+        "p75": 0.3,
+        "p95": 0.3
+      },
+      "repeated_init_samples": 0
+    },
+    {
+      "experiment": "route-only",
+      "kind": "paid-pro",
+      "variant": "candidate",
+      "network": "4Mbps down / 1Mbps up / 150ms CDP latency",
+      "cache": "cold",
+      "attempts": 5,
+      "successes": 5,
+      "failures": [],
+      "ready_ms": {
+        "p50": 21872,
+        "p75": 23613,
+        "p95": 33405
+      },
+      "usable_ms": {
+        "p50": 21899,
+        "p75": 23642,
+        "p95": 33445
+      },
+      "route_start_separation_ms": {
+        "p50": 0.1,
+        "p75": 0.2,
+        "p95": 0.2
+      },
+      "repeated_init_samples": 0
+    },
+    {
+      "experiment": "route-only",
+      "kind": "paid-pro",
+      "variant": "candidate",
+      "network": "4Mbps down / 1Mbps up / 150ms CDP latency",
+      "cache": "warm",
+      "attempts": 5,
+      "successes": 5,
+      "failures": [],
+      "ready_ms": {
+        "p50": 6656,
+        "p75": 13251,
+        "p95": 15416
+      },
+      "usable_ms": {
+        "p50": 6689,
+        "p75": 13275,
+        "p95": 15453
+      },
+      "route_start_separation_ms": {
+        "p50": 0.2,
+        "p75": 0.2,
+        "p95": 0.3
+      },
+      "repeated_init_samples": 0
+    },
+    {
+      "experiment": "routes-and-zh",
+      "kind": "benefits-plus",
+      "variant": "baseline",
+      "network": "4Mbps down / 1Mbps up / 150ms CDP latency",
+      "cache": "cold",
+      "attempts": 1,
+      "successes": 1,
+      "failures": [],
+      "ready_ms": {
+        "p50": 29811,
+        "p75": 29811,
+        "p95": 29811
+      },
+      "usable_ms": {
+        "p50": 29845,
+        "p75": 29845,
+        "p95": 29845
+      },
+      "route_start_separation_ms": {
+        "p50": 377.8,
+        "p75": 377.8,
+        "p95": 377.8
+      },
+      "repeated_init_samples": 0
+    },
+    {
+      "experiment": "routes-and-zh",
+      "kind": "benefits-plus",
+      "variant": "baseline",
+      "network": "4Mbps down / 1Mbps up / 150ms CDP latency",
+      "cache": "warm",
+      "attempts": 1,
+      "successes": 1,
+      "failures": [],
+      "ready_ms": {
+        "p50": 5248,
+        "p75": 5248,
+        "p95": 5248
+      },
+      "usable_ms": {
+        "p50": 5270,
+        "p75": 5270,
+        "p95": 5270
+      },
+      "route_start_separation_ms": {
+        "p50": 84.6,
+        "p75": 84.6,
+        "p95": 84.6
+      },
+      "repeated_init_samples": 0
+    },
+    {
+      "experiment": "routes-and-zh",
+      "kind": "paid-pro",
+      "variant": "baseline",
+      "network": "4Mbps down / 1Mbps up / 150ms CDP latency",
+      "cache": "cold",
+      "attempts": 1,
+      "successes": 1,
+      "failures": [],
+      "ready_ms": {
+        "p50": 21649,
+        "p75": 21649,
+        "p95": 21649
+      },
+      "usable_ms": {
+        "p50": 21679,
+        "p75": 21679,
+        "p95": 21679
+      },
+      "route_start_separation_ms": {
+        "p50": 397.9,
+        "p75": 397.9,
+        "p95": 397.9
+      },
+      "repeated_init_samples": 0
+    }
+  ]
+}

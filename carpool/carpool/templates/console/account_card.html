@@ -1,0 +1,10 @@
+<article class="fleet-card account-card" data-account="{{ r.account_id }}" data-tier="{{ r.tier }}">
+<header><div><h2>{{ r.upstream_email or r.note or r.account_id[:12] }}</h2><small class="mono">{{ r.account_id }}</small></div><span class="tier-chip">{{ r.tier|upper }}{% if r.upstream_plan %} / {{ r.upstream_plan }}{% endif %}</span></header>
+<p><span class="badge {{ r.display_state }} status-dot">{{ labels[r.display_state] }}{% if r.stale %} · 待检查{% endif %}</span> <span class="muted">{{ r.status }}</span></p>
+<dl class="facts"><div><dt>槽位 / VM</dt><dd>{{ r.slot_webchat_id or '未绑槽位' }}<small>{{ r.slot_id or '未绑槽位' }}{% if r.slot_id and r.slot_stale %} · stale / 未同步{% endif %}</small></dd></div><div><dt>{{ '载客' if r.tier=='free' else '席位' }}</dt><dd>{{ r.occupants }}{% if r.tier!='free' %} / {{ r.seat_cap }}{% endif %}</dd></div><div><dt>到期</dt><dd>{{ r.upstream_expires_at|moment if r.upstream_expires_at else '—' }}</dd></div><div><dt>最近检查 / 连续失败</dt><dd>{{ r.checked_at|moment if r.checked_at else '还没有检查数据' }}<small>{{ r.consecutive_bad }} 次</small></dd></div></dl>
+{% if r.tier!='free' %}<p class="muted">Chrome · {{ r.chrome_state }}</p>{% endif %}
+<details><summary>展开运行详情</summary><p>{{ r.advice }}</p><p>最近错误：{{ r.slot_error or ('—' if r.business_state not in ['fault','busy'] else labels.get(r.health_state,r.health_state)) }}</p><p>出口 {{ r.slot_exit_ip or '—' }} · {{ r.slot_timezone or '—' }}</p><p>凭据 v{{ r.cred_version }} · {{ '已建档' if r.has_profile else '未建档' }}</p></details>
+<footer class="card-actions">
+{% if r.tier!='free' %}{% if r.slot_id %}<form method="post" action="{{ prefix }}/slots/{{ r.slot_id|urlencode }}/sync"><input type="hidden" name="_csrf" value="{{ csrf }}"><button>刷新</button></form>{% endif %}<button class="single-probe" data-account="{{ r.account_id }}" data-revision="{{ r.revision }}">探活</button>{% endif %}
+<a data-drawer data-id="{{ r.account_id }}" href="{{ prefix }}/fleet/{{ r.account_id|urlencode }}">详情</a>{% if r.tier!='free' %}<a href="{{ prefix }}/imports?account_id={{ r.account_id|urlencode }}">打开 Chrome / 导入</a>{% endif %}<button data-copy="{{ r.account_id }}">复制 ID</button>
+</footer></article>

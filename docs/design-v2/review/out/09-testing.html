@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang xml:lang>
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>第 9 章 测试与验收</title>
+  <style>
+
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+.display.math{display: block; text-align: center; margin: 0.5rem auto;}
+</style>
+  <style type="text/css">body {
+max-width: 920px;
+margin: 40px auto;
+padding: 0 24px;
+font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+font-size: 16px;
+line-height: 1.8;
+color: #1d1d1f;
+}
+h1 { font-size: 30px; border-bottom: 2px solid #1d1d1f; padding-bottom: 12px; }
+h2 { font-size: 23px; margin-top: 48px; border-bottom: 1px solid #d2d2d7; padding-bottom: 6px; }
+h3 { font-size: 19px; margin-top: 32px; }
+img { max-width: 100%; display: block; margin: 20px auto; border: 1px solid #e5e5ea; padding: 12px; background: #fff; }
+table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 15px; }
+th, td { border: 1px solid #d2d2d7; padding: 8px 10px; vertical-align: top; text-align: left; }
+th { background: #f5f5f7; }
+code { background: #f5f5f7; padding: 1px 5px; border-radius: 4px; font-size: 14px; }
+pre { background: #f5f5f7; padding: 14px; overflow-x: auto; border-radius: 6px; }
+blockquote { margin: 16px 0; padding: 10px 16px; background: #fffbe6; border-left: 4px solid #e0b400; }
+blockquote p { margin: 4px 0; }
+</style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">第 9 章 测试与验收</h1>
+</header>
+<h1 id="第-9-章-测试与验收">第 9 章 测试与验收</h1>
+<blockquote>
+<p>状态：草稿。这一章直接回应用户 2026-09-30
+的批评：「怎么可能测试了半天，线上用户还叫苦连天？这绝对是测试的失败。」</p>
+</blockquote>
+<h2 id="91-先说结论">9.1 先说结论</h2>
+<p><strong>5582
+个测试通过，用户还在叫苦，因为那些测试问的是「代码有没有按自己说的做」，而不是「用户有没有得到我们承诺的」。</strong></p>
+<p>五条可以核对的证据（都在
+<code>research/R3-prod-evidence.md</code>）：</p>
+<table>
+<thead>
+<tr>
+<th>生产上真实发生的事</th>
+<th>现有测试有没有抓到</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>222 次进入聊天，<strong>没有一次</strong>在 3 秒内可输入</td>
+<td>没有。没有任何测试测量「点击到可以打字」</td>
+</tr>
+<tr>
+<td>728 次上游限流，其中 672 次来自我们自己的后台任务</td>
+<td>没有。测试里的上游是假的，永远返回正常</td>
+</tr>
+<tr>
+<td>全部上游流量里 52.6% 是出口探测</td>
+<td>没有。没有任何测试统计「一次用户操作引起多少次上游请求」</td>
+</tr>
+<tr>
+<td>112 次发送里 14 次用户没看到文字，而服务端记录「完整结束」</td>
+<td>没有。测试只看服务端，看不到浏览器</td>
+</tr>
+<tr>
+<td>历史 429 事故反复修复反复出现</td>
+<td>没有。测的是「代码走进了冷却分支」，不是「用户的历史能打开」</td>
+</tr>
+</tbody>
+</table>
+<p>一句话：<strong>测试是我们对着镜子给自己打分。</strong></p>
+<h2 id="92-三个病因">9.2 三个病因</h2>
+<h3 id="病因一断言写的是实现不是结果">病因一：断言写的是实现，不是结果</h3>
+<p>一个典型的测试：「账号在冷却时，接口返回
+503。」这条断言会通过。但它没有回答用户关心的问题：</p>
+<ul>
+<li>用户看到 503 之后，知道发生了什么吗？</li>
+<li>他能重发吗？输入的内容还在吗？</li>
+<li>他知不知道大概要等多久？</li>
+</ul>
+<p><strong>断言写在实现这一层，等于把「用户满意」偷换成了「代码行为符合预期」。</strong>
+代码行为符合预期而用户依然难受，是完全可能的——现在就正在发生。</p>
+<h3 id="病因二把唯一会坏的那一段换成了假的">病因二：把唯一会坏的那一段换成了假的</h3>
+<p>测试里，ChatGPT 上游是模拟的。模拟的接口永远秒回、永远返回
+200、数据结构永远正确、永远不会限流。</p>
+<p>而<strong>真实世界的故障全部发生在被换掉的那一段</strong>：限流、改版、变慢、返回空、网络抖动。</p>
+<p>所以现在的测试能证明的是：「如果上游永远好好的，我们的代码没问题。」这句话几乎是废话。</p>
+<h3 id="病因三数量带来的虚假安全感">病因三：数量带来的虚假安全感</h3>
+<p>5582
+个测试听起来很多。但测试可以<strong>围着实现写</strong>——把现有行为用断言固定下来，很便宜，也有一种「我在保护代码」的错觉。</p>
+<p><strong>测试数量不是指标。</strong> 真正的指标是：PRD
+里每一条对用户的承诺，有没有一条验收用例专门守它。现在这个对应关系是缺的——比如
+PRD 说「75% 的情况 3
+秒内可以输入」，<strong>没有任何测试守这一条</strong>。</p>
+<h2 id="93-解法从用户的承诺倒着写验收">9.3
+解法：从「用户的承诺」倒着写验收</h2>
+<h3 id="原则一先写承诺再写代码">原则一：先写承诺，再写代码</h3>
+<p>从 PRD
+出发，把每一条对用户的承诺翻译成一条<strong>可以测量的验收标准</strong>，然后：</p>
+<ul>
+<li>由你批准，<strong>写死在文档里</strong>；</li>
+<li><strong>不允许因为测试失败而修改</strong>。测试失败只有两种处置：改代码，或者由你亲自批准降低标准；</li>
+<li><strong>独立于实现</strong>：标准里不出现代码怎么写的，只看用户看到什么。</li>
+</ul>
+<p>这就是为什么现在的 <code>TEST_PLAN.md</code>
+方向是对的——它已经按「用户旅程」写。问题是它没有被严格执行，而且部分用例仍然是实现视角。</p>
+<h3 id="原则二三层测试各管各的不许互相冒充">原则二：三层测试，各管各的，不许互相冒充</h3>
+<table>
+<thead>
+<tr>
+<th>层</th>
+<th>上游</th>
+<th>能证明什么</th>
+<th>不能证明什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>规则层</strong>（快，每次改动都跑）</td>
+<td>假的</td>
+<td>业务规则对不对：到期、续费、扣次、换号、健康判定、全局故障不换号</td>
+<td>真实延迟、真实协议、真实故障</td>
+</tr>
+<tr>
+<td><strong>协议层</strong>（慢，一天一次或改动上游相关代码时）</td>
+<td>真的（测试账号）</td>
+<td>官方改版后我们还能不能用；真实延迟和真实错误形状</td>
+<td>整体用户体验；多用户互相影响</td>
+</tr>
+<tr>
+<td><strong>用户层</strong>（最慢，发布前必跑）</td>
+<td>真的（真实部署 + 真实浏览器 + 真实账号）</td>
+<td>用户的实际感受</td>
+<td>边界情况覆盖</td>
+</tr>
+</tbody>
+</table>
+<p><strong>现在的错误是用第一层冒充第三层。</strong>
+以后的硬规矩：<strong>任何一条对用户的承诺，必须在用户层有验收；规则层全绿不能替代它。</strong></p>
+<h3 id="原则三性能是测量不是断言">原则三：性能是测量，不是断言</h3>
+<p>「3 秒内可输入」不能写成「断言 &lt; 3
+秒」——机器一忙就会假失败，然后人们开始重跑直到变绿，标准就废了。</p>
+<p>正确做法：<strong>测量并记录分布</strong>（中位数、p75、p95、样本数），然后和上一次的基线对比。像仪表盘的指针，不是红绿灯。</p>
+<p>每次发布自动产出这张表，和上一次并排。<strong>变差了要解释，不解释就不能发布。</strong>
+这也解决了「性能慢慢变坏但没人发现」的问题。</p>
+<h3 id="原则四必须有故意搞坏的测试">原则四：必须有「故意搞坏」的测试</h3>
+<p>现在的测试几乎全走正常路径。要补的是<strong>故障注入</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>注入什么</th>
+<th>用户应该看到什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>上游限流（429）</td>
+<td>明确说「这个号在限流，大约 X 分钟」，输入保留，可重发</td>
+</tr>
+<tr>
+<td>上游一直不出字</td>
+<td>60 秒后明确报错（推理类 180 秒），不留空白回复</td>
+</tr>
+<tr>
+<td>生成到一半断掉</td>
+<td>保留已经生成的部分，标注「回复中断」，可重试</td>
+</tr>
+<tr>
+<td>账号在用户使用中被封</td>
+<td>Dashboard 提示、自动换号、补时；旧对话标注打不开</td>
+</tr>
+<tr>
+<td>官方全局故障</td>
+<td>提示是官方的问题，<strong>不换号</strong></td>
+</tr>
+<tr>
+<td>数据库写锁被占</td>
+<td>用户请求不受影响（验证「流水线上不许阻塞」）</td>
+</tr>
+</tbody>
+</table>
+<p>这一类测试要问的是：<strong>用户看到的是不是我们承诺的那句话。</strong></p>
+<h3 id="原则五验收必须发生在真实部署上">原则五：验收必须发生在真实部署上</h3>
+<p>本地跑绿不算验收。这条你早就定过，现在要变成机制：<strong>发布流程的最后一步是「在真实站点、用真实浏览器、走一遍用户会走的路」，不是「测试通过」。</strong></p>
+<h2 id="94-每一条-prd-承诺的守护者">9.4 每一条 PRD 承诺的守护者</h2>
+<p>建成一张表（第 11
+章的覆盖表只到「方案位置」，这一张要到「哪条用例守它」）：</p>
+<table>
+<thead>
+<tr>
+<th>承诺</th>
+<th>守护它的验收</th>
+<th>层次</th>
+<th>频率</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>75% 情况 3 秒内可输入</td>
+<td>进入聊天的耗时分布（p75）</td>
+<td>用户层</td>
+<td>每次发布</td>
+</tr>
+<tr>
+<td>发送失败不留空白回复</td>
+<td>故障注入：上游不出字、中途断流</td>
+<td>规则层 + 用户层</td>
+<td>每次改动 / 每次发布</td>
+</tr>
+<tr>
+<td>付费用户权益不缩水</td>
+<td>迁移对账</td>
+<td>规则层</td>
+<td>迁移演练 + 切换</td>
+</tr>
+<tr>
+<td>对话只有本人能看到</td>
+<td>双账号双向隔离（列表、搜索、直链、接口）</td>
+<td>用户层</td>
+<td>每次发布</td>
+</tr>
+<tr>
+<td>号被封时自动换号并补时</td>
+<td>演练号手动下线</td>
+<td>用户层</td>
+<td>每次发布</td>
+</tr>
+<tr>
+<td>历史打不开时给出原因</td>
+<td>注入上游 429</td>
+<td>规则层 + 用户层</td>
+<td>每次改动 / 每次发布</td>
+</tr>
+<tr>
+<td>「发不出消息」能从日志看出来</td>
+<td>看后台首页是否自动出现信号</td>
+<td>用户层</td>
+<td>每次发布</td>
+</tr>
+<tr>
+<td>拼车用户不能改动共享账号</td>
+<td>实际点击被关闭的功能，验证后端拒绝</td>
+<td>用户层</td>
+<td>每次发布</td>
+</tr>
+</tbody>
+</table>
+<p><strong>这张表空了的地方，就是没有验收的地方。</strong>
+评审时可以直接看它。</p>
+<h2 id="95-谁来验">9.5 谁来验</h2>
+<p>沿用 PRD 11 的分工，这里只强调一点：</p>
+<p><strong>能自动化的必须自动化，而且要进每次发布的流水线。</strong>
+现在的 E2E
+脚本要靠人记得跑，跑失败了有时会重跑到绿——这正是标准被磨损的方式。自动化不是为了让测试更好看，是为了让「不达标」无法被忽略。</p>
+<p>必须你本人验的部分（真实付款、真机、体验判断）不变，清单见 PRD
+11。</p>
+<h2 id="96-已登记待做的专项测试">9.6 已登记待做的专项测试</h2>
+<table>
+<thead>
+<tr>
+<th>测试</th>
+<th>问什么</th>
+<th>需要什么</th>
+<th>状态</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>商业化接口拦截的页面影响</td>
+<td>拦掉六个喂升级横幅的接口后，官方前端会不会报错或错位</td>
+<td>隔离环境 + 测试账号 + 拦前/拦后截图比对</td>
+<td>用户已同意做</td>
+</tr>
+<tr>
+<td>sentinel 令牌的 IP 绑定</td>
+<td>浏览器算出来的令牌，从另一个 IP 提交，上游接不接受</td>
+<td>测试账号 + 一次受控请求</td>
+<td>用户已同意先测，结果出来再决策</td>
+</tr>
+<tr>
+<td>泄漏路径范围</td>
+<td>除 <code>/codex</code> 外还有多少条未列名单的页面路径会泄漏</td>
+<td>只读 GET，测试账号</td>
+<td>已按规矩停在 1 条，未穷举</td>
+</tr>
+</tbody>
+</table>
+<h2 id="97-这一章要你拍板的事">9.7 这一章要你拍板的事</h2>
+<ol type="1">
+<li><strong>同意「验收标准写死、不许因为测试失败而改」这条规矩吗？</strong>
+这是整套机制的地基。</li>
+<li><strong>同意把「用户层验收」作为发布的必要条件吗？</strong>
+代价是每次发布多花时间跑真实浏览器。</li>
+<li><strong>性能用「测量 +
+对比基线」而不是「断言」，同意吗？</strong></li>
+</ol>
+</body>
+</html>

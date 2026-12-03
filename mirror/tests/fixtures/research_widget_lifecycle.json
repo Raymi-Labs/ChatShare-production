@@ -1,0 +1,134 @@
+{
+  "provenance": "Field structure from authorized 2026-09-17 browser and server parent-history observations; every ID, time and body below is synthetic. async_task_conversation_id is not a readable conversation endpoint. No websocket URL or identity copied.",
+  "parent_id": "11111111-1111-4111-8111-111111111111",
+  "tool_message_id": "22222222-2222-4222-8222-222222222222",
+  "session_id": "33333333-3333-4333-8333-333333333333",
+  "start_frames": [
+    {
+      "conversation_id": "11111111-1111-4111-8111-111111111111",
+      "message": {
+        "id": "22222222-2222-4222-8222-222222222222",
+        "author": {
+          "role": "tool",
+          "name": "synthetic_namespace.call_tool"
+        },
+        "status": "finished_successfully",
+        "end_turn": false,
+        "recipient": "all",
+        "channel": null,
+        "content": {
+          "content_type": "text",
+          "text": "{\"session_id\": \"33333333-3333-4333-8333-333333333333\"}"
+        },
+        "metadata": {
+          "chatgpt_sdk": {
+            "tool_response_metadata": {
+              "async_task_conversation_id": "33333333-3333-4333-8333-333333333333",
+              "venus_message": true,
+              "venus_message_type": "initial_loading_message",
+              "venus_widget_state": {
+                "status": "waiting_for_user_response_on_plan"
+              }
+            },
+            "resource_name": "connector_openai_deep_research"
+          },
+          "invoked_plugin": {},
+          "invoked_resource": {
+            "resource_uri": "connectors://connector_openai_deep_research",
+            "app_name": "Deep research",
+            "contains_mcp_source": true
+          }
+        }
+      }
+    },
+    {
+      "conversation_id": "11111111-1111-4111-8111-111111111111",
+      "message": {
+        "id": "55555555-5555-4555-8555-555555555555",
+        "author": {
+          "role": "assistant"
+        },
+        "content": {
+          "content_type": "text",
+          "parts": [
+            ""
+          ]
+        },
+        "status": "finished_successfully",
+        "end_turn": true,
+        "metadata": {
+          "is_visually_hidden_from_conversation": true
+        }
+      }
+    }
+  ],
+  "completed_history": {
+    "conversation_id": "11111111-1111-4111-8111-111111111111",
+    "conversation_origin": null,
+    "messages": [
+      {
+        "id": "22222222-2222-4222-8222-222222222222",
+        "author": {
+          "role": "tool",
+          "name": "synthetic_namespace.call_tool"
+        },
+        "status": "finished_successfully",
+        "end_turn": false,
+        "recipient": "all",
+        "channel": null,
+        "content": {
+          "content_type": "text",
+          "text": "{\"session_id\": \"33333333-3333-4333-8333-333333333333\"}"
+        },
+        "metadata": {
+          "chatgpt_sdk": {
+            "tool_response_metadata": {
+              "async_task_conversation_id": "33333333-3333-4333-8333-333333333333",
+              "venus_message": true,
+              "venus_message_type": "initial_loading_message",
+              "venus_widget_state": {
+                "status": "waiting_for_user_response_on_plan"
+              }
+            },
+            "widget_state": "{\"status\": \"completed\", \"last_updated_at\": \"2027-01-15T08:04:00.000000Z\", \"research_started_at\": \"2027-01-15T08:00:00.000000Z\", \"research_stopped_at\": \"2027-01-15T08:04:00.000000Z\", \"report_message\": {\"id\": \"44444444-4444-4444-8444-444444444444\", \"author\": {\"role\": \"assistant\"}, \"status\": \"finished_successfully\", \"end_turn\": true, \"recipient\": \"all\", \"channel\": \"final\", \"content\": {\"content_type\": \"text\", \"parts\": [\"Synthetic research report: SQLite transactions preserve atomicity. See https://www.sqlite.org/atomiccommit.html .\"]}, \"metadata\": {\"citations\": [], \"venus_message\": true}}}",
+            "resource_name": "connector_openai_deep_research"
+          },
+          "invoked_plugin": {},
+          "invoked_resource": {
+            "resource_uri": "connectors://connector_openai_deep_research",
+            "app_name": "Deep research",
+            "contains_mcp_source": true
+          }
+        }
+      }
+    ]
+  },
+  "get_state_response": {
+    "_meta": {
+      "deep_research_widget_messages": [
+        {
+          "author": {
+            "role": "assistant"
+          },
+          "content": {
+            "content_type": "thoughts",
+            "thoughts": []
+          },
+          "status": "finished_successfully"
+        }
+      ]
+    }
+  },
+  "control_request": {
+    "app_uri": "connectors://connector_openai_deep_research",
+    "method": "tools/call",
+    "params": {
+      "name": "get_state",
+      "arguments": {
+        "session_id": "33333333-3333-4333-8333-333333333333"
+      }
+    },
+    "conversation_id": "11111111-1111-4111-8111-111111111111",
+    "message_id": "22222222-2222-4222-8222-222222222222"
+  }
+}

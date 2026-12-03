@@ -1,0 +1,248 @@
+{% extends "admin_base.html" %}
+{% block admin_title %}号池{% endblock %}
+
+{#
+  号池：一辆车一张卡。
+
+  这张卡是**配置**，不是账本：
+    * 凭据只显示「已配置（第几版、什么时候）」，**永不回显值**。
+      要改就整个替换——补一半的凭据比没有更糟（镜像会用它去请求）。
+    * 每一个字段一个小框。解析和报错都按字段走：错了标红那个框，
+      而不是把整张卡打回、让人猜是哪一段。
+    * 保存不会自动把一个停用的号改回在用（那是右边三个状态按钮的事）。
+
+  报错只带**字段名**，不带值：提示条会出现在页面顶部，而这一页有凭据输入框。
+#}
+
+{% block admin %}
+<div class="stack">
+
+{% if retired %}
+<div class="note note--bad" role="status">
+  没有保存。旧的凭据直写入口已停用：请在
+  <a href="/console/imports">/console/imports</a> 完成验证与确认提交。
+  运营暂停不会因为重新导入而自动解除。
+</div>
+{% endif %}
+
+{% if cred_error %}
+<div class="note note--bad" role="status">
+  没有保存。{% if cred_error.account %}账号 <span class="mono">{{ cred_error.account }}</span> 的{% endif %}
+  「{{ cred_error.label }}」不合格：{{ cred_error.why }}
+</div>
+{% endif %}
+
+<section class="card">
+  <div class="card-head"><h1>号池</h1>
+    <span class="faint">共 {{ rows | length }} 个</span></div>
+  <p class="muted">
+    凭据通过 <span class="mono">/console/imports</span> 的验证向导导入；
+    旧的命令行直写入口已停用。
+  </p>
+</section>
+
+{# ---------------------------------------------------------------- 新增 #}
+
+<section class="card">
+  <details>
+    <summary><strong>新增一个号</strong> <span class="faint">（一项一项贴）</span></summary>
+    <form method="post" action="/admin/pool" class="stack" style="margin-top:var(--s4)"><input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+      {% include "_credential_fields.html" %}
+      <label class="field">
+        <span>账号 ID</span>
+        <input type="text" name="account_id" required class="mono"
+               placeholder="上游的账号 id（UUID 形状）">
+      </label>
+      <div class="btn-row"><button class="btn" type="submit">新增</button></div>
+    </form>
+  </details>
+</section>
+
+{# ---------------------------------------------------------------- 每辆车 #}
+
+{% for row in rows %}
+<section class="card" id="acc-{{ row.account.account_id }}"
+         {% if cred_error and cred_error.account == row.account.account_id %}
+         style="border-color:var(--danger)"
+         {% endif %}>
+  <div class="card-head">
+    <h2 class="mono">{{ row.account.account_id }}</h2>
+    <span class="tag">{{ row.account.tier }}</span>
+    {% if row.account.status == 'active' %}<span class="tag tag--good">在用</span>
+    {% elif row.account.status == 'paused' %}<span class="tag tag--warn">停用</span>
+    {% else %}<span class="tag tag--bad">已下线</span>{% endif %}
+    {% if row.account.exclusive_user %}<span class="tag">独享</span>{% endif %}
+  </div>
+
+  <table>
+    <tbody>
+      <tr><td class="faint">用途</td><td>{{ row.account.purpose }}</td></tr>
+      <tr><td class="faint">出口</td>
+          <td class="mono">{{ row.account.egress_id or '直连' }}</td></tr>
+      <tr><td class="faint">指纹</td>
+          <td class="mono">{{ row.account.fingerprint or '未设置' }}</td></tr>
+      <tr><td class="faint">客户端档案</td>
+          <td class="mono">
+            {% if row.client %}
+              {{ row.client.fingerprint }} · {{ row.client.timezone }} ·
+              {{ row.client.screen_width }}×{{ row.client.screen_height }} ·
+              设备 {{ row.client.device_id[:8] }}… · {{ row.client.locale }}
+            {% else %}<span class="tag tag--warn">未生成</span>{% endif %}
+          </td></tr>
+      <tr><td class="faint">已坐 / 可坐</td>
+          <td class="num">{{ row.occupants }} / {{ row.cap }}（含待支付占位 {{ row.holds }}）</td></tr>
+      <tr><td class="faint">凭据</td>
+          <td>
+            {% if row.cred_version %}
+              第 {{ row.cred_version }} 版 · {{ row.cred_at | moment }}
+            {% else %}<span class="tag tag--bad">没有凭据</span>{% endif %}
+          </td></tr>
+      {% if row.account.note %}<tr><td class="faint">备注</td><td>{{ row.account.note }}</td></tr>{% endif %}
+      <tr><td class="faint">入池</td><td class="num">{{ row.account.created_at | day }}</td></tr>
+    </tbody>
+  </table>
+
+  <div class="btn-row" style="margin-top:var(--s4);flex-wrap:wrap">
+    {% for state, label in (('active', '在用'), ('paused', '停用'), ('off', '下线')) %}
+    <form method="post" action="/admin/pool/{{ row.account.account_id }}/state"><input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+      <input type="hidden" name="state" value="{{ state }}">
+      <button class="btn btn--quiet" type="submit"
+              {% if row.account.status == state %}disabled aria-disabled="true"{% endif %}>
+        {{ label }}
+      </button>
+    </form>
+    {% endfor %}
+    <form method="post" action="/admin/pool/{{ row.account.account_id }}/egress"
+          class="btn-row"><input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+      <label class="field">
+        <select name="egress_id" aria-label="出口">
+          <option value="">直连</option>
+          {% for egress in egresses %}
+            <option value="{{ egress.egress_id }}"
+              {% if egress.egress_id == row.account.egress_id %}selected{% endif %}>
+              {{ egress.label or egress.egress_id }}
+            </option>
+          {% endfor %}
+        </select>
+      </label>
+      <button class="btn btn--quiet" type="submit">改出口</button>
+    </form>
+  </div>
+  <p class="hint">
+    停用**立刻生效**，不需要重启：镜像每次取凭据都重新问一次，它拿到 None
+    就把这个号停用。所以在这个号上的乘客几分钟内会被拒。
+  </p>
+
+  {# ------------------------------------------------------------ 配置凭据 #}
+  <details style="margin-top:var(--s4)">
+    <summary><strong>配置凭据与代理</strong>
+      <span class="faint">（现有凭据不会显示；保存即整份替换）</span></summary>
+    <form method="post"
+          action="/admin/pool/{{ row.account.account_id }}/credentials"
+          class="stack" style="margin-top:var(--s4)"><input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+      {% include "_credential_fields.html" %}
+      <div class="btn-row"><button class="btn" type="submit">保存并启用新凭据版本</button></div>
+      <p class="hint">
+        保存会新增一个凭据版本（旧版本留在库里，排查「昨天还能用、今天不行」
+        要看得到中间换过什么）。代理框留空表示不改；要改回直连用上面的「改出口」。
+      </p>
+    </form>
+  </details>
+
+  {# ------------------------------------------------------------ 槽位 #}
+  {# 一账号一 VM：会话由那台 VM 里的 webchat 产出（ST），同一台 VM 的 Codex 用
+     RT 服务中转站。两种形态是同一个号。导出的凭据和上面手贴的是同一种东西。 #}
+  <details style="margin-top:var(--s4)">
+    <summary><strong>槽位</strong>
+      {% if row.account.slot_id %}
+        <span class="mono">{{ row.account.slot_id }}</span>
+        {% if row.account.slot_state == 'ready' %}<span class="tag tag--good">ready</span>
+        {% elif row.account.slot_state %}<span class="tag tag--warn">{{ row.account.slot_state }}</span>
+        {% endif %}
+      {% else %}<span class="faint">未绑定（号池自己的凭据在服务）</span>{% endif %}
+    </summary>
+
+    {% if row.account.slot_id %}
+    <table style="margin-top:var(--s4)">
+      <tbody>
+        <tr><td class="faint">webchat</td>
+            <td class="mono">{{ row.account.slot_webchat }} / {{ row.account.slot_webchat_id }}</td></tr>
+        <tr><td class="faint">Codex RT</td>
+            <td>{% if row.account.codex_rt %}已配置（不回显）{% else %}<span class="tag tag--warn">未配置</span>{% endif %}</td></tr>
+        <tr><td class="faint">已导出版本</td><td class="num">{{ row.account.serving_revision }}</td></tr>
+      </tbody>
+    </table>
+    <div class="btn-row" style="margin-top:var(--s4)">
+      <form method="post" action="/admin/pool/{{ row.account.account_id }}/export"><input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+        <button class="btn btn--quiet" type="submit">导出会话（刷新凭据）</button>
+      </form>
+    </div>
+    {% if row.jobs %}
+    <table style="margin-top:var(--s4)">
+      <thead><tr><th>作业</th><th>状态</th><th>时间</th><th>说明</th></tr></thead>
+      <tbody>
+        {% for job in row.jobs %}
+        <tr>
+          <td>{{ job.kind }}</td>
+          <td>
+            {% if job.state == 'done' %}<span class="tag tag--good">done</span>
+            {% elif job.state == 'failed' %}<span class="tag tag--bad">failed</span>
+            {% elif job.state == 'running' %}<span class="tag tag--warn">running</span>
+            {% else %}<span class="tag">{{ job.state }}</span>{% endif %}
+          </td>
+          <td class="faint">{{ job.created_at | moment }}</td>
+          <td class="muted">{{ job.detail }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="hint">
+      导出由宿主侧 worker 执行（webchat 和 vm2api 面板都在宿主回环上，业务站
+      容器够不到）。窗口大约半分钟。
+    </p>
+    {% endif %}
+    {% endif %}
+
+    <form method="post" action="/admin/pool/{{ row.account.account_id }}/slot"
+          class="stack" style="margin-top:var(--s4)"><input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+      <label class="field">
+        <span>槽位 ID <span class="faint">（vm2api 里的槽位名）</span></span>
+        <input type="text" name="slot_id" class="mono"
+               value="{{ row.account.slot_id }}">
+      </label>
+      <label class="field">
+        <span>webchat 地址</span>
+        <input type="text" name="slot_webchat" class="mono"
+               value="{{ row.account.slot_webchat }}"
+               placeholder="http://127.0.0.1:8792">
+      </label>
+      <label class="field">
+        <span>webchat 槽位名</span>
+        <input type="text" name="slot_webchat_id" class="mono"
+               value="{{ row.account.slot_webchat_id }}" placeholder="pro">
+      </label>
+      <label class="field">
+        <span>Codex RT <span class="faint">（可空；留空表示不改）</span></span>
+        <textarea name="codex_rt" rows="2" class="mono"></textarea>
+      </label>
+      <div class="btn-row">
+        <button class="btn" type="submit">保存槽位</button>
+      </div>
+      <p class="hint">
+        保存槽位会排一次导出：worker 从 webchat 取回这个号的浏览器会话，
+        写成新的一版凭据，并把出口换成槽位的代理。槽位 ID 留空保存 = 解绑
+        （凭据不动，这个号继续用现在这一版服务）。
+      </p>
+    </form>
+  </details>
+</section>
+{% endfor %}
+
+{% if not rows %}
+<section class="card">
+  <p class="muted">池子是空的——**空的池子什么都卖不了**（分座的第一步是挑一个号）。</p>
+</section>
+{% endif %}
+
+</div>
+{% endblock %}

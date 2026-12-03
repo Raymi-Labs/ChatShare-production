@@ -1,0 +1,11 @@
+[Unit]
+Description=Pull and restore-verify encrypted ChatShare backup offsite
+After=network-online.target
+Wants=network-online.target
+[Service]
+Type=oneshot
+UMask=0077
+ExecStart=/usr/bin/python3 /opt/chatshare-backup/offsite_backup.py pull --config /etc/chatshare-backup/pull.json
+TimeoutStartSec=1200
+Nice=10
+IOSchedulingClass=idle

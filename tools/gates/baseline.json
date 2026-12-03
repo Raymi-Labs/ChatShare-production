@@ -1,0 +1,58 @@
+{
+ "capacity_constants": [
+  "capacity constants disagree: [5, 6]"
+ ],
+ "static_versions": [],
+ "port_literals": [
+  "carpool/deploy/manager/chatshare_update.py: production port 60431 outside deploy/"
+ ],
+ "import_scan": [],
+ "compileall": [],
+ "path_refs": [
+  "carpool/deploy/maintenance/repair_edge.py: names missing file carpool/carpool/edge_empty_tls.py",
+  "carpool/deploy/maintenance/repair_edge.py: names missing file carpool/carpool/edge_record.py"
+ ],
+ "mirror_divergence": [],
+ "health_verdict": [],
+ "route_feature_map": [
+  "carpool/carpool/public_web.py: route '/accounts/{number}' not mentioned in FEATURE_MAP.md",
+  "carpool/carpool/public_web.py: route '/auth/callback' not mentioned in FEATURE_MAP.md",
+  "carpool/carpool/public_web.py: route '/auth/signout' not mentioned in FEATURE_MAP.md",
+  "carpool/carpool/public_web.py: route '/auth/start' not mentioned in FEATURE_MAP.md",
+  "carpool/carpool/public_web.py: route '/identity' not mentioned in FEATURE_MAP.md",
+  "carpool/carpool/public_web.py: route '/quota-rules' not mentioned in FEATURE_MAP.md",
+  "carpool/carpool/public_web.py: route '/resume/{content_id}' not mentioned in FEATURE_MAP.md",
+  "site/chatshare_site/web.py: route '/announcements' not mentioned in FEATURE_MAP.md",
+  "site/chatshare_site/web.py: route '/api/auth/register' not mentioned in FEATURE_MAP.md",
+  "site/chatshare_site/web.py: route '/api/auth/reset' not mentioned in FEATURE_MAP.md",
+  "site/chatshare_site/web.py: route '/api/campaign' not mentioned in FEATURE_MAP.md",
+  "site/chatshare_site/web.py: route '/api/campaign/admin' not mentioned in FEATURE_MAP.md",
+  "site/chatshare_site/web.py: route '/api/campaign/config' not mentioned in FEATURE_MAP.md",
+  "site/chatshare_site/web.py: route '/api/campaign/orders/{oid}/review' not mentioned in FEATURE_MAP.md",
+  "site/chatshare_site/web.py: route '/api/campaign/reconcile' not mentioned in FEATURE_MAP.md",
+  "site/chatshare_site/web.py: route '/api/campaign/rewards/{rid}/retry' not mentioned in FEATURE_MAP.md",
+  "site/chatshare_site/web.py: route '/api/campaign/users/{uid}/classify' not mentioned in FEATURE_MAP.md",
+  "site/chatshare_site/web.py: route '/api/capacity' not mentioned in FEATURE_MAP.md",
+  "site/chatshare_site/web.py: route '/api/invitations/bind' not mentioned in FEATURE_MAP.md",
+  "site/chatshare_site/web.py: route '/api/profile' not mentioned in FEATURE_MAP.md",
+  "site/chatshare_site/web.py: route '/api/rewards/{rid}/claim' not mentioned in FEATURE_MAP.md",
+  "site/chatshare_site/web.py: route '/api/session' not mentioned in FEATURE_MAP.md",
+  "site/chatshare_site/web.py: route '/app' not mentioned in FEATURE_MAP.md",
+  "site/chatshare_site/web.py: route '/campaign/rules' not mentioned in FEATURE_MAP.md",
+  "site/chatshare_site/web.py: route '/checkout' not mentioned in FEATURE_MAP.md",
+  "site/chatshare_site/web.py: route '/help' not mentioned in FEATURE_MAP.md",
+  "site/chatshare_site/web.py: route '/invite/{code}' not mentioned in FEATURE_MAP.md",
+  "site/chatshare_site/web.py: route '/manage/campaign' not mentioned in FEATURE_MAP.md",
+  "site/chatshare_site/web.py: route '/pay' not mentioned in FEATURE_MAP.md",
+  "site/chatshare_site/web.py: route '/pay/epay/return' not mentioned in FEATURE_MAP.md",
+  "site/chatshare_site/web.py: route '/payments/epay/return' not mentioned in FEATURE_MAP.md",
+  "site/chatshare_site/web.py: route '/plans' not mentioned in FEATURE_MAP.md",
+  "site/chatshare_site/web.py: route '/profile' not mentioned in FEATURE_MAP.md",
+  "site/chatshare_site/web.py: route '/public-signin' not mentioned in FEATURE_MAP.md",
+  "site/chatshare_site/web.py: route '/recover' not mentioned in FEATURE_MAP.md",
+  "site/chatshare_site/web.py: route '/register' not mentioned in FEATURE_MAP.md",
+  "site/chatshare_site/web.py: route '/renew' not mentioned in FEATURE_MAP.md",
+  "site/chatshare_site/web.py: route '/rewards' not mentioned in FEATURE_MAP.md"
+ ],
+ "no_vm_artifacts": []
+}

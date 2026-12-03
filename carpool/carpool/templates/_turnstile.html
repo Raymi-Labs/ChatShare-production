@@ -1,0 +1,16 @@
+{#
+  Turnstile 小组件。
+
+  **只在配了站点密钥时渲染。** 没配的时候渲染一个空的 div 会让 Cloudflare 的
+  脚本去找一个不存在的容器，而它会静静地什么都不做——那一页看起来是好的，
+  只是那道验证没了。宁可不出现。
+
+  脚本每次都带上：一个页面上只会出现一个（每个表单一个 widget），
+  重复引入同一个 URL 是无效请求之外的零代价。
+#}
+{% if turnstile_site %}
+<div class="cf-turnstile" data-sitekey="{{ turnstile_site }}"
+     data-theme="auto" data-language="zh-cn"></div>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js"
+        async defer></script>
+{% endif %}

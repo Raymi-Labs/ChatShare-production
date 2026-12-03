@@ -1,0 +1,7 @@
+{% extends 'customer.html' %}{% block customer_content %}<header class="account-heading"><h1>续费 / 升级</h1>{% if entitlement %}<p>当前：{{ entitlement.tier|capitalize }} · {{ policy(entitlement.pool_policy) }}，有效期至 {{ time(entitlement.expires_at) }}。保持账号与人数不变。</p>{% endif %}</header>{% if entitlement %}
+<section class="forest-panel"><span class="forest-label">续费规则</span><p>未到期：剩余时间加新购时长。已到期：重新确认可交付后，从开通成功起算。日付无席位保留，周付保留1天，月付保留3天；保留期间不可访问。</p></section>
+{% include 'components/renewal_status.html' %}
+{% if renewal_state.status == 'renewable_same_account' %}
+<h2 class="section-title">选择续费时长</h2>
+<div class="renew-grid">{% for p in products|default([]) %}{% if p.tier == entitlement.tier and p.pool_policy == entitlement.pool_policy %}<article class="sl-card renew-option"><h3>{{ duration(p.duration_seconds) }}</h3><div class="price">{{ money(p.price_cents) }}</div><p>续费原账号，期限顺延</p><a class="button primary wide" href="/checkout?product_id={{ p.product_id|urlencode }}&renew_grant_id={{ entitlement.grant_id|urlencode }}">核对续费订单</a></article>{% endif %}{% endfor %}</div>
+{% endif %}<div class="section-note">原席位释放后，原账号仍有空位即可继续续费。不会自动升级或更换账号。</div>{% else %}{{ empty('请选择需要续费的服务','从我的服务进入，以保留正确账号绑定。','/app','我的服务') }}{% endif %}{% endblock %}

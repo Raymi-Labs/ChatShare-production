@@ -1,0 +1,10 @@
+[Unit]
+Description=Legacy worker guard: use the immutable release-set worker container
+After=docker.service
+
+[Service]
+Type=oneshot
+# Fail closed if the old timer is left enabled after adopting the release set.
+ExecStart=/usr/bin/false
+StandardOutput=journal
+StandardError=journal

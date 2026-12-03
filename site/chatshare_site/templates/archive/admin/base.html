@@ -1,0 +1,4 @@
+{% extends 'base.html' %}{% block body_class %}account-body admin-body{% endblock %}{% block shell %}<div class="account-shell">{% include 'components/admin_side.html' %}<main id="main" class="account-main admin-main">
+{% for message in messages|default([]) %}<div class="notice {{ message.level|default('') }}" role="status">{{ message.text }}</div>{% endfor %}
+{% block admin_content %}{% endblock %}
+</main></div>{% endblock %}

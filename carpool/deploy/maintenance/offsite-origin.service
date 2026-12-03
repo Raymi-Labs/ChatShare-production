@@ -1,0 +1,11 @@
+[Unit]
+Description=ChatShare encrypted critical-state snapshot
+After=docker.service
+
+[Service]
+Type=oneshot
+UMask=0077
+ExecStart=/usr/bin/python3 /opt/chatshare-maintenance/offsite_backup.py create --config /etc/chatshare-backup/source.json --destination /var/lib/chatshare-offsite-origin --certificate /etc/chatshare-backup/recipient.pem
+TimeoutStartSec=900
+Nice=10
+IOSchedulingClass=idle

@@ -1,0 +1,12 @@
+.env
+/.chatshare-ops/
+*.pem
+*.key
+*.pyc
+/.git/
+/.idea/
+/docs/
+/tmp/
+/data/
+/.venv/
+/.vscode/

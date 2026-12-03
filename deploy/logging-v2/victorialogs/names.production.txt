@@ -1,0 +1,10 @@
+# Containers whose json-file logs the PRODUCTION Vector would collect
+# (refresh_links.py --env production --i-mean-production). NOT INSTALLED: production
+# collection waits for the user's decision (readiness review: "暂不可上" until M3/M4).
+# Every name must contain "production". Retained -before-/-failed- containers are
+# excluded because exact names are used.
+commercial-production-site
+commercial-production-mirror
+commercial-production-control
+chatshare-public-production-site-1
+chatshare-public-production-mirror-1

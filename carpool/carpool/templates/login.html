@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}登录 · ChatShare{% endblock %}
+{% block page_class %} page--narrow{% endblock %}
+
+{% block body %}
+<section class="card stack">
+  <div class="card-head"><h1>登录</h1></div>
+
+  <form method="post" action="/login" class="stack">
+    <label class="field">
+      <span>邮箱</span>
+      <input type="email" name="email" required autocomplete="email"
+             autofocus inputmode="email">
+    </label>
+
+    <label class="field">
+      <span>密码</span>
+      <input type="password" name="password" required autocomplete="current-password">
+    </label>
+
+    {% include "_turnstile.html" %}
+
+    <button class="btn btn--block" type="submit">登录</button>
+  </form>
+
+  <div class="btn-row" style="justify-content:space-between">
+    <a class="faint" href="/forgot">忘记密码</a>
+    <a class="faint" href="/register">注册新账号</a>
+  </div>
+</section>
+{% endblock %}

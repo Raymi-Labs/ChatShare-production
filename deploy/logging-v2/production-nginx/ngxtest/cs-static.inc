@@ -1,0 +1,12 @@
+proxy_pass https://cs_ovh;
+proxy_cache cs;
+proxy_cache_valid 200 7d;
+proxy_cache_lock on;
+proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504;
+proxy_cache_background_update on;
+proxy_cache_methods GET HEAD;
+proxy_ignore_headers X-Accel-Expires Expires Cache-Control Set-Cookie;
+proxy_hide_header Set-Cookie;
+proxy_buffering on;
+add_header X-Cache-Status $upstream_cache_status always;
+proxy_cache_key "$scheme$request_method$host$request_uri";

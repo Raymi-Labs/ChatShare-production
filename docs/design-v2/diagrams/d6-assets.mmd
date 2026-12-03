@@ -1,0 +1,17 @@
+flowchart TB
+  subgraph OLD["现在"]
+    direction LR
+    o1["浏览器要一个 JS"] --> o2["应用进程<br/>算哈希、读盘、压缩、发字节"] --> o3["忙时和 API 请求<br/>排同一个队"] --> o4["中位数 1.1 秒"]
+  end
+  subgraph NEW["新方案"]
+    direction LR
+    n1["浏览器要一个 JS"] --> n2["应用进程<br/>算哈希、看文件在不在"]
+    n2 -- "在" --> n3["回一句「去这个文件拿」"]
+    n3 --> n4["Nginx 从磁盘直接发字节"]
+    n2 -- "不在" --> n5["回源取一次并存盘<br/>同时存好压缩版本"]
+  end
+  OLD ~~~ NEW
+  classDef bad fill:#fdecea,stroke:#c62828;
+  classDef good fill:#e8f5e9,stroke:#2e7d32;
+  class o3,o4 bad;
+  class n3,n4 good;

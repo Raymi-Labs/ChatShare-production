@@ -1,0 +1,84 @@
+{#
+  页面骨架。
+
+  一个文件就能看完整个页面结构，这是故意的：没有组件树，没有构建步骤，
+  没有关键路径上的 JS。理由量过（design-v2/06）——应用处理只占一次页面加载
+  350ms 里的 17ms，其余全是跨太平洋往返，加一个脚本下载只会更慢。
+
+  交互用原生能力：下拉和折叠是 <details>，状态变更是 <form> + 303。
+
+  提示条放在这里而不是各个页面里：它出现在 `<main>` 的第一行，
+  所有页面的提示都在同一个位置——用户不用找。
+#}<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}ChatShare{% endblock %}</title>
+{# 内容哈希在查询串里：改了 CSS 就是新 URL，不用等缓存过期。 #}
+<link rel="stylesheet" href="/static/app.css?v={{ asset_version }}">
+<meta name="color-scheme" content="light dark">
+</head>
+<body>
+
+{# 顶栏是一个 block：后台有一份自己的顶栏（管理员身份 + 退出），
+   它不该显示乘客的「概览/套餐/帮助」——那些链接会把管理员引到乘客登录墙。 #}
+{% block header %}
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="{{ '/dashboard' if user else '/' }}"><i></i>ChatShare</a>
+    <nav class="top-nav">
+      {% if user %}
+        <a href="/dashboard" {% if here == 'dashboard' %}aria-current="page"{% endif %}>概览</a>
+        <a href="/store" {% if here == 'store' %}aria-current="page"{% endif %}>套餐</a>
+        <a href="/help" {% if here == 'help' %}aria-current="page"{% endif %}>帮助</a>
+        {# 订单和账户频率低，收进折叠菜单——一级导航只留两项。 #}
+        <details class="menu">
+          <summary>{{ user.email.split('@')[0] }}</summary>
+          <div class="body menu-panel stack-tight">
+            <a href="/orders">我的订单</a>
+            <a href="/usage">用量</a>
+            <a href="/announcements">公告</a>
+            <a href="/account">账户设置</a>
+            <a href="/status">服务状态</a>
+            <form method="post" action="/logout">
+              <button class="btn btn--quiet" type="submit">退出登录</button>
+            </form>
+          </div>
+        </details>
+      {% else %}
+        <a href="/store" {% if here == 'store' %}aria-current="page"{% endif %}>套餐与价格</a>
+        <a href="/help" {% if here == 'help' %}aria-current="page"{% endif %}>帮助</a>
+        <a href="/status" {% if here == 'status' %}aria-current="page"{% endif %}>状态</a>
+        <a href="/login">登录</a>
+        <a class="btn btn--quiet" href="/register">注册</a>
+      {% endif %}
+    </nav>
+  </div>
+</header>
+{% endblock %}
+
+<main class="page{% block page_class %}{% endblock %}">
+{% if msg %}
+{# role=status 让读屏软件在页面载入时念出来——不然这条提示对它是不存在的。 #}
+<div class="note note--{{ tone }}" role="status">{{ msg }}</div>
+{% endif %}
+{% block body %}{% endblock %}
+</main>
+
+{#
+  页脚：三个公开页挂在这里，而不是塞进顶部导航——顶部那几项是「现在要去哪」
+  （套餐、帮助、状态、登录），这三项是「这个站是谁」。
+#}
+<footer class="page" style="padding:var(--s5) var(--s5) var(--s6);text-align:center">
+  <p class="faint">
+    <a href="/about" {% if here == 'about' %}aria-current="page"{% endif %}>关于</a> ·
+    <a href="/privacy" {% if here == 'privacy' %}aria-current="page"{% endif %}>隐私</a> ·
+    <a href="/terms" {% if here == 'terms' %}aria-current="page"{% endif %}>条款</a> ·
+    <a href="/status" {% if here == 'status' %}aria-current="page"{% endif %}>服务状态</a>
+  </p>
+  <p class="faint">ChatShare 独立运营，并非 OpenAI 官方网站。</p>
+</footer>
+
+</body>
+</html>

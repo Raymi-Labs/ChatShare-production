@@ -1,0 +1,173 @@
+{% extends "admin_base.html" %}
+{% block admin_title %}用户 {{ target.email }}{% endblock %}
+
+{#
+  用户详情：客服报障时打开的第一页。
+
+  顺序是按「他会问什么」排的：这个人有没有权益、用的是哪个号、买过什么、
+  我们给他补过什么、我们对他做过什么。
+
+  **补时要写理由**，理由为空直接拒绝（`admin.compensate_on` 里那道检查）。
+  没有理由的台账等于没有台账：三个月后有人问「这个人为什么多了三天」，
+  而记录上只写着一个数字。
+#}
+
+{% block admin %}
+<div class="stack">
+
+<section class="card">
+  <div class="card-head">
+    <h1>{{ target.email }}</h1>
+    {% if target.status != 'active' %}<span class="tag tag--bad">{{ target.status }}</span>{% endif %}
+    {% if target.deleted %}<span class="tag">已注销</span>{% endif %}
+  </div>
+  <table>
+    <tbody>
+      <tr><td class="faint">user_id</td><td class="mono">{{ target.user_id }}</td></tr>
+      <tr><td class="faint">注册</td><td class="num">{{ target.created_at | moment }}</td></tr>
+      <tr><td class="faint">邮箱验证</td>
+          <td>{% if target.verified %}已验证{% else %}<span class="tag tag--warn">未验证</span>{% endif %}</td></tr>
+    </tbody>
+  </table>
+
+  <div class="btn-row" style="margin-top:var(--s5);flex-wrap:wrap">
+    <form method="post" action="/admin/users/{{ target.user_id }}/ban"><input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+      {% if target.status == 'active' %}
+        <button class="btn btn--quiet" type="submit">封号</button>
+      {% else %}
+        <button class="btn btn--quiet" type="submit">解封</button>
+      {% endif %}
+    </form>
+    <form method="post" action="/admin/users/{{ target.user_id }}/kick"><input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+      <button class="btn btn--quiet" type="submit">踢掉所有设备</button>
+    </form>
+  </div>
+</section>
+
+{# ---------------------------------------------------------------- 权益 #}
+
+<section class="card">
+  <div class="card-head"><h3>权益</h3></div>
+  {% if detail.entitlements %}
+  {% for ent in detail.entitlements %}
+  {% set seat = detail.seats.get(ent.entitlement_id) %}
+  <div class="card" style="margin-bottom:var(--s4)">
+    <div class="card-head">
+      <h4>{{ ent.tier.capitalize() }} · {{ '独享' if ent.seats == 1 else ent.seats ~ ' 人拼车' }}</h4>
+      <span class="tag">{{ ent.state }}</span>
+    </div>
+    <table>
+      <tbody>
+        <tr><td class="faint">到期</td><td class="num">{{ ent.ends_at | moment }}</td></tr>
+        <tr><td class="faint">保留至</td><td class="num">{{ ent.retained_until | moment }}</td></tr>
+        <tr><td class="faint">席位</td>
+            <td class="mono">
+              {% if seat %}{{ seat.account_id }} / {{ seat.seat }}{% else %}无{% endif %}
+            </td></tr>
+        <tr><td class="faint">权益号</td><td class="mono">{{ ent.entitlement_id }}</td></tr>
+      </tbody>
+    </table>
+
+    <div class="btn-row" style="margin-top:var(--s4);flex-wrap:wrap">
+      <form method="post" action="/admin/entitlements/{{ ent.entitlement_id }}/compensate"
+            class="btn-row" style="flex:1"><input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+        <label class="field">
+          <input type="number" name="days" value="1" min="1" max="90"
+                 style="width:6rem" aria-label="补几天">
+        </label>
+        <label class="field" style="flex:1">
+          <input type="text" name="reason" required maxlength="200"
+                 placeholder="理由（必填，会进审计）">
+        </label>
+        <button class="btn" type="submit">补时</button>
+      </form>
+      <form method="post" action="/admin/entitlements/{{ ent.entitlement_id }}/move"
+            class="btn-row"><input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+        <label class="field">
+          <input type="text" name="account_id" placeholder="换到哪个号"
+                 class="mono" size="30" required>
+        </label>
+        <button class="btn btn--quiet" type="submit">换号</button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+  {% else %}
+  <p class="muted">这个人还没有权益。</p>
+  {% endif %}
+</section>
+
+{# ---------------------------------------------------------------- 订单 #}
+
+<section class="card">
+  <div class="card-head"><h3>订单</h3></div>
+  {% if detail.orders %}
+  <table>
+    <thead><tr><th>时间</th><th>商品</th><th>金额</th><th>状态</th><th>订单号</th><th></th></tr></thead>
+    <tbody>
+      {% for order in detail.orders %}
+      <tr>
+        <td class="num faint">{{ order.created_at | moment }}</td>
+        <td>{{ order.days }} 天{{ '（续费）' if order.kind == 'renewal' }}</td>
+        <td class="num">{{ order.amount_minor | money }}</td>
+        <td>
+          {% if order.refunded_at %}<span class="tag">已退款</span>
+          {% elif order.status == 'paid' %}<span class="tag tag--good">已付款</span>
+          {% elif order.status == 'pending' %}<span class="tag tag--warn">待支付</span>
+          {% else %}<span class="tag">已关闭</span>{% endif %}
+        </td>
+        <td><a class="mono faint" href="/admin/orders/{{ order.order_id }}">{{ order.order_id }}</a></td>
+        <td></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">还没有订单。</p>
+  {% endif %}
+</section>
+
+{# ---------------------------------------------------------------- 补时台账 #}
+
+{% if detail.compensations %}
+<section class="card">
+  <div class="card-head"><h3>补时台账</h3><span class="faint">永久保留</span></div>
+  <table>
+    <tbody>
+      {% for row in detail.compensations %}
+      <tr>
+        <td class="num faint">{{ row.created_at | moment }}</td>
+        <td class="num">{{ (row.seconds / 86400) | round(1) }} 天</td>
+        <td>{{ row.reason }}</td>
+        <td class="faint">{{ row.operator }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
+{# ---------------------------------------------------------------- 审计 #}
+
+<section class="card">
+  <div class="card-head"><h3>我们对这个账号做过什么</h3></div>
+  {% if detail.audit %}
+  <table>
+    <tbody>
+      {% for row in detail.audit %}
+      <tr>
+        <td class="num faint">{{ row.created_at | moment }}</td>
+        <td>{{ row.action }}</td>
+        <td class="faint">{{ row.detail }}</td>
+        <td class="faint">{{ row.actor }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">没有管理动作。</p>
+  {% endif %}
+</section>
+
+</div>
+{% endblock %}

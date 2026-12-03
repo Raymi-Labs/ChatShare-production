@@ -1,0 +1,3 @@
+{% extends 'customer.html' %}{% block customer_content %}<header class="account-heading"><h1>账户设置</h1><p>业务身份与上游账号分开。这里不会修改上游账号。</p></header>
+<section class="sl-card settings-card"><h2 class="card-title">登录安全</h2>{{ row('登录邮箱',user.email|default('')) }}{{ row('登录方式','邮箱密码 / 邮箱验证码') }}<p>两种方式对应相同的客户身份、权益和历史。</p></section>
+<section class="sl-card settings-row"><div><h2 class="card-title">修改密码</h2><p>通过邮箱验证码重置。</p></div><a class="button secondary" href="/recover">重设 ChatShare 密码</a></section>{% endblock %}
